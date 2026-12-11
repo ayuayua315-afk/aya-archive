@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0a0c" />
     <link rel="icon" href="data:," />
     <title>Aya's Archive</title>
     <meta name="description" content="美少女着ぐるみ 5人のポートフォリオサイト。絢辻詞・滝本ひふみ・津島善子・月岡恋鐘・トトリ。" />
@@ -37,24 +38,27 @@
            the original top photo, DSC01138, cut just below the
            subject's feet at the bottom) shown at full screen
            height. On narrow screens it is capped at the viewport
-           width. All heights on this page follow the small
-           viewport (svh, the height actually visible), so the
-           photo layer never extends past the visible screen. */
-        --pw: min(calc(100svh * 1400 / 2100), 100vw);
+           width. All heights on this page follow the large
+           viewport (lvh, the full screen height), and with
+           viewport-fit=cover the photo layer is drawn all the
+           way to the top and bottom screen edges, including
+           under the iPhone status bar and URL bar. */
+        --pw: min(calc(100lvh * 1400 / 2100), 100vw);
         /* width of the select page: at least the photo layer's
            width, so the photo always slides fully off the left
            edge, and widened leftward from there to fill the black
            middle of a wide screen. The cap keeps a thumbnail's
            photo box near a 2.45:1 shape, so the cover window
            always holds a whole face. */
-        --sw: max(var(--pw), min(calc(var(--pw) + 26vw), calc(80svh), 88vw));
+        --sw: max(var(--pw), min(calc(var(--pw) + 26vw), calc(80lvh), 88vw));
       }
 
       * { box-sizing: border-box; }
-      html, body { height: 100%; }
+      html, body { height: 100%; height: -webkit-fill-available; }
+      html { background: var(--bg); }
       body {
         margin: 0;
-        height: 100svh;
+        height: 100lvh; min-height: -webkit-fill-available;
         overflow: hidden;
         background: var(--bg);
         color: var(--ink);
@@ -95,6 +99,9 @@
       /* ---------- top panel: photo layer below, black layer above ---------- */
       .panel-top {
         max-width: none; width: 100%;
+        top: calc(-1 * env(safe-area-inset-top, 0px));
+        bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+        left: 0; right: 0; height: auto;
         padding: 0;
         background: var(--bg);
         touch-action: pan-y;
@@ -108,13 +115,13 @@
          the subject's feet at the bottom; colors untouched. The
          layer is exactly the visible screen's height. */
       .top-photo {
-        position: absolute; left: 0; top: 0; z-index: 0;
+        position: absolute; left: 0; top: 0; bottom: 0; z-index: 0;
         height: 100%; aspect-ratio: 1400 / 2100;
       }
-      .top-photo img { width: 100%; height: 100%; object-fit: cover; }
+      .top-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
       /* black layer above the photo: its left edge is a gradient that
          starts on the photo (photo spans 0 to ~66.7svh wide) and reaches
-         solid black at 58.7svh, before the photo's right edge.
+         solid black at 58.7lvh, before the photo's right edge.
          Stops follow a smootherstep-like curve so no boundary line
          is visible where the gradient begins. No noise.
          Each stop is the smaller of its svh position and a fixed share
@@ -125,18 +132,18 @@
          the band scales to the width and always reaches solid black at
          47% of the width, still before the photo's right edge. The
          gradient therefore survives at every viewport size.
-         All heights on this page are svh-based (the visible viewport),
-         so the photo spans exactly the visible height, top edge to
-         bottom edge, and never extends past the screen. */
+         All heights on this page are lvh-based (the full screen),
+         so the photo spans the whole screen height, top edge to
+         bottom edge, including the safe-area bands at both ends. */
       .top-shade {
         position: absolute; inset: 0; z-index: 1; pointer-events: none;
         background: linear-gradient(90deg,
-          rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, 0) min(31.6svh, 25.3vw),
-          rgba(10, 10, 12, .03) min(33.9svh, 27.1vw), rgba(10, 10, 12, .11) min(37.1svh, 29.6vw),
-          rgba(10, 10, 12, .25) min(40.2svh, 32.2vw), rgba(10, 10, 12, .44) min(43.4svh, 34.7vw),
-          rgba(10, 10, 12, .62) min(47svh, 37.6vw), rgba(10, 10, 12, .79) min(50.2svh, 40.1vw),
-          rgba(10, 10, 12, .91) min(53.8svh, 43vw), rgba(10, 10, 12, .98) min(56.9svh, 45.5vw),
-          rgba(10, 10, 12, 1) min(58.7svh, 47vw));
+          rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, 0) min(31.6lvh, 25.3vw),
+          rgba(10, 10, 12, .03) min(33.9lvh, 27.1vw), rgba(10, 10, 12, .11) min(37.1lvh, 29.6vw),
+          rgba(10, 10, 12, .25) min(40.2lvh, 32.2vw), rgba(10, 10, 12, .44) min(43.4lvh, 34.7vw),
+          rgba(10, 10, 12, .62) min(47lvh, 37.6vw), rgba(10, 10, 12, .79) min(50.2lvh, 40.1vw),
+          rgba(10, 10, 12, .91) min(53.8lvh, 43vw), rgba(10, 10, 12, .98) min(56.9lvh, 45.5vw),
+          rgba(10, 10, 12, 1) min(58.7lvh, 47vw));
       }
       /* title block: sits OUTSIDE the sliding track so it never leaves
          the screen. Home state: left edge at 44.5% of the screen width,
