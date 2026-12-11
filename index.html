@@ -345,6 +345,7 @@
       @media (min-width: 820px) { .scene-select { padding: 30px 48px; padding-bottom: calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); } }
       @media (prefers-reduced-motion: reduce) {
         main, .scene-select { transition: none; }
+        .thumb { --tp: 1; }
       }
       /* the CHARACTERS head is its own fixed strip above the
          flow thumbnail column: it slides in with --p like the
@@ -417,6 +418,24 @@
         padding: 10px 28px; text-align: left; width: 100%;
         border: none; color: var(--ink);
         --imgleft: 45%;
+        /* the entrance is a function of the Enter move's own
+           progress (--p), not of time: each thumbnail runs its
+           slide-and-fade on its own staggered slice of --p
+           (--i is its index, set below), so the entrance tracks
+           a swipe from the first millimetre of the drag, starts
+           the very moment the Enter button starts the move, and
+           reverses with the move on the way back. */
+        --i: 0;
+        --tp: clamp(0, calc((var(--p, 0) - .34 - .055 * var(--i)) / .30), 1);
+        transform: translateX(calc((1 - var(--tp)) * 52px));
+      }
+      /* the fade itself rides the thumbnail's contents — its
+         ground (::before), frame (::after), photo and texts —
+         never the button's own opacity, so the button stays a
+         fully present control at every point of the move. */
+      .thumb::before {
+        content: ""; position: absolute; inset: 0; z-index: 0;
+        opacity: var(--tp); pointer-events: none;
       }
       .thumb-img, .thumb .t-name, .thumb .t-work { pointer-events: none; }
       /* the inner frame spans the thumbnail's full width, inset
@@ -429,6 +448,7 @@
         content: ""; position: absolute; z-index: 0;
         top: 9px; bottom: 9px; left: 9px; right: 9px;
         border: 1px solid rgba(236,234,240,.15);
+        opacity: var(--tp);
         pointer-events: none;
       }
       /* the character's real photo fills the right 55% of the wide
@@ -451,7 +471,7 @@
       .thumb-img {
         position: absolute; top: 0; left: var(--imgleft); z-index: 1;
         height: 100%; width: calc(100% - var(--imgleft));
-        object-fit: cover;
+        object-fit: cover; opacity: var(--tp);
         /* the fade at the photo's left edge is deliberately
            shallow: the inner frame line runs beneath the photo
            (see .thumb::after), and a deep fade would leave it
@@ -462,7 +482,7 @@
         mask-image: linear-gradient(90deg, transparent 0, #000 9%);
       }
       .thumb .t-name, .thumb .t-work {
-        position: relative; z-index: 2;
+        position: relative; z-index: 2; opacity: var(--tp);
         text-shadow: 0 1px 10px rgba(0,0,0,.6);
       }
       .thumb:hover .thumb-img { filter: brightness(1.07); }
@@ -470,21 +490,29 @@
       /* per-character button tints, assigned individually:
          Tsukasa gray, Hifumi rose (the tint Yoshiko's button had
          before), Yoshiko blue, Koyane purple, Totori warm amber. */
-      .thumb.t1 { background: radial-gradient(120% 160% at 12% 0%, rgba(175,172,182,.13) 0%, rgba(175,172,182,0) 55%), linear-gradient(100deg, #18181b 0%, #101012 70%); }
-      .thumb.t2 { background: radial-gradient(120% 160% at 12% 0%, rgba(215,110,130,.12) 0%, rgba(215,110,130,0) 55%), linear-gradient(100deg, #1d1216 0%, #110c0f 70%); }
-      .thumb.t3 { background: radial-gradient(120% 160% at 12% 0%, rgba(110,150,225,.13) 0%, rgba(110,150,225,0) 55%), linear-gradient(100deg, #121722 0%, #0c0f16 70%); }
-      .thumb.t4 { background: radial-gradient(120% 160% at 12% 0%, rgba(175,130,225,.13) 0%, rgba(175,130,225,0) 55%), linear-gradient(100deg, #191324 0%, #110d18 70%); }
-      .thumb.t5 { background: radial-gradient(120% 160% at 12% 0%, rgba(230,190,140,.12) 0%, rgba(230,190,140,0) 55%), linear-gradient(100deg, #1c1712 0%, #100d0b 70%); }
-      .thumb.t6 { background: radial-gradient(120% 160% at 12% 0%, rgba(244,150,180,.14) 0%, rgba(244,150,180,0) 55%), linear-gradient(100deg, #201218 0%, #120c0f 70%); }
+      /* the thumbnail grounds and the character pages' photo
+         grounds (c1–c6 below) are one and the same background
+         value per character, so the single ground element that
+         flies between them in a morph (see .morph-ground-el)
+         carries exactly the ground it lands on — no seam, no
+         step between two different grounds. */
+      .thumb.t1::before { background: radial-gradient(120% 160% at 12% 0%, rgba(175,172,182,.16) 0%, rgba(175,172,182,0) 55%), linear-gradient(160deg, #1b1b1e 0%, #100f12 72%); }
+      .thumb.t2::before { background: radial-gradient(120% 160% at 12% 0%, rgba(215,110,130,.15) 0%, rgba(215,110,130,0) 55%), linear-gradient(160deg, #1d1216 0%, #110c0f 72%); }
+      .thumb.t3::before { background: radial-gradient(120% 160% at 12% 0%, rgba(110,150,225,.16) 0%, rgba(110,150,225,0) 55%), linear-gradient(160deg, #121722 0%, #0c0f16 72%); }
+      .thumb.t4::before { background: radial-gradient(120% 160% at 12% 0%, rgba(175,130,225,.16) 0%, rgba(175,130,225,0) 55%), linear-gradient(160deg, #191324 0%, #110d18 72%); }
+      .thumb.t5::before { background: radial-gradient(120% 160% at 12% 0%, rgba(230,190,140,.14) 0%, rgba(230,190,140,0) 55%), linear-gradient(160deg, #1c1712 0%, #100d0b 72%); }
+      .thumb.t6::before { background: radial-gradient(120% 160% at 12% 0%, rgba(244,150,180,.15) 0%, rgba(244,150,180,0) 55%), linear-gradient(160deg, #201218 0%, #120c0f 72%); }
       .thumb .t-name {
         font-family: "Shippori Mincho B1", serif; font-weight: 500;
         font-size: clamp(1.15rem, 2.8vw, 1.65rem); letter-spacing: .14em; line-height: 1.3;
       }
       /* press feedback: the whole thumbnail box dips slightly
          while pressed, then the morph takes over from that
-         pressed geometry when the tap lands. */
-      .thumb { transition: transform .16s ease; }
-      .thumb:active { transform: scale(.97); }
+         pressed geometry when the tap lands. The dip rides the
+         separate `scale` property, so it never fights the
+         --p-driven transform above. */
+      .thumb { transition: scale .16s ease; }
+      .thumb:active { scale: .97; }
       /* the work title is exactly as wide as the name above it
          (the script measures the name's text and sets this
          element's width to match), and it wraps only at the
@@ -494,16 +522,15 @@
          and breaks at a boundary, never in the middle of a word,
          and never runs under the photo. */
       .thumb .t-work { color: var(--gray); font-size: .78rem; letter-spacing: .08em; line-height: 1.5; word-break: keep-all; }
-      @media (prefers-reduced-motion: no-preference) {
-        main.entered .thumb { animation: thumbin .55s cubic-bezier(.22,.8,.3,1) both; }
-        main.entered .thumb-list li:nth-child(1) .thumb { animation-delay: .16s; }
-        main.entered .thumb-list li:nth-child(2) .thumb { animation-delay: .22s; }
-        main.entered .thumb-list li:nth-child(3) .thumb { animation-delay: .28s; }
-        main.entered .thumb-list li:nth-child(4) .thumb { animation-delay: .34s; }
-        main.entered .thumb-list li:nth-child(5) .thumb { animation-delay: .40s; }
-        main.entered .thumb-list li:nth-child(6) .thumb { animation-delay: .46s; }
-        @keyframes thumbin { from { opacity: 0; transform: translateX(52px); } to { opacity: 1; transform: none; } }
-      }
+      /* each thumbnail's slice of the Enter move: item n starts
+         arriving at --p = .34 + .055n and takes .30 of the move
+         to settle (see --tp on .thumb above). */
+      .thumb-list li:nth-child(1) .thumb { --i: 0; }
+      .thumb-list li:nth-child(2) .thumb { --i: 1; }
+      .thumb-list li:nth-child(3) .thumb { --i: 2; }
+      .thumb-list li:nth-child(4) .thumb { --i: 3; }
+      .thumb-list li:nth-child(5) .thumb { --i: 4; }
+      .thumb-list li:nth-child(6) .thumb { --i: 5; }
       @media (max-width: 1100px) {
         .thumb { gap: 2px; padding: 10px 20px; }
         .thumb .t-work { font-size: .72rem; }
@@ -677,6 +704,16 @@
         position: fixed; z-index: 59; pointer-events: none;
         border: 1px solid rgba(236,234,240,.15);
       }
+      /* the shared ground: one real element that flies between
+         the thumbnail's ground and the character page's photo
+         ground, exactly as the photo and the frame do (the
+         script creates it for the duration of a morph), so the
+         character colour is a single element moving and
+         resizing — never two grounds meeting at a seam. It
+         lives inside the char panel, under the stage, and
+         carries the page's own c1–c6 ground (the shared rules
+         on .char-visual above). */
+      .morph-ground-el { position: fixed; z-index: 0; pointer-events: none; }
 
       /* ---------- pull-to-refresh spinner (phones) ---------- */
       /* a bare radial indicator — eight spokes of falling
@@ -703,7 +740,7 @@
         margin: 0; line-height: 1.4; color: var(--ink);
       }
       .panel-head .head-note { color: var(--gray); font-size: .8rem; letter-spacing: .06em; margin: 0; }
-      .char-stage { flex: 1 1 auto; min-width: 0; min-height: 0; position: relative; width: 100%; }
+      .char-stage { flex: 1 1 auto; min-width: 0; min-height: 0; position: relative; z-index: 1; width: 100%; }
       /* same arrangement as the thumbnails: name and work title
          on the left, the photo on the right. */
       .char-view { position: absolute; inset: 0; display: none; align-items: stretch; flex-direction: row-reverse; }
@@ -748,12 +785,12 @@
       }
       /* the photo area's ground tint matches each character's
          thumbnail colour (t1–t5). */
-      .char-visual.c1 { background: radial-gradient(120% 160% at 12% 0%, rgba(175,172,182,.16) 0%, rgba(175,172,182,0) 55%), linear-gradient(160deg, #1b1b1e 0%, #100f12 72%); }
-      .char-visual.c2 { background: radial-gradient(120% 160% at 12% 0%, rgba(215,110,130,.15) 0%, rgba(215,110,130,0) 55%), linear-gradient(160deg, #1d1216 0%, #110c0f 72%); }
-      .char-visual.c3 { background: radial-gradient(120% 160% at 12% 0%, rgba(110,150,225,.16) 0%, rgba(110,150,225,0) 55%), linear-gradient(160deg, #121722 0%, #0c0f16 72%); }
-      .char-visual.c4 { background: radial-gradient(120% 160% at 12% 0%, rgba(175,130,225,.16) 0%, rgba(175,130,225,0) 55%), linear-gradient(160deg, #191324 0%, #110d18 72%); }
-      .char-visual.c5 { background: radial-gradient(120% 160% at 12% 0%, rgba(230,190,140,.14) 0%, rgba(230,190,140,0) 55%), linear-gradient(160deg, #1c1712 0%, #100d0b 72%); }
-      .char-visual.c6 { background: radial-gradient(120% 160% at 12% 0%, rgba(244,150,180,.15) 0%, rgba(244,150,180,0) 55%), linear-gradient(160deg, #201218 0%, #120c0f 72%); }
+      .char-visual.c1, .morph-ground-el.c1 { background: radial-gradient(120% 160% at 12% 0%, rgba(175,172,182,.16) 0%, rgba(175,172,182,0) 55%), linear-gradient(160deg, #1b1b1e 0%, #100f12 72%); }
+      .char-visual.c2, .morph-ground-el.c2 { background: radial-gradient(120% 160% at 12% 0%, rgba(215,110,130,.15) 0%, rgba(215,110,130,0) 55%), linear-gradient(160deg, #1d1216 0%, #110c0f 72%); }
+      .char-visual.c3, .morph-ground-el.c3 { background: radial-gradient(120% 160% at 12% 0%, rgba(110,150,225,.16) 0%, rgba(110,150,225,0) 55%), linear-gradient(160deg, #121722 0%, #0c0f16 72%); }
+      .char-visual.c4, .morph-ground-el.c4 { background: radial-gradient(120% 160% at 12% 0%, rgba(175,130,225,.16) 0%, rgba(175,130,225,0) 55%), linear-gradient(160deg, #191324 0%, #110d18 72%); }
+      .char-visual.c5, .morph-ground-el.c5 { background: radial-gradient(120% 160% at 12% 0%, rgba(230,190,140,.14) 0%, rgba(230,190,140,0) 55%), linear-gradient(160deg, #1c1712 0%, #100d0b 72%); }
+      .char-visual.c6, .morph-ground-el.c6 { background: radial-gradient(120% 160% at 12% 0%, rgba(244,150,180,.15) 0%, rgba(244,150,180,0) 55%), linear-gradient(160deg, #201218 0%, #120c0f 72%); }
       /* each character page's base colour is that character's
          thumbnail colour: Tsukasa gray, Hifumi rose (the tint
          Yoshiko's thumbnail used to carry), Yoshiko blue,
@@ -1487,8 +1524,8 @@
            photograph does: each is held at its DESTINATION
            layout (its final rect, final type size, final
            wrapping) and a transform alone carries it to the
-           other end's rect — translate plus scale, origin at
-           the block's top-left corner. No layout property of
+           other end's rect — translate plus ONE uniform scale,
+           origin at the block's top-left corner. No layout property of
            the text is ever animated, so the glyphs can never
            re-wrap, reflow or lag behind the photo mid-flight:
            transform interpolation is the same mechanism, on
@@ -1498,10 +1535,16 @@
            maps the element's held rect onto rect; identity is
            its resting state. */
         function flipFrom(el, heldRect, rect) {
-          var sx = heldRect.width > 0 ? rect.width / heldRect.width : 1;
-          var sy = heldRect.height > 0 ? rect.height / heldRect.height : 1;
+          /* ONE uniform scale, taken from the widths: the text
+             is only ever translated and evenly scaled, never
+             stretched — a non-uniform scale (sx ≠ sy) would
+             distort the glyphs mid-flight, so the size
+             difference between the two ends is carried by this
+             single factor, and the block still lands exactly on
+             its resting rect when the scale reaches 1. */
+          var s = heldRect.width > 0 ? rect.width / heldRect.width : 1;
           el.style.transformOrigin = "0 0";
-          return "translate(" + (rect.left - heldRect.left) + "px, " + (rect.top - heldRect.top) + "px) scale(" + sx + ", " + sy + ")";
+          return "translate(" + (rect.left - heldRect.left) + "px, " + (rect.top - heldRect.top) + "px) scale(" + s + ", " + s + ")";
         }
         /* the two resting frames, as viewport rects: the
            thumbnail's inner frame is its button's box inset by
@@ -1522,18 +1565,63 @@
            removed by the caller's cleanup. Its border is the
            resting frames' own design, so what travels is the
            frame itself, resizing as it goes. */
-        function makeFrameFlight(fromRect, toRect) {
+        /* a rect shifted by an offset, and the rect part-way
+           between two rects: a return swipe hands its drag
+           offset and the finger's velocity to the morph (see
+           closeCharacters), which starts from these shifted
+           rects and sheds the offset through a mid keyframe. */
+        function shiftedRect(r, o) {
+          return { left: r.left + o.x, top: r.top + o.y, width: r.width, height: r.height };
+        }
+        function midRect(a, b, t) {
+          return {
+            left: a.left + (b.left - a.left) * t, top: a.top + (b.top - a.top) * t,
+            width: a.width + (b.width - a.width) * t, height: a.height + (b.height - a.height) * t
+          };
+        }
+        var ZERO_OFF = { x: 0, y: 0 };
+        function offPrefix(o) { return "translate(" + o.x + "px, " + o.y + "px) "; }
+        function setRectEl(el, r) {
+          el.style.left = r.left + "px"; el.style.top = r.top + "px";
+          el.style.width = r.width + "px"; el.style.height = r.height + "px";
+        }
+        function flyRects(el, rects) {
+          var kfs = [];
+          var i;
+          for (i = 0; i < rects.length; i++) {
+            kfs.push({ left: rects[i].left + "px", top: rects[i].top + "px", width: rects[i].width + "px", height: rects[i].height + "px" });
+          }
+          return el.animate(kfs, { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+        }
+        function makeFrameFlight(rects) {
           var el = document.createElement("div");
           el.className = "morph-frame-el";
           el.setAttribute("aria-hidden", "true");
-          el.style.left = fromRect.left + "px"; el.style.top = fromRect.top + "px";
-          el.style.width = fromRect.width + "px"; el.style.height = fromRect.height + "px";
+          setRectEl(el, rects[0]);
           document.body.appendChild(el);
-          var anim = el.animate([
-            { left: fromRect.left + "px", top: fromRect.top + "px", width: fromRect.width + "px", height: fromRect.height + "px" },
-            { left: toRect.left + "px", top: toRect.top + "px", width: toRect.width + "px", height: toRect.height + "px" }
-          ], { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
-          return { el: el, anim: anim };
+          return { el: el, anim: flyRects(el, rects) };
+        }
+        /* the character-colour ground flies as ONE element,
+           exactly like the photo and the frame: a single div
+           carrying the page's own ground (its c1–c6 class),
+           travelling between the thumbnail button's box and
+           the photo area's box. It lives inside the char
+           panel, under the stage, so the headings fly above
+           it; and because the thumbnail's ground and the
+           page's ground are the same background value, it
+           lands on an identical ground — no seam, no step,
+           in either direction, for every character. */
+        function makeGroundFlight(cls, rects) {
+          var el = document.createElement("div");
+          el.className = "morph-ground-el " + cls;
+          el.setAttribute("aria-hidden", "true");
+          setRectEl(el, rects[0]);
+          charPanel.appendChild(el);
+          return { el: el, anim: flyRects(el, rects) };
+        }
+        function groundClassOf(visual) {
+          var m = (visual.className || "").match(/\bc[1-6]\b/);
+          return m ? m[0] : "c1";
         }
         function finishMorph(anims, done) {
           var token = ++morphToken;
@@ -1675,13 +1763,22 @@
           realName.style.transform = nameFromT;
           realWork.style.transform = workFromT;
           visual.classList.add("morph-noframe");
-          var frameFlight = makeFrameFlight(thumbFrameRect(btn), charFrameRect(visual));
+          /* the page's own grounds step aside and ONE ground
+             element flies in from the thumbnail's box carrying
+             the page's ground: the character colour is a single
+             moving element for the whole flight, in place of
+             the thumbnail's ground and the page's ground ever
+             meeting. */
+          view.style.background = "transparent";
+          var groundFlight = makeGroundFlight(groundClassOf(visual), [btn.getBoundingClientRect(), geo.visual]);
+          var frameFlight = makeFrameFlight([thumbFrameRect(btn), charFrameRect(visual)]);
           realImg.classList.add("morph-fixed");
           setImgRect(realImg, geo.R0, clipFor(geo.R0, geo.box));
           realImg.style.opacity = "0";
           morphBusy = true;
           var anims = [];
           anims.push(frameFlight.anim);
+          anims.push(groundFlight.anim);
           anims.push(realImg.animate(
             [imgKey(geo.R0, clipFor(geo.R0, geo.box)), imgKey(geo.R1, "inset(0px 0px 0px 0px)")],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
@@ -1708,6 +1805,8 @@
                the elements' own styles forever */
             anims.forEach(function (a) { if (a) { a.cancel(); } });
             frameFlight.el.remove();
+            groundFlight.el.remove();
+            view.style.removeProperty("background");
             visual.classList.remove("morph-noframe");
             unfixImg(realImg);
             unfreezeEl(realName); unfreezeEl(realWork); unfreezeEl(rule);
@@ -1717,8 +1816,9 @@
             hideFlow();
           });
         }
-        function closeCharacters() {
+        function closeCharacters(handoff) {
           if (morphBusy || !charPanel.classList.contains("active")) { return; }
+          stopCharSpring(true);
           if (reduceMotion.matches) { showPanel("top"); saveStateHash(); return; }
           restoreFlow();
           var name = currentCharName;
@@ -1750,6 +1850,24 @@
           var nameStyle = window.getComputedStyle(thumbName);
           var workStyle = window.getComputedStyle(thumbWork);
           var geo = morphRects(name, thumbImg, realImg, visual);
+          var btnRect = btn.getBoundingClientRect();
+          /* a return swipe hands over its drag offset and the
+             finger's velocity (the back button passes nothing
+             and flies from rest, exactly as before): every
+             flying element's start geometry is shifted by the
+             offset, and a mid keyframe — the offset mostly
+             shed, plus a stretch of travel at the finger's
+             velocity — carries the finger's momentum into the
+             flight, so the page never snaps back to rest and
+             restarts from zero speed. */
+          var o0 = handoff ? { x: handoff.dx, y: handoff.dy } : null;
+          var o1 = null;
+          if (o0) {
+            o1 = {
+              x: o0.x * 0.3 + Math.max(-150, Math.min(150, handoff.vx * 55)),
+              y: o0.y * 0.3 + Math.max(-150, Math.min(150, handoff.vy * 55))
+            };
+          }
           /* lift the real elements out of the layout, exactly
              where they rest, and step the rest of the page aside
              in the same frame — its backgrounds, frame, back link
@@ -1771,9 +1889,18 @@
              frame element travels from the photo area's frame
              back into the thumbnail's inner frame while the
              resting frame steps aside (morph-noframe, below) */
-          var frameFlight = makeFrameFlight(charFrameRect(visual), thumbFrameRect(btn));
+          var charFrame = charFrameRect(visual);
+          var thumbFrame = thumbFrameRect(btn);
+          var frameFlight = makeFrameFlight(o0
+            ? [shiftedRect(charFrame, o0), shiftedRect(midRect(charFrame, thumbFrame, 0.45), o1), thumbFrame]
+            : [charFrame, thumbFrame]);
+          /* the ground flies home as one element too, from
+             the photo area's box back into the thumbnail's. */
+          var groundFlight = makeGroundFlight(groundClassOf(visual), o0
+            ? [shiftedRect(geo.visual, o0), shiftedRect(midRect(geo.visual, btnRect, 0.45), o1), btnRect]
+            : [geo.visual, btnRect]);
           realImg.classList.add("morph-fixed");
-          setImgRect(realImg, geo.R1, "inset(0px 0px 0px 0px)");
+          setImgRect(realImg, o0 ? shiftedRect(geo.R1, o0) : geo.R1, "inset(0px 0px 0px 0px)");
           charPanel.style.background = "transparent";
           view.style.background = "transparent";
           visual.classList.add("morph-noframe");
@@ -1789,9 +1916,16 @@
              file, a hair of framing apart) — the one dissolve
              left, between two renderings of the same photograph
              at the same rect. */
-          anims.push(realImg.animate(
-            [imgKey(geo.R1, "inset(0px 0px 0px 0px)"), imgKey(geo.R0, clipFor(geo.R0, geo.box))],
-            { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
+          if (o0) {
+            var rMid = shiftedRect(midRect(geo.R1, geo.R0, 0.45), o1);
+            anims.push(realImg.animate(
+              [imgKey(shiftedRect(geo.R1, o0), "inset(0px 0px 0px 0px)"), imgKey(rMid, clipFor(rMid, geo.box)), imgKey(geo.R0, clipFor(geo.R0, geo.box))],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
+          } else {
+            anims.push(realImg.animate(
+              [imgKey(geo.R1, "inset(0px 0px 0px 0px)"), imgKey(geo.R0, clipFor(geo.R0, geo.box))],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
+          }
           anims.push(realImg.animate(
             [{ opacity: 1, offset: 0.8 }, { opacity: 0, offset: 1 }],
             { duration: MORPH_MS, easing: "ease-in", fill: "both" }));
@@ -1801,12 +1935,26 @@
              dissolve over the last stretch, so the two are
              never read as doubled. */
           anims.push(frameFlight.anim);
-          anims.push(realName.animate(
-            [{ transform: "translate(0px, 0px) scale(1, 1)" }, { transform: nameToT }],
-            { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
-          anims.push(realWork.animate(
-            [{ transform: "translate(0px, 0px) scale(1, 1)" }, { transform: workToT }],
-            { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
+          anims.push(groundFlight.anim);
+          if (o0) {
+            /* the headings start where the finger left them
+               and shed the offset through the same mid point */
+            var nameMidT = flipFrom(realName, fromName, midRect(fromName, toName, 0.45));
+            var workMidT = flipFrom(realWork, fromWork, midRect(fromWork, toWork, 0.45));
+            anims.push(realName.animate(
+              [{ transform: offPrefix(o0) + "translate(0px, 0px) scale(1, 1)" }, { transform: offPrefix(o1) + nameMidT }, { transform: offPrefix(ZERO_OFF) + nameToT }],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
+            anims.push(realWork.animate(
+              [{ transform: offPrefix(o0) + "translate(0px, 0px) scale(1, 1)" }, { transform: offPrefix(o1) + workMidT }, { transform: offPrefix(ZERO_OFF) + workToT }],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
+          } else {
+            anims.push(realName.animate(
+              [{ transform: "translate(0px, 0px) scale(1, 1)" }, { transform: nameToT }],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
+            anims.push(realWork.animate(
+              [{ transform: "translate(0px, 0px) scale(1, 1)" }, { transform: workToT }],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
+          }
           anims.push(realName.animate(
             [{ opacity: 1, offset: 0.84 }, { opacity: 0, offset: 1 }],
             { duration: MORPH_MS, easing: "ease-in", fill: "both" }));
@@ -1816,6 +1964,7 @@
           finishMorph(anims, function () {
             anims.forEach(function (a) { if (a) { a.cancel(); } });
             frameFlight.el.remove();
+            groundFlight.el.remove();
             unfixImg(realImg);
             unfreezeEl(realName); unfreezeEl(realWork); unfreezeEl(rule);
             syncWorkWidths();
@@ -1841,16 +1990,71 @@
            where they are, and the page's background simply
            switches away when the return morph takes over. On
            release past the threshold (or with a clear flick
-           along the axis) the drag offset is dropped in the same
-           frame and the return runs EXACTLY as the
-           ← CHARACTERS button's does — the same morph home —
-           so the two ways back never differ. Releasing short of
-           the threshold eases the photo and texts back into
-           place. Downward pulls on this page belong to this
+           along the axis) the drag offset and the finger's
+           velocity are handed to that same morph: it starts
+           from where the finger left the page and keeps the
+           finger's momentum as it flies, so the two ways back
+           never differ and the release never hitches.
+           Releasing short of the threshold hands the offset
+           and velocity to a spring that glides the photo and
+           texts back into place, and a finger landing
+           mid-glide picks them up at the glide's own offset.
+           Downward pulls on this page belong to this
            gesture, not to pull-to-refresh (see the gate in the
            pull-to-refresh touchstart). */
         var charSwipe = null;
+        var charSpring = null;
         var suppressCharClick = false;
+        function clearCharEls(els) {
+          els.forEach(function (el) {
+            el.style.removeProperty("transform");
+            el.style.removeProperty("transition");
+          });
+        }
+        function stopCharSpring(clear) {
+          if (!charSpring) { return; }
+          window.cancelAnimationFrame(charSpring.id);
+          if (clear) { clearCharEls(charSpring.els); }
+          charSpring = null;
+        }
+        /* the glide back after a short swipe: a critically
+           damped spring whose initial velocity is the finger's
+           own at release, so the photo and texts keep moving
+           at the speed the finger left them and decelerate
+           into place — no pause at zero speed, no second
+           start. A new touch picks the glide up where it is
+           (see the touchstart below). */
+        function springCharBack(els, dx, dy, vxms, vyms) {
+          stopCharSpring(false);
+          var st = { els: els, x: dx, y: dy, vx: vxms * 1000, vy: vyms * 1000, id: 0 };
+          charSpring = st;
+          var K = 210;
+          var C = 2 * Math.sqrt(K);
+          var last = performance.now();
+          function frame(now) {
+            if (charSpring !== st) { return; }
+            var dt = Math.min((now - last) / 1000, 0.05);
+            last = now;
+            var steps = Math.max(1, Math.ceil(dt / 0.008));
+            var h = dt / steps;
+            var i;
+            for (i = 0; i < steps; i++) {
+              st.vx += (-K * st.x - C * st.vx) * h;
+              st.x += st.vx * h;
+              st.vy += (-K * st.y - C * st.vy) * h;
+              st.y += st.vy * h;
+            }
+            els.forEach(function (el) { el.style.transform = "translate(" + st.x + "px, " + st.y + "px)"; });
+            if (Math.abs(st.x) < 0.6 && Math.abs(st.y) < 0.6 && Math.abs(st.vx) < 24 && Math.abs(st.vy) < 24) {
+              charSpring = null;
+              charPanel.classList.remove("swiping");
+              clearCharEls(els);
+              return;
+            }
+            st.id = window.requestAnimationFrame(frame);
+          }
+          st.id = window.requestAnimationFrame(frame);
+        }
         charPanel.addEventListener("touchstart", function (e) {
           if (e.touches.length !== 1 || !phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { charSwipe = null; return; }
           var view = charPanel.querySelector(".char-view.active");
@@ -1861,16 +2065,34 @@
             if (vimg) { els.push(vimg); }
             if (vinfo) { els.push(vinfo); }
           }
+          /* a finger landing while the glide back is still
+             running picks the elements up at the glide's
+             current offset, so the catch is as seamless as
+             the release was */
+          var baseX = 0, baseY = 0, wasGliding = false;
+          if (charSpring) {
+            baseX = charSpring.x; baseY = charSpring.y; wasGliding = true;
+            stopCharSpring(true);
+          }
           charSwipe = {
             x: e.touches[0].clientX, y: e.touches[0].clientY,
-            dx: 0, dy: 0, s: 0, active: false, els: els,
+            baseX: baseX, baseY: baseY,
+            dx: baseX, dy: baseY, s: (baseX + baseY) / Math.SQRT2,
+            active: wasGliding, els: els,
             hist: [{ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp }]
           };
+          if (wasGliding) {
+            charPanel.classList.add("swiping");
+            els.forEach(function (el) {
+              el.style.transition = "none";
+              el.style.transform = "translate(" + baseX + "px, " + baseY + "px)";
+            });
+          }
         }, { passive: true });
         charPanel.addEventListener("touchmove", function (e) {
           if (!charSwipe || e.touches.length !== 1) { return; }
-          var dx = e.touches[0].clientX - charSwipe.x;
-          var dy = e.touches[0].clientY - charSwipe.y;
+          var dx = charSwipe.baseX + (e.touches[0].clientX - charSwipe.x);
+          var dy = charSwipe.baseY + (e.touches[0].clientY - charSwipe.y);
           if (!charSwipe.active) {
             var s0 = (dx + dy) / Math.SQRT2;
             if (s0 > 10 && dx > -6 && dy > -6) {
@@ -1895,44 +2117,40 @@
           if (!charSwipe) { return; }
           var wasActive = charSwipe.active;
           var s = charSwipe.s;
+          var dx = charSwipe.dx, dy = charSwipe.dy;
           var els = charSwipe.els;
-          var vs = 0; /* finger velocity along the diagonal axis, px per ms */
+          var vx = 0, vy = 0; /* finger velocity per axis, px per ms */
           if (charSwipe.hist.length > 1) {
             var h0 = charSwipe.hist[0];
             var h1 = charSwipe.hist[charSwipe.hist.length - 1];
-            if (h1.t > h0.t) { vs = ((h1.x - h0.x) + (h1.y - h0.y)) / Math.SQRT2 / (h1.t - h0.t); }
+            if (h1.t > h0.t) {
+              vx = (h1.x - h0.x) / (h1.t - h0.t);
+              vy = (h1.y - h0.y) / (h1.t - h0.t);
+            }
+            /* a finger that paused before lifting has no
+               velocity left to hand over, however fast it
+               moved earlier */
+            if (performance.now() - h1.t > 70) { vx = 0; vy = 0; }
           }
           charSwipe = null;
           if (!wasActive) { return; }
           suppressCharClick = true;
           window.setTimeout(function () { suppressCharClick = false; }, 350);
           var w = charPanel.clientWidth || window.innerWidth;
+          var vs = (vx + vy) / Math.SQRT2;
           var complete = s > w * 0.18 || (s > 40 && vs > 0.35);
+          /* the drag transforms come off NOW, in this same
+             frame — the morph measures the elements at rest —
+             but the offset itself is not dropped: it is handed
+             to the morph (or to the glide-back spring), which
+             carries it from its very first frame, so nothing
+             snaps back and nothing restarts from rest. */
+          clearCharEls(els);
           if (complete) {
-            /* drop the drag offset and run the button's return:
-               the morph measures the elements at rest, so they
-               must be back at rest in the same frame — the flying
-               photo, headings and frame cover them from the
-               morph's first frame, and the rest of the page steps
-               aside with them, so the snap is not read as one. */
             charPanel.classList.remove("swiping");
-            els.forEach(function (el) {
-              el.style.removeProperty("transition");
-              el.style.removeProperty("transform");
-            });
-            closeCharacters();
+            closeCharacters({ dx: dx, dy: dy, vx: vx, vy: vy });
           } else {
-            els.forEach(function (el) {
-              el.style.transition = "transform .38s cubic-bezier(.22,.8,.3,1)";
-              el.style.transform = "translate(0px, 0px)";
-            });
-            window.setTimeout(function () {
-              charPanel.classList.remove("swiping");
-              els.forEach(function (el) {
-                el.style.removeProperty("transform");
-                el.style.removeProperty("transition");
-              });
-            }, 395);
+            springCharBack(els, dx, dy, vx, vy);
           }
         }
         charPanel.addEventListener("touchend", endCharSwipe, { passive: true });
