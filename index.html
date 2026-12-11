@@ -86,9 +86,16 @@
       html { overscroll-behavior-y: none; overflow-x: clip; scrollbar-width: none; }
       html::-webkit-scrollbar { width: 0; height: 0; }
       /* while the select screen is open, the document's own
-         scroll snaps at each thumbnail row (see the script,
-         which toggles this class together with entered-doc). */
-      html.doc-scroll { scroll-snap-type: y mandatory; }
+         scroll settles near each thumbnail row (see the
+         script, which toggles this class together with
+         entered-doc). The snap is PROXIMITY, never mandatory:
+         a mandatory snap keeps re-adjusting the scroll
+         position for the whole gesture and fights both the
+         browser's momentum and the script's resting-offset
+         clamp, which is what made the whole screen vibrate
+         while scrolling. Proximity only eases a row into
+         place when the scroll is already ending near it. */
+      html.doc-scroll { scroll-snap-type: y proximity; }
       html {
         /* the root background is plain black, and it is all
            that ever shows outside the page proper: in the
@@ -567,14 +574,15 @@
          --p-driven transform above. */
       .thumb { transition: scale .16s ease; }
       .thumb:active { scale: .97; }
-      /* the work title is exactly as wide as the name above it
-         (the script measures the name's text and sets this
-         element's width to match), and it wraps only at the
-         word boundaries marked with <wbr> in the title —
-         word-break: keep-all forbids every other break — so a
-         long title fills each line out to the name's right edge
-         and breaks at a boundary, never in the middle of a word,
-         and never runs under the photo. */
+      /* the work title's line breaks are chosen by the script
+         (see layoutWorkTitle): short titles stay on one line,
+         long ones split at the <wbr> word boundaries into
+         balanced lines — never mid-word, never a lone bracket
+         or a single character on a line — and the breaks are
+         written in as <br>s with the box sized to fit them.
+         word-break: keep-all stands guard so no other break
+         can ever appear, and the title never runs under the
+         photo. */
       .thumb .t-work { color: var(--gray); font-size: .78rem; letter-spacing: .08em; line-height: 1.5; word-break: keep-all; }
       /* each thumbnail's slice of the Enter move: item n starts
          arriving at --p = .34 + .055n and takes .30 of the move
@@ -811,12 +819,16 @@
         display: flex; align-items: center; justify-content: center;
         background: linear-gradient(155deg, #1b1b20 0%, #121216 58%, #0c0c0f 100%);
       }
+      /* the white frame layer sits UNDER the photo layer on
+         every page (here, on the thumbnails, in the gallery):
+         where the photograph overlaps the frame, the line is
+         simply not there — it never crosses the picture. */
       .char-visual::after {
         content: ""; position: absolute; inset: 16px;
-        border: 1px solid rgba(236,234,240,.12); pointer-events: none; z-index: 2;
+        border: 1px solid rgba(236,234,240,.12); pointer-events: none; z-index: 0;
       }
       .char-visual img {
-        position: absolute; left: 0; top: 0; width: 100%;
+        position: absolute; left: 0; top: 0; width: 100%; z-index: 1;
         /* the rendered photograph is anchored to the top of
            its area and sized to the STABLE viewport height,
            even though the area itself (ground and frame) now
@@ -891,9 +903,22 @@
         margin: 0; line-height: 1.35; color: var(--ink);
       }
       .char-rule { width: 44px; height: 1px; background: var(--red); opacity: .85; margin: 26px 0 22px; }
-      /* same wrapping rule as the thumbnails: as wide as the
-         name's text (set by the script), breaks only at the
-         <wbr> word boundaries. */
+      /* the shared red rule: ONE element (see #sharedRule in
+         the markup and the script) is both the hero rule under
+         "AYA'S ARCHIVE" and, while a character page is open,
+         that page's rule between the name and the work title —
+         it flies between the two places with the morph and
+         docks in the character's info column for the visit.
+         In flight it is fixed to the viewport above the flying
+         photo; docked (.in-char) it takes the char rule's own
+         geometry, replacing the view's marker rule. */
+      .shared-rule.rule-fixed { position: fixed; z-index: 61; margin: 0; pointer-events: none; }
+      .shared-rule.in-char { width: 44px; margin: 26px 0 22px; }
+      @media (max-width: 859px) { .shared-rule.in-char { margin: 14px 0 12px; } }
+      /* same line-breaking rules as the thumbnails, chosen
+         by the same script: one line when the title fits,
+         balanced breaks at the <wbr> boundaries when it
+         does not. */
       .char-work { color: var(--ink-soft); font-size: .95rem; letter-spacing: .1em; margin: 0; line-height: 1.7; word-break: keep-all; }
       @media (max-width: 859px) {
         /* phones keep the thumbnail arrangement too: a name
@@ -930,7 +955,7 @@
         display: flex; align-items: center; justify-content: center; padding: 12px;
       }
       .gal-cell::after {
-        content: ""; position: absolute; inset: 11px;
+        content: ""; position: absolute; inset: 11px; z-index: 0;
         border: 1px solid rgba(236,234,240,.1); pointer-events: none;
       }
       .gal-cell span {
@@ -939,7 +964,7 @@
       }
       .gal-cell.gal-photo { padding: 0; overflow: hidden; }
       .gal-cell.gal-photo img {
-        position: absolute; inset: 0; width: 100%; height: 100%;
+        position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
         object-fit: cover; object-position: 50% 26%;
       }
 
@@ -1024,7 +1049,7 @@
           <button class="title-hit" id="titleBtn" type="button" disabled aria-label="トップページへ戻る"></button>
           <h1>Aya's Archive</h1>
           <div class="hero-under">
-            <div class="hero-rule"></div>
+            <div class="hero-rule shared-rule" id="sharedRule"></div>
             <div class="hero-cta">
               <button class="btn btn-ghost" type="button" id="enterBtn">Enter<span class="enter-arrow" aria-hidden="true">→</span></button>
             </div>
@@ -1734,45 +1759,133 @@
           if (pending <= 0) { cleanup(); }
           window.setTimeout(cleanup, MORPH_MS + 700);
         }
-        /* The work title under a name is exactly as wide as the
-           name's text, and wraps only at the word boundaries
-           marked with <wbr> in the titles (word-break: keep-all
-           in the CSS does the rest): a long title fills each line
-           out to the name's right edge and breaks at a boundary
-           — after a ！, between words — never in the middle of a
-           word. The widths are measured from the rendered names,
-           so they are re-synced when the web font lands, when
-           the window is resized, and after a morph (whose freeze
-           sets its own widths on the same elements). */
+        /* The work title under a name wraps ONLY at the word
+           boundaries marked with <wbr> in the titles, and the
+           breaks are CHOSEN here, not left to the browser's own
+           wrapping: the title's segments (the runs of text
+           between its <wbr> boundaries) are measured in the
+           title's own type, and the layout follows the same
+           rules on every page — thumbnails and character pages
+           alike:
+           - a title that fits the text column stays on ONE
+             line, however short the name above it is;
+           - a longer title is split at segment boundaries
+             into the fewest lines that fit the column, the
+             split balanced so the lines come out even;
+           - no line is ever a single character, and no line
+             is ever only a bracket: 『 rides with the first
+             segment and 』 with the last, a segment is never
+             split, and the box is never narrower than the
+             longest segment — so the browser never has to
+             force a break inside a word (the failure that
+             used to strand 』 alone on its own line).
+           The chosen breaks are written into the element as
+           <br>s, so what is laid out is exactly what was
+           decided. Layouts are re-run when the web font
+           lands, when the window is resized, and after a
+           morph (whose freeze sets its own widths on the
+           same elements). */
         var widthMeasurer = document.createElement("span");
         widthMeasurer.style.cssText = "position:absolute; left:-9999px; top:0; visibility:hidden; white-space:nowrap;";
         document.body.appendChild(widthMeasurer);
-        /* the unwrapped width of the title's longest word: the
-           runs of text between its <wbr> boundaries, measured in
-           the title's own type on a hidden nowrap span (measuring
-           the laid-out element instead would read its wrapped
-           lines, not the words). */
-        function longestWordWidth(el) {
-          var cs = window.getComputedStyle(el);
+        /* the title's segments: the runs of text between its
+           <wbr> boundaries (a <br> from a previous layout
+           counts as a boundary too, so re-layouts start from
+           the same segments). */
+        function parseSegments(el) {
+          var segs = [], text = "", nodes = el.childNodes, i;
+          for (i = 0; i < nodes.length; i++) {
+            if (nodes[i].nodeName === "WBR" || nodes[i].nodeName === "BR") {
+              segs.push(text); text = "";
+            } else { text += nodes[i].textContent; }
+          }
+          segs.push(text);
+          return segs.filter(function (s) { return s.length > 0; });
+        }
+        /* a line of a split title must carry at least two
+           characters of actual text: never a lone character,
+           never a bracket standing by itself. */
+        function lineTextOk(text) {
+          return text.replace(/\s+/g, "").length >= 2;
+        }
+        /* the most balanced split of the segments into
+           `count` contiguous lines: every line valid (see
+           lineTextOk), the widest line as narrow as possible,
+           ties broken toward the most even lines. Groups are
+           [start, end) index pairs into the segment list. */
+        function bestPartition(widths, texts, count) {
+          var n = widths.length;
+          var best = null;
+          function rec(start, left, groups, maxW, sq) {
+            if (left === 1) {
+              var w = 0, t = "", i;
+              for (i = start; i < n; i++) { w += widths[i]; t += texts[i]; }
+              if (!lineTextOk(t)) { return; }
+              var m = Math.max(maxW, w), s = sq + w * w;
+              if (!best || m < best.max || (m === best.max && s < best.sq)) {
+                best = { groups: groups.concat([[start, n]]), max: m, sq: s };
+              }
+              return;
+            }
+            var w2 = 0, t2 = "", j;
+            for (j = start; j <= n - left; j++) {
+              w2 += widths[j]; t2 += texts[j];
+              if (!lineTextOk(t2)) { continue; }
+              rec(j + 1, left - 1, groups.concat([[start, j + 1]]), Math.max(maxW, w2), sq + w2 * w2);
+            }
+          }
+          rec(0, count, [], 0, 0);
+          return best;
+        }
+        /* lay one work title out by the rules above: nameW is
+           the rendered width of the name above it (the box
+           keeps at least that width, so a wrapped title still
+           fills out toward the name's right edge), availW the
+           width of the text column the title lives in (on a
+           thumbnail, up to where the photo begins; on a
+           character page, the info column's width). */
+        function layoutWorkTitle(workEl, nameW, availW) {
+          if (!workEl._segs) { workEl._segs = parseSegments(workEl); }
+          var segs = workEl._segs;
+          if (!segs.length || nameW <= 0 || availW <= 0) { return; }
+          var cs = window.getComputedStyle(workEl);
           widthMeasurer.style.fontFamily = cs.fontFamily;
           widthMeasurer.style.fontSize = cs.fontSize;
           widthMeasurer.style.fontWeight = cs.fontWeight;
           widthMeasurer.style.letterSpacing = cs.letterSpacing;
-          var max = 0, text = "", nodes = el.childNodes, i;
-          function flush() {
-            if (text) {
-              widthMeasurer.textContent = text;
-              var w = widthMeasurer.offsetWidth;
-              if (w > max) { max = w; }
-              text = "";
+          var widths = [], total = 0, segMax = 0, i;
+          for (i = 0; i < segs.length; i++) {
+            widthMeasurer.textContent = segs[i];
+            var w = widthMeasurer.offsetWidth;
+            widths.push(w); total += w; if (w > segMax) { segMax = w; }
+          }
+          var groups = null, maxLine = total;
+          if (total <= availW) {
+            groups = [[0, segs.length]];
+          } else {
+            var cap = Math.max(availW, segMax);
+            var L, cand = null;
+            for (L = 2; L <= segs.length; L++) {
+              cand = bestPartition(widths, segs, L);
+              if (cand && cand.max <= cap + 1) { groups = cand.groups; maxLine = cand.max; break; }
+            }
+            if (!groups) {
+              cand = bestPartition(widths, segs, segs.length);
+              if (cand) { groups = cand.groups; maxLine = cand.max; }
+              else {
+                groups = segs.map(function (_, k) { return [k, k + 1]; });
+                maxLine = segMax;
+              }
             }
           }
-          for (i = 0; i < nodes.length; i++) {
-            if (nodes[i].nodeName === "WBR") { flush(); }
-            else { text += nodes[i].textContent; }
-          }
-          flush();
-          return max;
+          workEl.textContent = "";
+          groups.forEach(function (g, gi) {
+            if (gi > 0) { workEl.appendChild(document.createElement("br")); }
+            var si;
+            for (si = g[0]; si < g[1]; si++) { workEl.appendChild(document.createTextNode(segs[si])); }
+          });
+          var boxW = groups.length === 1 ? Math.max(nameW, total) : Math.max(nameW, maxLine);
+          workEl.style.width = (Math.ceil(boxW) + 2) + "px";
         }
         function syncWorkWidths() {
           var scopes = document.querySelectorAll(".thumb, .char-view");
@@ -1783,15 +1896,24 @@
             if (!nameEl || !workEl) { continue; }
             var range = document.createRange();
             range.selectNodeContents(nameEl);
-            var w = range.getBoundingClientRect().width;
-            if (w <= 0) { continue; }
-            /* the title is as wide as the name — unless a single
-               word of the title is longer than the name, in which
-               case the box grows to that word rather than break
-               it: a word is never split. */
-            var wordW = longestWordWidth(workEl);
-            if (wordW > w) { w = wordW; }
-            workEl.style.width = w + "px";
+            var nameW = range.getBoundingClientRect().width;
+            if (nameW <= 0) { continue; }
+            /* the text column this title may use: on a
+               thumbnail, from the button's left padding to
+               where its photo begins (the --imgleft line),
+               with a small breathing gap; on a character
+               page, the info column's full width. */
+            var availW = 0;
+            if (scopes[i].classList.contains("thumb")) {
+              var btnCs = window.getComputedStyle(scopes[i]);
+              var frac = parseFloat(btnCs.getPropertyValue("--imgleft")) / 100;
+              if (isNaN(frac)) { frac = 0.45; }
+              availW = scopes[i].clientWidth * frac - (parseFloat(btnCs.paddingLeft) || 0) - 8;
+            } else {
+              var info = scopes[i].querySelector(".char-info");
+              availW = info ? info.clientWidth : 0;
+            }
+            layoutWorkTitle(workEl, nameW, availW);
           }
         }
         syncWorkWidths();
@@ -1802,12 +1924,129 @@
           syncRaf = window.requestAnimationFrame(function () { syncRaf = 0; syncWorkWidths(); });
         });
 
+        /* The red rule under "AYA'S ARCHIVE" and the red rule
+           between a character's name and work title are ONE
+           element — #sharedRule, which starts life as the hero
+           rule in the markup. Opening a character lifts it out
+           of the hero block and flies it, on the morph's own
+           clock, to the rule's place in that character's info
+           column, where it docks and IS the page's rule for
+           the whole visit; closing the page flies it home
+           again. A placeholder carrying the hero rule's own
+           styling holds its place under the title while it is
+           away, so its home geometry can always be measured
+           for the flight back. Each character view keeps its
+           own rule element as the marker the shared rule docks
+           into; the marker is never shown while the shared
+           rule is visiting. If the shared rule is somehow not
+           where a flight expects it, the flights are skipped
+           and the pages keep their marker rules, exactly as
+           before. */
+        var sharedRule = document.getElementById("sharedRule");
+        var ruleHomeParent = sharedRule ? sharedRule.parentNode : null;
+        var rulePlaceholder = null;
+        function makeRulePlaceholder() {
+          var ph = document.createElement("div");
+          ph.className = "hero-rule rule-placeholder";
+          ph.style.visibility = "hidden";
+          ph.setAttribute("aria-hidden", "true");
+          return ph;
+        }
+        function ruleHomeRect() {
+          var t = rulePlaceholder || sharedRule;
+          if (!t) { return null; }
+          var r = t.getBoundingClientRect();
+          return { left: r.left, top: r.top, width: r.width, height: Math.max(1, r.height) };
+        }
+        function clearRuleFlightStyles() {
+          sharedRule.classList.remove("rule-fixed");
+          sharedRule.style.removeProperty("left");
+          sharedRule.style.removeProperty("top");
+          sharedRule.style.removeProperty("width");
+          sharedRule.style.removeProperty("height");
+        }
+        /* lift the shared rule out of the hero block into a
+           fixed flight element, leaving its placeholder
+           behind; returns its current rect, or null when it
+           is not home (nothing to fly). */
+        function takeRuleFromHome() {
+          if (!sharedRule || sharedRule.parentNode !== ruleHomeParent) { return null; }
+          var r = sharedRule.getBoundingClientRect();
+          var rect = { left: r.left, top: r.top, width: r.width, height: Math.max(1, r.height) };
+          rulePlaceholder = makeRulePlaceholder();
+          ruleHomeParent.insertBefore(rulePlaceholder, sharedRule);
+          document.body.appendChild(sharedRule);
+          sharedRule.classList.add("rule-fixed");
+          setRectEl(sharedRule, rect);
+          return rect;
+        }
+        /* lift the shared rule out of the character view it
+           is visiting into a fixed flight element; returns
+           its current rect, or null when it is not visiting. */
+        function undockRuleFromChar() {
+          if (!sharedRule || !sharedRule.classList.contains("in-char")) { return null; }
+          var r = sharedRule.getBoundingClientRect();
+          var rect = { left: r.left, top: r.top, width: r.width, height: Math.max(1, r.height) };
+          document.body.appendChild(sharedRule);
+          sharedRule.classList.remove("in-char");
+          sharedRule.classList.add("rule-fixed");
+          setRectEl(sharedRule, rect);
+          return rect;
+        }
+        /* land the shared rule in a character view, in its
+           marker rule's place, as that page's rule. */
+        function dockRuleInChar(marker) {
+          clearRuleFlightStyles();
+          marker.parentNode.insertBefore(sharedRule, marker);
+          sharedRule.classList.add("in-char");
+          marker.style.removeProperty("visibility");
+          marker.style.display = "none";
+        }
+        /* put the shared rule back under the title, in the
+           placeholder's place. */
+        function dockRuleHome() {
+          clearRuleFlightStyles();
+          sharedRule.classList.remove("in-char");
+          if (rulePlaceholder && rulePlaceholder.parentNode) {
+            rulePlaceholder.parentNode.insertBefore(sharedRule, rulePlaceholder);
+            rulePlaceholder.remove();
+            rulePlaceholder = null;
+          } else if (ruleHomeParent) {
+            ruleHomeParent.insertBefore(sharedRule, ruleHomeParent.firstChild);
+          }
+        }
+        /* the no-flight versions, for reduced motion and for
+           a page restored straight onto a character: the
+           shared rule simply changes places. */
+        function placeRuleInCharNow(view) {
+          if (!sharedRule || !view || sharedRule.classList.contains("in-char")) { return; }
+          var marker = view.querySelector(".char-rule");
+          if (!marker) { return; }
+          if (sharedRule.parentNode === ruleHomeParent && !rulePlaceholder) {
+            rulePlaceholder = makeRulePlaceholder();
+            ruleHomeParent.insertBefore(rulePlaceholder, sharedRule);
+          }
+          marker.parentNode.insertBefore(sharedRule, marker);
+          sharedRule.classList.add("in-char");
+          marker.style.display = "none";
+        }
+        function placeRuleHomeNow() {
+          if (!sharedRule || !sharedRule.classList.contains("in-char")) { return; }
+          var view = sharedRule.closest(".char-view");
+          sharedRule.classList.remove("in-char");
+          if (view) {
+            var marker = view.querySelector(".char-rule");
+            if (marker) { marker.style.removeProperty("display"); }
+          }
+          dockRuleHome();
+        }
+
         function openCharacters(name, btn) {
           if (morphBusy) { return; }
           showChar(name);
           syncWorkWidths();
           var view = document.getElementById("char-" + name);
-          if (reduceMotion.matches || !btn || !view) { showPanel("characters"); saveStateHash(); return; }
+          if (reduceMotion.matches || !btn || !view) { if (view) { placeRuleInCharNow(view); } showPanel("characters"); saveStateHash(); return; }
           var thumbImg = btn.querySelector(".thumb-img");
           var thumbName = btn.querySelector(".t-name");
           var thumbWork = btn.querySelector(".t-work");
@@ -1876,10 +2115,24 @@
           realImg.classList.add("morph-fixed");
           setImgRect(realImg, geo.R0, clipFor(geo.R0, geo.box));
           realImg.style.opacity = "0";
+          /* the shared red rule flies too: lifted from under
+             the title (its placeholder stays behind) and flown
+             to this page's rule place, while the page's own
+             marker rule steps aside — from here to the landing
+             the travelling line is the only red rule on screen,
+             and on landing it docks in the marker's place and
+             stays as the page's rule. */
+          var ruleAnim = null;
+          var ruleFromRect = takeRuleFromHome();
+          if (ruleFromRect) {
+            rule.style.visibility = "hidden";
+            ruleAnim = flyRects(sharedRule, [ruleFromRect, { left: toRule.left, top: toRule.top, width: toRule.width, height: 1 }]);
+          }
           morphBusy = true;
           var anims = [];
           anims.push(frameFlight.anim);
           anims.push(groundFlight.anim);
+          if (ruleAnim) { anims.push(ruleAnim); }
           anims.push(realImg.animate(
             [imgKey(geo.R0, clipFor(geo.R0, geo.box)), imgKey(geo.R1, "inset(0px 0px 0px 0px)")],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
@@ -1913,6 +2166,7 @@
             btn.classList.remove("morph-src");
             unfixImg(realImg);
             unfreezeEl(realName); unfreezeEl(realWork); unfreezeEl(rule);
+            if (ruleAnim) { dockRuleInChar(rule); }
             info.classList.remove("morph-freeze");
             charPanel.classList.remove("morphing");
             syncWorkWidths();
@@ -1922,7 +2176,7 @@
         function closeCharacters(handoff) {
           if (morphBusy || !charPanel.classList.contains("active")) { return; }
           stopCharSpring(true);
-          if (reduceMotion.matches) { showPanel("top"); saveStateHash(); return; }
+          if (reduceMotion.matches) { placeRuleHomeNow(); showPanel("top"); saveStateHash(); return; }
           restoreFlow();
           var name = currentCharName;
           var btn = document.querySelector('[data-char-link="' + name + '"]');
@@ -1942,7 +2196,12 @@
           var infoRect = info.getBoundingClientRect();
           var fromName = realName.getBoundingClientRect();
           var fromWork = realWork.getBoundingClientRect();
-          var fromRule = rule.getBoundingClientRect();
+          /* while the shared rule is visiting, IT is this
+             page's rule — the marker is display:none and has
+             no rect — so the rule's resting place is measured
+             from the shared rule itself. */
+          var ruleVisiting = !!(sharedRule && sharedRule.classList.contains("in-char") && view.contains(sharedRule));
+          var fromRule = ruleVisiting ? sharedRule.getBoundingClientRect() : rule.getBoundingClientRect();
           var realNameStyle = window.getComputedStyle(realName);
           var realWorkStyle = window.getComputedStyle(realWork);
           var thumbImg = btn.querySelector(".thumb-img");
@@ -2012,6 +2271,22 @@
           var groundFlight = makeGroundFlight(groundClassOf(visual), o0
             ? [shiftedRect(geo.visual, o0), shiftedRect(midRect(geo.visual, btnRect, 0.45), o1), btnRect]
             : [geo.visual, btnRect]);
+          /* and the shared red rule flies home with them:
+             lifted out of the info column and flown back to
+             its place under the title (the placeholder there
+             gives the target rect), with the same handoff
+             offset and momentum as every other element when
+             a return swipe started the flight. */
+          var ruleAnim = null;
+          if (ruleVisiting) {
+            var ruleStartRect = undockRuleFromChar();
+            var ruleHome = ruleHomeRect();
+            if (ruleStartRect && ruleHome) {
+              ruleAnim = flyRects(sharedRule, o0
+                ? [shiftedRect(ruleStartRect, o0), shiftedRect(midRect(ruleStartRect, ruleHome, 0.45), o1), ruleHome]
+                : [ruleStartRect, ruleHome]);
+            }
+          }
           realImg.classList.add("morph-fixed");
           setImgRect(realImg, o0 ? shiftedRect(geo.R1, o0) : geo.R1, "inset(0px 0px 0px 0px)");
           charPanel.style.background = "transparent";
@@ -2049,6 +2324,7 @@
              never read as doubled. */
           anims.push(frameFlight.anim);
           anims.push(groundFlight.anim);
+          if (ruleAnim) { anims.push(ruleAnim); }
           if (o0) {
             /* the headings start where the finger left them
                and shed the offset through the same mid point */
@@ -2080,8 +2356,10 @@
             groundFlight.el.remove();
             unfixImg(realImg);
             unfreezeEl(realName); unfreezeEl(realWork); unfreezeEl(rule);
+            if (ruleAnim) { dockRuleHome(); }
             syncWorkWidths();
             rule.style.removeProperty("visibility");
+            rule.style.removeProperty("display");
             backBtn.style.removeProperty("visibility");
             info.classList.remove("morph-freeze");
             visual.classList.remove("morph-noframe");
@@ -2351,14 +2629,26 @@
           /* the transform is on <main>, which makes it the
              containing block for the fixed panels: their screen
              position picks up the document's scroll, so the
-             pull is offset by the current scroll position, and
-             the flow thumbnail column (positioned by that same
+             pull is offset by the scroll position, and the
+             flow thumbnail column (positioned by that same
              scroll) is counter-shifted by --ptr-comp, so every
              part of the screen follows the finger by exactly
-             the pull and nothing jumps when the pull starts. */
+             the pull and nothing jumps when the pull starts.
+             The offset is FROZEN at the value the pull started
+             from, for the whole pull: the counter-shift is set
+             once, here, and never follows the live scroll
+             position, so during a pull only <main>'s own
+             transform changes frame to frame and the text
+             layers are never re-transformed against a shifting
+             scroll readout — that per-frame mismatch between
+             the layers is what smeared the glyphs into doubles
+             while pulling. */
+          if (ptrState.comp === undefined) {
+            ptrState.comp = window.scrollY;
+            mainEl.style.setProperty("--ptr-comp", ptrState.comp + "px");
+          }
           mainEl.style.transition = "none";
-          mainEl.style.setProperty("--ptr-comp", window.scrollY + "px");
-          mainEl.style.transform = "translateY(" + (pull + window.scrollY) + "px)";
+          mainEl.style.transform = "translateY(" + (pull + ptrState.comp) + "px)";
           ptrEl.style.transition = "none";
           ptrEl.style.opacity = String(Math.min(1, pull / 44));
           ptrEl.style.transform = "translateY(" + (pull / 2 - 15) + "px)";
@@ -2368,12 +2658,16 @@
           if (!ptrState) { return; }
           var wasEngaged = ptrState.engaged;
           var go = wasEngaged && ptrState.dy > 95;
+          /* settle against the same frozen offset the pull
+             itself used, so the screen glides home from
+             exactly where the finger left it */
+          var comp = ptrState.comp !== undefined ? ptrState.comp : window.scrollY;
           ptrState = null;
           if (!wasEngaged) { return; }
           if (go) {
             ptrBusy = true;
             mainEl.style.transition = "transform .25s ease";
-            mainEl.style.transform = "translateY(" + (64 + window.scrollY) + "px)";
+            mainEl.style.transform = "translateY(" + (64 + comp) + "px)";
             ptrEl.style.transition = "transform .25s ease, opacity .2s ease";
             ptrEl.style.opacity = "1";
             ptrEl.style.transform = "translateY(17px)";
@@ -2383,7 +2677,7 @@
             window.setTimeout(function () { window.location.reload(); }, 560);
           } else {
             mainEl.style.transition = "transform .34s cubic-bezier(.22,.8,.3,1)";
-            mainEl.style.transform = "translateY(" + window.scrollY + "px)";
+            mainEl.style.transform = "translateY(" + comp + "px)";
             ptrEl.style.transition = "transform .34s ease, opacity .34s ease";
             ptrEl.style.opacity = "0";
             ptrEl.style.transform = "translateY(-40px)";
@@ -2415,18 +2709,38 @@
            resting position is SCROLL_OFFSET: the page opens
            already scrolled by that much — so Safari paints the
            photo to the physical top and bottom edges from the
-           first moment — and it can never rest above that
-           offset; any scroll that tries to go higher is put
-           back at once. On the select screen the same document
-           scroll is the thumbnail column's scroll, ranging
-           from the offset down to the end of the column. */
-        window.addEventListener("scroll", function () {
+           first moment — and it can never REST above that
+           offset. The clamp that enforces this no longer fires
+           inside the scroll event itself: a scrollTo issued
+           mid-gesture fights the browser's own scrolling (the
+           rubber-band at the top, the momentum, the proximity
+           snap settling) and the two corrections chasing each
+           other frame after frame are what shook the whole
+           screen and doubled the text while scrolling. The
+           clamp now runs only once scrolling has settled —
+           a short quiet period after the last scroll event,
+           with no finger down and no pull-to-refresh in
+           progress — so while a scroll is actually moving,
+           nothing but the browser moves the page. */
+        var touchDown = false;
+        document.addEventListener("touchstart", function () { touchDown = true; }, { passive: true });
+        document.addEventListener("touchend", function () { touchDown = false; }, { passive: true });
+        document.addEventListener("touchcancel", function () { touchDown = false; }, { passive: true });
+        var clampTimer = null;
+        function clampScroll() {
+          clampTimer = null;
           if (subActive || !topPanel.classList.contains("active")) { return; }
+          if (touchDown || ptrBusy || (ptrState && ptrState.engaged)) { return; }
           if (mainEl.classList.contains("entered-doc")) {
             if (window.scrollY < SCROLL_OFFSET - 0.5) { window.scrollTo(0, SCROLL_OFFSET); }
           } else if (Math.abs(window.scrollY - SCROLL_OFFSET) > 0.5) {
             window.scrollTo(0, SCROLL_OFFSET);
           }
+        }
+        window.addEventListener("scroll", function () {
+          if (touchDown || ptrBusy || (ptrState && ptrState.engaged)) { return; }
+          if (clampTimer !== null) { return; }
+          clampTimer = window.setTimeout(clampScroll, 100);
         }, { passive: true });
 
         /* Long-pressing a photograph must do nothing at all:
@@ -2467,6 +2781,7 @@
             mainEl.style.removeProperty("transition");
             showChar(name);
             syncWorkWidths();
+            placeRuleInCharNow(document.getElementById("char-" + name));
             showPanel("characters");
             saveStateHash();
           }
