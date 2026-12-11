@@ -44,6 +44,18 @@
            layer is drawn all the way to the top and bottom
            screen edges, including under the iPhone status bar
            and behind the URL bar, home indicator included. */
+        /* two viewport heights, kept apart on purpose: --full-h
+           is the LARGE viewport (100lvh) and sizes only the
+           drawing shell and the photo layers, so they are
+           painted all the way to the physical bottom edge of
+           the screen, behind the floating URL bar. --stable-h
+           is the SMALL viewport (100svh) and is what layout
+           centres and every animation measurement stay based
+           on, so nothing the visitor sees inside the stable
+           viewport moves, stretches or re-centres when the
+           browser chrome shows or hides. */
+        --full-h: 100lvh;
+        --stable-h: 100svh;
         --pw: min(calc(100lvh * 1400 / 2100), 100vw);
         /* width of the select page: at least the photo layer's
            width, so the photo always slides fully off the left
@@ -80,7 +92,7 @@
            The body's own background stays transparent: anywhere
            the shell does not cover, the root's plain black
            background is the canvas. */
-        position: fixed; inset: 0; width: 100%; height: auto;
+        position: fixed; inset: 0; width: 100%; height: var(--full-h);
         overflow: hidden;
         background: transparent;
         color: var(--ink);
@@ -102,7 +114,7 @@
       .label .dot { color: var(--red); letter-spacing: 0; }
 
       /* ---------- stage ---------- */
-      main { height: 100%; position: relative; }
+      main { height: var(--full-h); position: relative; }
       .panel {
         position: absolute; inset: 0;
         display: none;
@@ -125,7 +137,7 @@
            the physical screen edge to edge (see body above), so
            no safe-area overshoot is needed — or wanted — here. */
         top: 0; bottom: 0;
-        left: 0; right: 0; height: auto;
+        left: 0; right: 0; height: var(--full-h);
         padding: 0;
         background: var(--bg);
         touch-action: pan-y;
@@ -140,7 +152,16 @@
          layer is exactly the visible screen's height. */
       .top-photo {
         position: absolute; left: 0; top: 0; bottom: 0; z-index: 0;
-        height: 100%; aspect-ratio: 1400 / 2100;
+        /* the photo layer alone is sized by the LARGE viewport:
+           it reaches the physical bottom edge of the screen,
+           behind the URL bar. Its rendering is anchored to the
+           top edge (object-position 50% 0% and the aspect box
+           growing downward from the top), so the part of the
+           photograph inside the stable viewport — the subject's
+           position and size — is exactly what it was; only the
+           strip below it, formerly black, now shows the
+           photograph's own lower edge. */
+        height: var(--full-h); aspect-ratio: 1400 / 2100;
       }
       .top-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
       /* black layer above the photo: its left edge is a gradient that
@@ -181,7 +202,10 @@
       .top-copy {
         position: absolute; z-index: 2;
         left: calc(44.5% + (clamp(22px, 3.5vw, 56px) - 44.5%) * var(--p, 0));
-        right: 0; top: 50%; transform: translateY(-50%);
+        /* centred on the STABLE viewport, not the full-height
+           shell, so the title never drifts down when the shell
+           stretches to the large viewport. */
+        right: 0; top: calc(var(--stable-h) / 2); transform: translateY(-50%);
         padding-right: clamp(24px, 4vw, 72px);
         pointer-events: none;
       }
@@ -469,7 +493,7 @@
         .top-copy {
           left: calc(57% + (16px - 57%) * var(--p, 0));
           right: calc(70vw * var(--p, 0));
-          top: 50%;
+          top: calc(var(--stable-h) / 2);
           transform: translateY(-50%);
           padding-right: 14px;
         }
@@ -527,6 +551,11 @@
       /* ---------- character detail panel: one screen per character ---------- */
       .panel-chars {
         max-width: none; width: 100%; padding: 0; z-index: 3;
+        /* the character pages' shell also spans the large
+           viewport, so their grounds and photo frames reach
+           the physical bottom edge; the photo itself stays
+           sized and centred on the stable viewport (below). */
+        height: var(--full-h);
         flex-direction: column; background: var(--bg);
       }
       /* opening a character is a shared-element morph of the
@@ -564,6 +593,17 @@
          only the flying photo and headings stay visible. */
       .char-visual.morph-noframe { background: transparent; }
       .char-visual.morph-noframe::after { border-color: transparent; }
+      /* the shared frame: one real element that flies between
+         the thumbnail's inner frame and the character page's
+         photo frame (the script creates it for the duration of
+         a morph). Both resting frames share this one's design —
+         a 1px line in the same ink at a breath of opacity — so
+         the flight is the thumbnail's frame itself travelling
+         and resizing into the page's frame, and back. */
+      .morph-frame-el {
+        position: fixed; z-index: 59; pointer-events: none;
+        border: 1px solid rgba(236,234,240,.15);
+      }
 
       /* ---------- pull-to-refresh spinner (phones) ---------- */
       /* a bare radial indicator — eight spokes of falling
@@ -607,7 +647,16 @@
         border: 1px solid rgba(236,234,240,.12); pointer-events: none; z-index: 2;
       }
       .char-visual img {
-        position: absolute; inset: 0; width: 100%; height: 100%;
+        position: absolute; left: 0; top: 0; width: 100%;
+        /* the rendered photograph is anchored to the top of
+           its area and sized to the STABLE viewport height,
+           even though the area itself (ground and frame) now
+           stretches to the large viewport's bottom edge: the
+           centred composition inside the stable viewport is
+           unchanged, and the morph's landing geometry — which
+           the script likewise computes on the stable height —
+           still matches this rendering exactly. */
+        height: var(--stable-h); max-height: 100%;
         /* the whole photograph is always shown — contain, never
            cover — so neither the face nor the body can be cut off
            at the frame's edges on any screen shape; the area
@@ -1247,11 +1296,20 @@
           var r0h = r0w * ih / iw;
           var R0 = { left: box.left - regX * r0w, top: box.top - regY * r0h, width: r0w, height: r0h };
           var vb = visual.getBoundingClientRect();
-          var s = Math.min(vb.width / iw, vb.height / ih);
-          var R1 = { left: vb.left + (vb.width - iw * s) / 2, top: vb.top + (vb.height - ih * s) / 2, width: iw * s, height: ih * s };
+          /* the photo area's box now stretches to the large
+             viewport's bottom edge, but the photograph itself
+             is rendered on the stable height, anchored to the
+             area's top (see .char-visual img) — so the landing
+             rect is computed on that same stable height, capped
+             here, never on the stretched box. Every other
+             animation measurement likewise stays on the stable
+             viewport, so the shell's extra strip can never
+             stretch or shift a flight. */
+          var stableH = Math.min(vb.height, window.innerHeight || vb.height);
+          var s = Math.min(vb.width / iw, stableH / ih);
+          var R1 = { left: vb.left + (vb.width - iw * s) / 2, top: vb.top + (stableH - ih * s) / 2, width: iw * s, height: ih * s };
           return { box: box, visual: vb, R0: R0, R1: R1 };
         }
-        function pxVal(v) { return (!v || v === "normal") ? "0px" : v; }
         /* the clip window that shows only the thumbnail box's
            part of a photo rect: insets of the box inside the
            rect, for the flying photo's clip-path. */
@@ -1290,15 +1348,59 @@
           el.style.removeProperty("position"); el.style.removeProperty("left");
           el.style.removeProperty("top"); el.style.removeProperty("width");
           el.style.removeProperty("margin");
+          el.style.removeProperty("transform"); el.style.removeProperty("transform-origin");
         }
-        function textKey(rect, origin, style, withWidth) {
-          var k = {
-            left: (rect.left - origin.left) + "px", top: (rect.top - origin.top) + "px",
-            fontSize: style.fontSize, letterSpacing: pxVal(style.letterSpacing),
-            lineHeight: style.lineHeight, color: style.color
-          };
-          if (withWidth) { k.width = rect.width + "px"; }
-          return k;
+        /* The headings fly as rigid blocks, exactly as the
+           photograph does: each is held at its DESTINATION
+           layout (its final rect, final type size, final
+           wrapping) and a transform alone carries it to the
+           other end's rect — translate plus scale, origin at
+           the block's top-left corner. No layout property of
+           the text is ever animated, so the glyphs can never
+           re-wrap, reflow or lag behind the photo mid-flight:
+           transform interpolation is the same mechanism, on
+           the same clock and easing, as the photo's flight,
+           and the two stay in step frame for frame, in both
+           directions. flipFrom(rect) is the transform that
+           maps the element's held rect onto rect; identity is
+           its resting state. */
+        function flipFrom(el, heldRect, rect) {
+          var sx = heldRect.width > 0 ? rect.width / heldRect.width : 1;
+          var sy = heldRect.height > 0 ? rect.height / heldRect.height : 1;
+          el.style.transformOrigin = "0 0";
+          return "translate(" + (rect.left - heldRect.left) + "px, " + (rect.top - heldRect.top) + "px) scale(" + sx + ", " + sy + ")";
+        }
+        /* the two resting frames, as viewport rects: the
+           thumbnail's inner frame is its button's box inset by
+           9px on every side; the character page's frame is its
+           photo area inset by 16px (10px on phones). */
+        function thumbFrameRect(btn) {
+          var r = btn.getBoundingClientRect();
+          return { left: r.left + 9, top: r.top + 9, width: r.width - 18, height: r.height - 18 };
+        }
+        function charFrameRect(visual) {
+          var r = visual.getBoundingClientRect();
+          var inset = phoneMq.matches ? 10 : 16;
+          return { left: r.left + inset, top: r.top + inset, width: r.width - inset * 2, height: r.height - inset * 2 };
+        }
+        /* one real frame element flying between the two
+           resting frames above: created for a single morph,
+           animated on the morph's own clock and easing, and
+           removed by the caller's cleanup. Its border is the
+           resting frames' own design, so what travels is the
+           frame itself, resizing as it goes. */
+        function makeFrameFlight(fromRect, toRect) {
+          var el = document.createElement("div");
+          el.className = "morph-frame-el";
+          el.setAttribute("aria-hidden", "true");
+          el.style.left = fromRect.left + "px"; el.style.top = fromRect.top + "px";
+          el.style.width = fromRect.width + "px"; el.style.height = fromRect.height + "px";
+          document.body.appendChild(el);
+          var anim = el.animate([
+            { left: fromRect.left + "px", top: fromRect.top + "px", width: fromRect.width + "px", height: fromRect.height + "px" },
+            { left: toRect.left + "px", top: toRect.top + "px", width: toRect.width + "px", height: toRect.height + "px" }
+          ], { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+          return { el: el, anim: anim };
         }
         function finishMorph(anims, done) {
           var token = ++morphToken;
@@ -1385,8 +1487,43 @@
         var syncRaf = 0;
         window.addEventListener("resize", function () {
           if (syncRaf) { return; }
-          syncRaf = window.requestAnimationFrame(function () { syncRaf = 0; syncWorkWidths(); });
+          syncRaf = window.requestAnimationFrame(function () { syncRaf = 0; syncWorkWidths(); updateThumbFade(); });
         });
+
+        /* The thumbnail list's bottom fade is a hint that more
+           rows wait below — nothing more. Its depth follows the
+           scroll position: as the end of the list approaches,
+           the fade shrinks by exactly the distance left to
+           scroll, and at the very end it is gone completely, so
+           the last thumbnail (Ayumu) is shown in full, never
+           left half-dissolved under a gradient that no longer
+           means anything. At rest the full 56px fade is in
+           place and the sixth row still shows half-dissolved,
+           exactly as before. */
+        var thumbList = document.querySelector(".thumb-list");
+        function updateThumbFade() {
+          if (!thumbList) { return; }
+          var max = thumbList.scrollHeight - thumbList.clientHeight;
+          if (max <= 0) { return; }
+          var remaining = Math.max(0, max - thumbList.scrollTop);
+          var fade = Math.min(56, remaining);
+          if (fade <= 0.5) {
+            thumbList.style.setProperty("-webkit-mask-image", "none");
+            thumbList.style.setProperty("mask-image", "none");
+          } else {
+            var m = "linear-gradient(180deg, #000 calc(100% - " + fade + "px), transparent 100%)";
+            thumbList.style.setProperty("-webkit-mask-image", m);
+            thumbList.style.setProperty("mask-image", m);
+          }
+        }
+        if (thumbList) {
+          var fadeRaf = 0;
+          thumbList.addEventListener("scroll", function () {
+            if (fadeRaf) { return; }
+            fadeRaf = window.requestAnimationFrame(function () { fadeRaf = 0; updateThumbFade(); });
+          }, { passive: true });
+          updateThumbFade();
+        }
 
         function openCharacters(name, btn) {
           if (morphBusy) { return; }
@@ -1429,13 +1566,24 @@
              what is seen flying — there are no copies. */
           info.classList.add("morph-freeze");
           freezeEl(rule, toRule, infoRect);
-          freezeEl(realName, fromName, infoRect);
-          freezeEl(realWork, fromWork, infoRect);
+          /* the headings are held at their DESTINATION rects
+             and carried by transform alone (see flipFrom), and
+             the page's resting frame steps aside while a real
+             frame element flies in from the thumbnail's frame */
+          freezeEl(realName, toName, infoRect);
+          freezeEl(realWork, toWork, infoRect);
+          var nameFromT = flipFrom(realName, toName, fromName);
+          var workFromT = flipFrom(realWork, toWork, fromWork);
+          realName.style.transform = nameFromT;
+          realWork.style.transform = workFromT;
+          visual.classList.add("morph-noframe");
+          var frameFlight = makeFrameFlight(thumbFrameRect(btn), charFrameRect(visual));
           realImg.classList.add("morph-fixed");
           setImgRect(realImg, geo.R0, clipFor(geo.R0, geo.box));
           realImg.style.opacity = "0";
           morphBusy = true;
           var anims = [];
+          anims.push(frameFlight.anim);
           anims.push(realImg.animate(
             [imgKey(geo.R0, clipFor(geo.R0, geo.box)), imgKey(geo.R1, "inset(0px 0px 0px 0px)")],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
@@ -1451,16 +1599,18 @@
             { duration: Math.round(MORPH_MS * 0.22), easing: "ease-out", fill: "both" });
           anims.push(imgFade);
           anims.push(realName.animate(
-            [textKey(fromName, infoRect, nameStyle, true), textKey(toName, infoRect, realNameStyle, true)],
+            [{ transform: nameFromT }, { transform: "translate(0px, 0px) scale(1, 1)" }],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           anims.push(realWork.animate(
-            [textKey(fromWork, infoRect, workStyle, true), textKey(toWork, infoRect, realWorkStyle, true)],
+            [{ transform: workFromT }, { transform: "translate(0px, 0px) scale(1, 1)" }],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           finishMorph(anims, function () {
             /* cancel every flight animation before restoring the
                layout: their fill would otherwise keep overriding
                the elements' own styles forever */
             anims.forEach(function (a) { if (a) { a.cancel(); } });
+            frameFlight.el.remove();
+            visual.classList.remove("morph-noframe");
             unfixImg(realImg);
             unfreezeEl(realName); unfreezeEl(realWork); unfreezeEl(rule);
             info.classList.remove("morph-freeze");
@@ -1511,6 +1661,17 @@
           freezeEl(rule, fromRule, infoRect);
           freezeEl(realName, fromName, infoRect);
           freezeEl(realWork, fromWork, infoRect);
+          /* the headings stay rigid blocks on the way home too:
+             held at their resting rects, carried onto the
+             thumbnail's texts by transform alone, on the same
+             clock and easing as the photo beside them */
+          var nameToT = flipFrom(realName, fromName, toName);
+          var workToT = flipFrom(realWork, fromWork, toWork);
+          /* and the page's frame itself flies home: a real
+             frame element travels from the photo area's frame
+             back into the thumbnail's inner frame while the
+             resting frame steps aside (morph-noframe, below) */
+          var frameFlight = makeFrameFlight(charFrameRect(visual), thumbFrameRect(btn));
           realImg.classList.add("morph-fixed");
           setImgRect(realImg, geo.R1, "inset(0px 0px 0px 0px)");
           charPanel.style.background = "transparent";
@@ -1539,11 +1700,12 @@
              converge onto them over the whole flight and
              dissolve over the last stretch, so the two are
              never read as doubled. */
+          anims.push(frameFlight.anim);
           anims.push(realName.animate(
-            [textKey(fromName, infoRect, realNameStyle, true), textKey(toName, infoRect, nameStyle, true)],
+            [{ transform: "translate(0px, 0px) scale(1, 1)" }, { transform: nameToT }],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           anims.push(realWork.animate(
-            [textKey(fromWork, infoRect, realWorkStyle, true), textKey(toWork, infoRect, workStyle, true)],
+            [{ transform: "translate(0px, 0px) scale(1, 1)" }, { transform: workToT }],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           anims.push(realName.animate(
             [{ opacity: 1, offset: 0.84 }, { opacity: 0, offset: 1 }],
@@ -1553,6 +1715,7 @@
             { duration: MORPH_MS, easing: "ease-in", fill: "both" }));
           finishMorph(anims, function () {
             anims.forEach(function (a) { if (a) { a.cancel(); } });
+            frameFlight.el.remove();
             unfixImg(realImg);
             unfreezeEl(realName); unfreezeEl(realWork); unfreezeEl(rule);
             syncWorkWidths();
@@ -1571,23 +1734,36 @@
         /* Phones: a return swipe on the character page also goes
            back — rightward, downward, or any diagonal between
            the two (the whole down-right quadrant counts, measured
-           on the diagonal axis). The panel follows the finger
-           while the gesture lasts; on release past the threshold
-           (or with a clear flick along the axis) the drag offset
-           is dropped in the same frame and the return runs
-           EXACTLY as the ← CHARACTERS button's does — the same
-           morph home — so the two ways back never differ.
-           Releasing short of the threshold eases the panel back
-           into place. Downward pulls on this page belong to
-           this gesture, not to pull-to-refresh (see the gate in
-           the pull-to-refresh touchstart). */
+           on the diagonal axis). The PAGE itself never moves:
+           while the gesture lasts, only the photograph and the
+           text block (name, rule, work title) follow the finger
+           — the grounds, the frame and the back link stay exactly
+           where they are, and the page's background simply
+           switches away when the return morph takes over. On
+           release past the threshold (or with a clear flick
+           along the axis) the drag offset is dropped in the same
+           frame and the return runs EXACTLY as the
+           ← CHARACTERS button's does — the same morph home —
+           so the two ways back never differ. Releasing short of
+           the threshold eases the photo and texts back into
+           place. Downward pulls on this page belong to this
+           gesture, not to pull-to-refresh (see the gate in the
+           pull-to-refresh touchstart). */
         var charSwipe = null;
         var suppressCharClick = false;
         charPanel.addEventListener("touchstart", function (e) {
           if (e.touches.length !== 1 || !phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { charSwipe = null; return; }
+          var view = charPanel.querySelector(".char-view.active");
+          var els = [];
+          if (view) {
+            var vimg = view.querySelector(".char-visual img");
+            var vinfo = view.querySelector(".char-info");
+            if (vimg) { els.push(vimg); }
+            if (vinfo) { els.push(vinfo); }
+          }
           charSwipe = {
             x: e.touches[0].clientX, y: e.touches[0].clientY,
-            dx: 0, dy: 0, s: 0, active: false,
+            dx: 0, dy: 0, s: 0, active: false, els: els,
             hist: [{ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp }]
           };
         }, { passive: true });
@@ -1600,7 +1776,7 @@
             if (s0 > 10 && dx > -6 && dy > -6) {
               charSwipe.active = true;
               charPanel.classList.add("swiping");
-              charPanel.style.transition = "none";
+              charSwipe.els.forEach(function (el) { el.style.transition = "none"; });
             } else {
               if (s0 < -10 || dx < -14 || dy < -14) { charSwipe = null; }
               return;
@@ -1613,12 +1789,13 @@
           charSwipe.s = (cx + cy) / Math.SQRT2;
           charSwipe.hist.push({ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp });
           while (charSwipe.hist.length > 2 && e.timeStamp - charSwipe.hist[0].t > 120) { charSwipe.hist.shift(); }
-          charPanel.style.transform = "translate(" + cx + "px, " + cy + "px)";
+          charSwipe.els.forEach(function (el) { el.style.transform = "translate(" + cx + "px, " + cy + "px)"; });
         }, { passive: false });
         function endCharSwipe() {
           if (!charSwipe) { return; }
           var wasActive = charSwipe.active;
           var s = charSwipe.s;
+          var els = charSwipe.els;
           var vs = 0; /* finger velocity along the diagonal axis, px per ms */
           if (charSwipe.hist.length > 1) {
             var h0 = charSwipe.hist[0];
@@ -1633,22 +1810,28 @@
           var complete = s > w * 0.18 || (s > 40 && vs > 0.35);
           if (complete) {
             /* drop the drag offset and run the button's return:
-               the morph measures the page at rest, so the panel
+               the morph measures the elements at rest, so they
                must be back at rest in the same frame — the flying
-               elements cover the photo and headings from the
+               photo, headings and frame cover them from the
                morph's first frame, and the rest of the page steps
                aside with them, so the snap is not read as one. */
             charPanel.classList.remove("swiping");
-            charPanel.style.removeProperty("transition");
-            charPanel.style.removeProperty("transform");
+            els.forEach(function (el) {
+              el.style.removeProperty("transition");
+              el.style.removeProperty("transform");
+            });
             closeCharacters();
           } else {
-            charPanel.style.transition = "transform .38s cubic-bezier(.22,.8,.3,1)";
-            charPanel.style.transform = "translate(0px, 0px)";
+            els.forEach(function (el) {
+              el.style.transition = "transform .38s cubic-bezier(.22,.8,.3,1)";
+              el.style.transform = "translate(0px, 0px)";
+            });
             window.setTimeout(function () {
               charPanel.classList.remove("swiping");
-              charPanel.style.removeProperty("transform");
-              charPanel.style.removeProperty("transition");
+              els.forEach(function (el) {
+                el.style.removeProperty("transform");
+                el.style.removeProperty("transition");
+              });
             }, 395);
           }
         }
