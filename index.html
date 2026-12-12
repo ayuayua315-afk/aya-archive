@@ -826,23 +826,40 @@
         border: 1px solid rgba(236,234,240,.12); pointer-events: none; z-index: 0;
       }
       .char-visual img {
-        position: absolute; left: 0; top: 0; width: 100%; z-index: 1;
-        /* the rendered photograph is anchored to the top of
-           its area and sized to the visible viewport height:
-           the centred composition inside the viewport is
-           unchanged, and the morph's landing geometry — which
-           the script measures from this rendering itself —
-           still matches it exactly. */
-        height: var(--stable-h); max-height: 100%;
-        /* the whole photograph is always shown — contain, never
-           cover — so neither the face nor the body can be cut off
-           at the frame's edges on any screen shape; the area
-           around the photo takes the character's tinted ground.
-           The photo sits at the exact centre of its area for
-           every character (50% 50%, no per-image offsets): the
-           leftover ground splits evenly on all four sides, and
+        position: absolute; z-index: 1;
+        /* the element's box IS the rendered photograph's
+           rect. By default (the variables unset) that is the
+           long-standing geometry: the area's full width, the
+           visible viewport height, anchored to the area's
+           top-left, with the photograph contained and centred
+           inside it. On phones the script's fit (see
+           fitCharPhotos) drives the box itself through the
+           --img-* variables on the photo area: the box takes
+           the photograph's own aspect at the largest scale
+           that never cuts the subject — the area's full
+           height where the subject allows it — centred
+           vertically, and slid sideways so the subject stays
+           whole while only background runs past the area's
+           edges. The morph's landing geometry is measured
+           from this rendering itself, so it matches it
+           exactly in both worlds. */
+        left: var(--img-l, 0px); top: var(--img-t, 0px);
+        width: var(--img-w, 100%);
+        height: var(--img-h, var(--stable-h)); max-height: 100%;
+        /* inside its own box the photograph is always shown
+           whole — contain, never cover. On wider screens the
+           box sits inside the area, centred (50% 50%, no
+           per-image offsets), so the face and body can never
+           be cut and the leftover ground — the character's
+           tinted ground — splits evenly on all four sides.
+           On phones the fit makes the box larger than the
+           area in width, and the area clips what runs past
+           its edges: by the fit's construction (see
+           fitCharPhotos and SUBJECT_X) that is only ever
+           background — the subject, face and body whole,
+           always stays inside the area's window. Either way
            the morph's landing rect is computed on this same
-           centred geometry, so the flight lands with no shift. */
+           rendering, so the flight lands with no shift. */
         object-fit: contain; object-position: 50% 50%;
       }
       .char-visual .ph-label {
@@ -953,12 +970,30 @@
       @media (max-width: 859px) {
         /* phones keep the thumbnail arrangement too: a name
            column on the left, the photo on the right, both full
-           height. The photo is contained and centred in its
-           area (object-position 50% 50% for every character),
-           so the empty ground splits evenly above and below. */
+           height. The photo is no longer contained small in
+           the middle of its area: the script's fit
+           (fitCharPhotos) scales it to the area's height —
+           as tall as the frame — wherever the whole subject
+           still fits across the area, cropping only the
+           photograph's left and right background, and gives
+           a photograph whose subject is too wide for that
+           the largest scale at which nothing of the subject
+           is cut. The frame line follows the photograph's
+           displayed range exactly: the --fm-* variables are
+           the letterbox margins of the displayed photo
+           inside its area (zero where the photo fills the
+           area), so the frame hugs the picture instead of
+           the empty area around it. */
         .char-view { flex-direction: row; }
         .char-visual { flex: 1.25 1 0; order: 2; }
-        .char-visual::after { inset: 10px; }
+        .char-visual::after {
+          inset: calc(10px + var(--fm-t, 0px)) calc(10px + var(--fm-r, 0px)) calc(10px + var(--fm-b, 0px)) calc(10px + var(--fm-l, 0px));
+        }
+        /* the fitted photo box may be wider than its area
+           (its cropped sides run past the area's edges, where
+           the area's overflow clips them): the global img
+           max-width must not shrink it back. */
+        .char-visual img { max-width: none; }
         .char-side { flex: 1 1 0; order: 1; min-width: 0; padding: 18px 14px; padding-bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         .char-side .panel-back { padding: 8px 4px; }
         .char-info { justify-content: center; }
@@ -1644,6 +1679,84 @@
           totori: [0.152, 0.072, 0.874, 0.442],
           ayumu: [0.252, 0.099, 0.727, 0.343]
         };
+        /* where each character's subject — the whole face
+           and body, arms and held props included — sits
+           across her page photograph: [left, right] as
+           fractions of the photo's width, read off the
+           photographs themselves with a small margin. The
+           phone fit below is built on these: a photograph
+           may be enlarged and cropped sideways ONLY into
+           the background outside this span. */
+        var SUBJECT_X = {
+          tsukasa: [0.00, 0.98],
+          hifumi: [0.10, 1.00],
+          yoshiko: [0.00, 0.95],
+          koyane: [0.03, 0.97],
+          totori: [0.02, 0.98],
+          ayumu: [0.28, 0.72]
+        };
+        /* the phone fit for the character pages' photographs
+           (on wider screens nothing here applies and the
+           variables are cleared): each photo's element box
+           becomes the photograph's own rendered rect, at the
+           largest scale that NEVER cuts the subject —
+           the scale that fills the photo area's height,
+           unless the subject, scaled by it, would run wider
+           than the area, in which case the scale is the one
+           at which the subject exactly spans the area: the
+           photo is then as large as it can be with nothing
+           cut, instead of floating small in the area's
+           middle. The rect is centred vertically; sideways
+           it is placed so the subject is centred in the
+           area, clamped so a wider-than-area photo never
+           leaves a gap at either edge — what runs past the
+           edges is background only, by construction. The
+           --fm-* variables record where the DISPLAYED part
+           of the photo sits inside the area, so the frame
+           line (and the morph's frame flight, which reads
+           them through charFrameRect) hugs the picture
+           exactly. Runs when a character page is opened or
+           restored and whenever the viewport settles at a
+           new size; while a morph is flying it stays out of
+           the way, exactly like the work-title layout. */
+        function fitCharPhotos() {
+          if (morphBusy) { return; }
+          var views = document.querySelectorAll(".char-view");
+          var props = ["--img-l", "--img-t", "--img-w", "--img-h", "--fm-l", "--fm-t", "--fm-r", "--fm-b"];
+          var i, j;
+          for (i = 0; i < views.length; i++) {
+            var visual = views[i].querySelector(".char-visual");
+            var img = visual ? visual.querySelector("img") : null;
+            if (!visual || !img) { continue; }
+            if (!phoneMq.matches) {
+              for (j = 0; j < props.length; j++) { visual.style.removeProperty(props[j]); }
+              continue;
+            }
+            var areaW = visual.clientWidth, areaH = visual.clientHeight;
+            if (areaW <= 0 || areaH <= 0) { continue; }
+            var iw = img.naturalWidth || parseInt(img.getAttribute("width"), 10) || 1200;
+            var ih = img.naturalHeight || parseInt(img.getAttribute("height"), 10) || 1800;
+            var sub = SUBJECT_X[views[i].id.replace(/^char-/, "")] || [0, 1];
+            var s = Math.min(areaH / ih, areaW / ((sub[1] - sub[0]) * iw));
+            var pw = iw * s, ph = ih * s;
+            var left;
+            if (pw > areaW) {
+              left = areaW / 2 - (sub[0] + sub[1]) / 2 * pw;
+              if (left > 0) { left = 0; }
+              if (left < areaW - pw) { left = areaW - pw; }
+            } else { left = (areaW - pw) / 2; }
+            var top = (areaH - ph) / 2;
+            visual.style.setProperty("--img-l", left.toFixed(1) + "px");
+            visual.style.setProperty("--img-t", top.toFixed(1) + "px");
+            visual.style.setProperty("--img-w", pw.toFixed(1) + "px");
+            visual.style.setProperty("--img-h", ph.toFixed(1) + "px");
+            var vl = Math.max(0, left), vr = Math.min(areaW, left + pw);
+            visual.style.setProperty("--fm-l", vl.toFixed(1) + "px");
+            visual.style.setProperty("--fm-r", (areaW - vr).toFixed(1) + "px");
+            visual.style.setProperty("--fm-t", top.toFixed(1) + "px");
+            visual.style.setProperty("--fm-b", top.toFixed(1) + "px");
+          }
+        }
         function parseObjPos(v) {
           var parts = (v || "50% 50%").split(/\s+/);
           function num(s, dflt) { var n = parseFloat(s); return isNaN(n) ? dflt : n / 100; }
@@ -1781,8 +1894,20 @@
         }
         function charFrameRect(visual) {
           var r = visual.getBoundingClientRect();
-          var inset = phoneMq.matches ? 10 : 16;
-          return { left: r.left + inset, top: r.top + inset, width: r.width - inset * 2, height: r.height - inset * 2 };
+          var base = phoneMq.matches ? 10 : 16;
+          /* on phones the resting frame hugs the displayed
+             photograph (see fitCharPhotos): its extra insets
+             beyond the base are the --fm-* variables the fit
+             set on the photo area, the same variables the
+             stylesheet's frame uses, so the flight lands on
+             the frame that is actually drawn. Unset (every
+             wider screen) they read as zero and this is the
+             plain inset it has always been. */
+          var cs = window.getComputedStyle(visual);
+          function fm(v) { var n = parseFloat(cs.getPropertyValue(v)); return isNaN(n) ? 0 : n; }
+          var il = base + fm("--fm-l"), it = base + fm("--fm-t");
+          var ir = base + fm("--fm-r"), ib = base + fm("--fm-b");
+          return { left: r.left + il, top: r.top + it, width: r.width - il - ir, height: r.height - it - ib };
         }
         /* one real frame element flying between the two
            resting frames above: created for a single morph,
@@ -2107,7 +2232,7 @@
           var step = function () {
             syncRaf = 0;
             var w = window.innerWidth, h = window.innerHeight;
-            if (w === syncW && h === syncH) { syncWorkWidths(); return; }
+            if (w === syncW && h === syncH) { syncWorkWidths(); fitCharPhotos(); return; }
             syncW = w; syncH = h;
             syncRaf = window.requestAnimationFrame(step);
           };
@@ -2278,7 +2403,7 @@
           showChar(name);
           syncWorkWidths();
           var view = document.getElementById("char-" + name);
-          if (reduceMotion.matches || !btn || !view) { if (view) { placeRuleInCharNow(view); } showPanel("characters"); saveStateHash(); return; }
+          if (reduceMotion.matches || !btn || !view) { if (view) { placeRuleInCharNow(view); } showPanel("characters"); fitCharPhotos(); saveStateHash(); return; }
           var thumbImg = btn.querySelector(".thumb-img");
           var thumbName = btn.querySelector(".t-name");
           var thumbWork = btn.querySelector(".t-work");
@@ -2303,6 +2428,10 @@
           var toRule = rule.getBoundingClientRect();
           var realNameStyle = window.getComputedStyle(realName);
           var realWorkStyle = window.getComputedStyle(realWork);
+          /* the phone fit settles the photograph's resting
+             rect (and the frame that hugs it) before any
+             geometry is measured from it below. */
+          fitCharPhotos();
           var geo = morphRects(name, thumbImg, realImg, visual);
           /* lift the real elements out of the layout and place
              them on the thumbnail: the headings held at explicit
@@ -2377,8 +2506,18 @@
             [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.22 }, { opacity: 1, offset: 0.42 }, { opacity: 1, offset: 1 }],
             { duration: MORPH_MS, easing: "ease-in-out", fill: "both" }));
           if (ruleAnim) { anims.push(ruleAnim); }
+          /* the landing clip is the photo area's window into
+             the landing rect: where the resting photograph
+             runs past the area's edges (the phone fit's
+             cropped background), the flight's last frame is
+             windowed exactly as the resting page is, so the
+             landing cannot spill over the name column for a
+             frame and snap back at the teardown. Where the
+             rect sits inside the area (every wider screen)
+             the insets clamp to zero — the plain full-frame
+             landing it has always been. */
           anims.push(realImg.animate(
-            [imgKey(geo.R0, clipFor(geo.R0, geo.box)), imgKey(geo.R1, "inset(0px 0px 0px 0px)")],
+            [imgKey(geo.R0, clipFor(geo.R0, geo.box)), imgKey(geo.R1, clipFor(geo.R1, geo.visual))],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           /* the photo fades in over the first stretch of the
              flight, while it is still small: any faint difference
@@ -2543,7 +2682,15 @@
             }
           }
           realImg.classList.add("morph-fixed");
-          setImgRect(realImg, o0 ? shiftedRect(geo.R1, o0) : geo.R1, "inset(0px 0px 0px 0px)");
+          /* the takeoff clip is the photo area's window into
+             the resting rect, exactly as at rest (see the
+             landing clip in openCharacters): a fitted photo
+             whose sides run past the area starts its flight
+             windowed to the area, never spilling over the
+             name column. Shifting the rect and its window by
+             the same handoff offset leaves the insets
+             unchanged, so one clip serves both starts. */
+          setImgRect(realImg, o0 ? shiftedRect(geo.R1, o0) : geo.R1, clipFor(geo.R1, geo.visual));
           charPanel.style.background = "transparent";
           view.style.background = "transparent";
           visual.classList.add("morph-noframe");
@@ -2577,11 +2724,11 @@
           if (o0) {
             var rMid = shiftedRect(midRect(geo.R1, geo.R0, 0.45), o1);
             anims.push(realImg.animate(
-              [imgKey(shiftedRect(geo.R1, o0), "inset(0px 0px 0px 0px)"), imgKey(rMid, clipFor(rMid, geo.box)), imgKey(geo.R0, clipFor(geo.R0, geo.box))],
+              [imgKey(shiftedRect(geo.R1, o0), clipFor(geo.R1, geo.visual)), imgKey(rMid, clipFor(rMid, geo.box)), imgKey(geo.R0, clipFor(geo.R0, geo.box))],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           } else {
             anims.push(realImg.animate(
-              [imgKey(geo.R1, "inset(0px 0px 0px 0px)"), imgKey(geo.R0, clipFor(geo.R0, geo.box))],
+              [imgKey(geo.R1, clipFor(geo.R1, geo.visual)), imgKey(geo.R0, clipFor(geo.R0, geo.box))],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           }
           anims.push(realImg.animate(
@@ -2941,6 +3088,7 @@
             syncWorkWidths();
             placeRuleInCharNow(document.getElementById("char-" + name));
             showPanel("characters");
+            fitCharPhotos();
             saveStateHash();
             liftRestoreMark();
           }
