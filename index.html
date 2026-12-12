@@ -1528,6 +1528,11 @@
              settled state instead. */
           if (!topBoxHome && document.readyState === "complete") { captureTopBox(); }
           if (docTimer !== null) { window.clearTimeout(docTimer); docTimer = null; }
+          /* heading back to the select screen cancels a
+             return reload armed on the way home: that
+             return never completed, so there is nothing
+             to reload. */
+          cancelReturnReload();
           mainEl.classList.add("entered");
           mainEl.classList.add("entered-doc");
           document.documentElement.classList.add("doc-scroll");
@@ -1544,6 +1549,12 @@
           homeScene.setAttribute("aria-hidden", "false");
           selectScene.setAttribute("aria-hidden", "true");
           saveStateHash();
+          /* returning home ends in an in-place reload the
+             moment this move completes (see armReturnReload
+             below): armed here, and fired by the move's own
+             completion signal, whichever way the visitor
+             came back — swipe or title tap. */
+          armReturnReload();
           /* the document keeps the select screen's height until
              the slide home has finished, so the column keeps its
              scroll position while it leaves; only then does the
@@ -1602,6 +1613,77 @@
           startOpeningPin();
           window.setTimeout(verifyTopBox, 700);
         }
+        /* Returning home reloads the page in place, the
+           moment the return move completes (the owner's
+           decision): after a swipe home, the top of the
+           screen could come back with Safari's bars in their
+           expanded state — a black band above the photograph
+           where it should run behind the clock — because
+           that state is Safari's own, and no in-page restore
+           (the box restore above included) can force it
+           back. A reload reopens the page exactly as the
+           initial load did, bars shrunken and the photograph
+           reaching behind the clock, so the returned top
+           screen IS the load-time default by construction.
+           The reload is the pull-to-refresh one (see ptrEnd
+           below): backHome has already written this screen
+           (#top) into the fragment via saveStateHash, and
+           the restore on load reopens on the screen named
+           there, so the reload begins and ends on the top
+           screen. It is armed by backHome and fired by
+           whichever completion signal the return used: the
+           glide spring's settle on the swipe path (see
+           animateTo), the class transition's own end on the
+           title-tap path (the transitionend listener below),
+           or at once under reduced motion, when there is no
+           move to wait for — with a safety timer behind them
+           all, so no completed return can end without it.
+           There is no spinner and no hold: the reload fires
+           in the same moment the move lands. Heading back
+           to the select screen (enterSelect) is the one
+           cancel, because there the return never happened;
+           and while a drag or a glide is still in the
+           visitor's hands the fire defers itself until the
+           page settles, so it can never cut across a
+           gesture. The drag and glide state it consults is
+           declared with the swipe handling below and is
+           always initialised by the time this can fire. */
+        var returnReloadArmed = false;
+        var returnReloadTimer = null;
+        function armReturnReload() {
+          returnReloadArmed = true;
+          if (returnReloadTimer !== null) { window.clearTimeout(returnReloadTimer); }
+          returnReloadTimer = window.setTimeout(fireReturnReload, 1500);
+          if (reduceMotion.matches) { window.setTimeout(fireReturnReload, 30); }
+        }
+        function cancelReturnReload() {
+          returnReloadArmed = false;
+          if (returnReloadTimer !== null) { window.clearTimeout(returnReloadTimer); returnReloadTimer = null; }
+        }
+        function fireReturnReload() {
+          if (!returnReloadArmed || mainEl.classList.contains("entered")) { return; }
+          if ((drag && drag.active) || animId !== null) {
+            if (returnReloadTimer !== null) { window.clearTimeout(returnReloadTimer); }
+            returnReloadTimer = window.setTimeout(fireReturnReload, 120);
+            return;
+          }
+          returnReloadArmed = false;
+          if (returnReloadTimer !== null) { window.clearTimeout(returnReloadTimer); returnReloadTimer = null; }
+          saveStateHash();
+          window.location.reload();
+        }
+        /* the title tap's way home is the stylesheet's own
+           --p transition on <main>: its end is the return's
+           completion. Only <main>'s own --p counts —
+           transitionend bubbles, and the select scene and
+           the thumbnail column run visibility transitions of
+           their own inside it. On the swipe path the
+           dragging class holds transitions off, so this
+           never fires there; the spring's settle fires
+           instead (see animateTo). */
+        mainEl.addEventListener("transitionend", function (e) {
+          if (e.target === mainEl && e.propertyName === "--p") { fireReturnReload(); }
+        });
         enterBtn.addEventListener("click", function () { if (!morphBusy) { enterSelect(); } });
         titleBtn.addEventListener("click", function () { if (!morphBusy) { backHome(); } });
 
@@ -1693,6 +1775,10 @@
                  so dropping the inline value changes nothing on
                  screen and no transition can restart. */
               mainEl.style.removeProperty("--p");
+              /* a glide home has landed: the return reload
+                 fires in this same moment (see
+                 fireReturnReload above). */
+              if (target === 0) { fireReturnReload(); }
               return;
             }
             animId = window.requestAnimationFrame(frame);
