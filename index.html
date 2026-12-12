@@ -727,14 +727,10 @@
         height: 100%; width: calc(100% - var(--imgleft));
         max-width: none;
         object-fit: cover; opacity: var(--tp);
-        /* the fade at the photo's left edge is deliberately
-           shallow: the inner frame line runs beneath the photo
-           (see .thumb::after), and a deep fade would leave it
-           showing through the gradient for a long stretch,
-           reading as a line reaching far into the picture. At
-           9% the line dives under the photo almost at once. */
-        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%);
-        mask-image: linear-gradient(90deg, transparent 0, #000 9%);
+        /* no fade / blur on the thumbnail photograph
+           (owner, 2026-12-13): the photo is shown sharp
+           to its edges, with no mask dissolving any side
+           of it into the ground. */
       }
       /* the texts inside a thumbnail button are the character
          page's OWN name and work title, visiting (see the
@@ -1095,19 +1091,14 @@
            same rendering, so the flight lands with no
            shift. */
         object-fit: contain; object-position: 50% 50%;
-        /* the photograph's top and bottom edges dissolve
-           into the box's ground (owner, 2026-12-13): a
-           vertical fade mask takes the picture from
-           transparent at its top edge to full at 15%, holds
-           it to 85% and dissolves it again at the bottom
-           edge, so no hard boundary line ever stands
-           between the photograph and the box around it.
-           The morph's flight keyframes carry this same fade
-           as their page-end mask (see MASK_PAGE in the
-           script), so the fade is already in place when a
-           flight lands and never snaps on. */
-        -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
-        mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
+        /* no fade / blur on the character page photograph
+           (owner, 2026-12-13): the picture is shown sharp
+           to its top and bottom edges, with no mask
+           dissolving it into the box's ground. The morph's
+           flight keyframes carry the same no-fade mask as
+           their page-end mask (see MASK_PAGE in the
+           script), so a flight lands exactly on this
+           sharp rendering. */
       }
       .char-visual .ph-label {
         font-family: "Cormorant Garamond", serif; font-size: .82rem; font-weight: 500;
@@ -1332,9 +1323,9 @@
            centred vertically, so the whole photograph —
            head to toe, the face never cut — shows within
            the character-colour box with its sides on the
-           box's own sides, its top and bottom edges fading
-           into the ground (see the mask on .char-visual img
-           above). The frame line no longer hugs the picture:
+           box's own sides, sharp to its top and bottom
+           edges (no fade mask — owner, 2026-12-13). The
+           frame line no longer hugs the picture:
            it stands at a fixed 10px inset from the AREA's
            edges — the --fm-* variables the fit writes are
            all zero now, kept only so this rule and the
@@ -1487,7 +1478,11 @@
         width: 196px; height: 48px; flex: 0 0 auto;
         object-fit: cover; object-position: 50% 18%;
         border: 1px solid rgba(236,234,240,.22);
-        filter: brightness(.72);
+        /* every album thumbnail at the SAME brightness
+           (owner, 2026-12-13): the covers that are not
+           selected are no longer darkened — no brightness
+           difference between selected and unselected. */
+        filter: brightness(1);
         transition: filter .25s ease, border-color .25s ease;
         pointer-events: none;
       }
@@ -1626,15 +1621,18 @@
          Tapping an album's cover on a character page opens
          the album itself, in the manner of the phone's own
          Photos app: first the album's photographs as a grid
-         of squares with hairline gaps, then — on a tap — one
-         photograph alone on black, a sideways swipe or drag
-         moving to its neighbours, a pinch (or a double tap,
+         of 4:3 portrait cells (3 wide by 4 tall) with
+         hairline gaps, then — on a tap — one
+         photograph alone on black, a purely sideways swipe
+         or drag alone moving to its neighbours (diagonal
+         input is not accepted there — see the gesture code
+         in the script), a pinch (or a double tap,
          or the wheel) spreading it larger, one finger then
          panning the enlarged photograph. The way back steps
          down the same ladder: photograph to grid, grid to
          the character page — by the back button at the top
          left of each view, by a rightward swipe on the grid,
-         by a downward flick on the photograph, or by the
+         or by the
          Escape key. Neither view shows an album name or a
          date: the grid carries only its back button, and the
          single view only the photograph's own place in its
@@ -1690,7 +1688,12 @@
         }
       }
       .av-cell {
-        position: relative; aspect-ratio: 1 / 1;
+        /* the album's photographs stand in 4:3 PORTRAIT
+           cells (owner, 2026-12-13): taller than wide at
+           a 3-by-4 ratio, not the squares they had before,
+           cover-cropped as before so no cell is ever
+           letterboxed. */
+        position: relative; aspect-ratio: 3 / 4;
         padding: 0; min-height: 0; overflow: hidden;
         background: var(--mist); cursor: pointer;
       }
@@ -1739,8 +1742,24 @@
         flex: 1 1 auto; min-height: 0; position: relative;
         overflow: hidden; touch-action: none;
       }
-      .pv-track { position: absolute; inset: 0; display: flex; will-change: transform; }
-      .pv-track.anim { transition: transform .38s cubic-bezier(.22,.8,.3,1); }
+      /* a black gap stands between neighbouring photographs
+         (owner, 2026-12-13, after the iPhone Photos app):
+         about 7% of the screen's width of the stage's own
+         black shows between one photograph and the next
+         while the strip is swiped, so the two never touch.
+         The gap is part of the paging step — layoutTrack
+         reads it back from this rule and adds it to the
+         stage width — so a resting photograph still fills
+         its slide exactly and lands centred. */
+      .pv-track {
+        position: absolute; inset: 0; display: flex; will-change: transform;
+        gap: clamp(20px, 7vw, 44px);
+      }
+      /* the snap on release is firm (owner, 2026-12-13):
+         a shorter, harder ease-out than the old settle, so
+         the strip is pulled decisively onto the photograph
+         it lands on instead of drifting there. */
+      .pv-track.anim { transition: transform .28s cubic-bezier(.2,.9,.25,1); }
       .pv-slide {
         flex: 0 0 100%; height: 100%; overflow: hidden;
         display: flex; align-items: center; justify-content: center;
@@ -3294,40 +3313,24 @@
           if (isNaN(frac)) { frac = 0.45; }
           return { left: r.left + r.width * frac, top: r.top, width: r.width * (1 - frac), height: r.height };
         }
-        /* the thumbnail photo's left-edge fade, expressed for
-           a flight rect: the mask gradient that makes the
-           flying element's rendering at the thumbnail end
-           identical to the thumbnail's own rendering (its
-           fade runs from the box's left edge across 9% of the
-           box's width), and the no-fade gradient of the same
-           shape for the page end — the two interpolate stop
-           by stop during the flight, so the fade itself
-           travels with the element instead of snapping at
-           either end. */
+        /* no fade / blur on the photographs (owner,
+           2026-12-13): both the thumbnail and the character
+           page show the photo sharp to its edges, so the
+           mask for a flight rect is fully opaque at every
+           stop — the same shape the flight machinery has
+           always interpolated, with no transparent stop
+           anywhere, so nothing dissolves at either end of
+           a flight or at rest. */
         function maskAtThumb(r, box) {
-          var a = Math.max(0, Math.round((box.left - r.left) * 10) / 10);
-          var b = Math.round((a + box.width * 0.09) * 10) / 10;
-          return "linear-gradient(90deg, transparent " + a + "px, #000 " + b + "px, #000 100%)";
+          return "linear-gradient(90deg, #000 0px, #000 100%)";
         }
-        var MASK_NONE = "linear-gradient(90deg, transparent 0px, #000 0px, #000 100%)";
-        /* the character page's top-and-bottom fade, as mask
-           layers for the flights (owner, 2026-12-13): at rest
-           on the page the photograph's edges dissolve into
-           the photo area's ground through the stylesheet's
-           own vertical mask on .char-visual img — a single
-           180deg layer. A flight carries TWO layers at both
-           ends so the two gradients interpolate stop by stop
-           on the same clock as the rect: the horizontal layer
-           is the thumbnail's left-edge fade travelling to
-           MASK_NONE exactly as before, and the vertical layer
-           travels from VERT_NONE (fully opaque at every stop,
-           rendering exactly the thumbnail's single layer) to
-           VERT_FADE — the stylesheet's resting fade itself —
-           so the flight's last frame and the resting page
-           render the photograph identically, and the fade
-           never snaps on or off at a landing. */
+        var MASK_NONE = "linear-gradient(90deg, #000 0px, #000 100%)";
+        /* the vertical mask layer for the flights is
+           likewise fully opaque (owner, 2026-12-13): the
+           character page no longer dissolves the photo's
+           top and bottom edges into its ground. */
         var VERT_NONE = "linear-gradient(180deg, #000 0%, #000 15%, #000 85%, #000 100%)";
-        var VERT_FADE = "linear-gradient(180deg, transparent 0%, #000 15%, #000 85%, transparent 100%)";
+        var VERT_FADE = "linear-gradient(180deg, #000 0%, #000 15%, #000 85%, #000 100%)";
         var MASK_PAGE = MASK_NONE + ", " + VERT_FADE;
         function maskThumbFull(r, box) { return maskAtThumb(r, box) + ", " + VERT_NONE; }
         /* the flight keyframes carry a filter value for
@@ -3389,23 +3392,46 @@
           var r = range.getBoundingClientRect();
           return { left: r.left, top: r.top, width: r.width, height: Math.max(1, r.height) };
         }
-        /* hold a heading (or the rule) at an explicit place in
-           the info column while the morph runs: absolutely
-           positioned at its measured layout spot, so the column
-           looks exactly as it does at rest and the flying
-           headings have true coordinates to start and land on. */
+        /* hold a heading (or the rule) at an explicit place
+           while the morph runs. It used to be held ABSOLUTELY
+           inside the info column, at offsets from the
+           column's own rect — but on phones that column lives
+           inside the panel's own scroller, so anything that
+           moved the panel's scroll or the column's layout
+           mid-flight (the rubber-band settling after a
+           scroll down and back up, a scroll restore, the
+           svh-driven re-layout when the browser chrome
+           moves) carried the frozen heading with it, while
+           the photograph — held FIXED to the viewport, like
+           the ground and the frame — kept its path: the
+           name alone drifted off the flight, then snapped
+           back when the cleanup docked it (owner's report,
+           2026-12-13: scroll to the bottom of a character
+           page, back to the top, then return, and the name
+           flies wrong). The headings are therefore held
+           FIXED to the viewport at their measured rects,
+           exactly like the photograph: their rendering then
+           depends only on the rect and the flight transform,
+           never on the panel's scroll position or the
+           column's layout, at either end of either morph.
+           z-index 59 keeps them under the flying photograph
+           (z-index 60), the paint order they had inside the
+           panel. The origin argument is kept for the call
+           sites' shape and is no longer used. */
         function freezeEl(el, rect, origin) {
-          el.style.position = "absolute";
-          el.style.left = (rect.left - origin.left) + "px";
-          el.style.top = (rect.top - origin.top) + "px";
+          el.style.position = "fixed";
+          el.style.left = rect.left + "px";
+          el.style.top = rect.top + "px";
           el.style.width = rect.width + "px";
           el.style.margin = "0";
+          el.style.zIndex = "59";
         }
         function unfreezeEl(el) {
           el.style.removeProperty("position"); el.style.removeProperty("left");
           el.style.removeProperty("top"); el.style.removeProperty("width");
           el.style.removeProperty("margin");
           el.style.removeProperty("transform"); el.style.removeProperty("transform-origin");
+          el.style.removeProperty("z-index");
         }
         /* The headings fly as rigid blocks, exactly as the
            photograph does: each is held at its DESTINATION
@@ -4289,8 +4315,56 @@
           closeCharactersDirect(handoff);
           if (!charHistApplying && charHistLevel > 0) { charHistLevel = 0; charHistName = null; }
         }
+        /* scroll-first return (owner, 2026-12-13): on
+           phones the character page is one tall scroll
+           (see the phone one-page scroll rules). When a
+           return begins while that page stands scrolled
+           away from its top — the browser's back button or
+           back gesture above all — the page does NOT jump
+           straight into the return morph: it first scrolls
+           all the way back to its top, and only once it
+           has arrived there does the morph start, exactly
+           as a return from the top always has. While the
+           scroll is running, charReturnScrollPending holds
+           further return calls off (the pending callback
+           runs the close itself), and a hard deadline
+           forces the top if the smooth scroll is ever
+           interrupted, so the return can never be lost. */
+        var charReturnScrollPending = false;
+        function scrollCharPanelToTop(done) {
+          var started = Date.now();
+          try {
+            charPanel.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
+          } catch (err) {
+            charPanel.scrollTop = 0;
+          }
+          (function waitTop() {
+            if (!charPanel.classList.contains("active")) { done(); return; }
+            if (charPanel.scrollTop <= 1) { done(); return; }
+            if (Date.now() - started > 1800) {
+              charPanel.scrollTop = 0;
+              done();
+              return;
+            }
+            window.setTimeout(waitTop, 40);
+          })();
+        }
         function closeCharactersDirect(handoff) {
           if (morphBusy || !charPanel.classList.contains("active")) { return; }
+          if (charReturnScrollPending) { return; }
+          if (phoneMq.matches && charPanel.scrollTop > 2 && avVisualLevel() === 0) {
+            charReturnScrollPending = true;
+            scrollCharPanelToTop(function () {
+              charReturnScrollPending = false;
+              /* an album view opened while the page was
+                 scrolling up owns the screen now: its own
+                 back ladder steps down first, and this
+                 return is given up. */
+              if (avVisualLevel() !== 0) { return; }
+              closeCharactersDirect(handoff);
+            });
+            return;
+          }
           stopCharSpring(true);
           if (reduceMotion.matches) { undockSharedToThumb(currentCharName); placeRuleHomeNow(); showPanel("top"); saveStateHash(); return; }
           restoreFlow();
@@ -5124,9 +5198,10 @@
            it over; two fingers pinch the current photograph
            larger (a double tap toggles the same zoom, the
            wheel rolls it on wide screens), and while it is
-           enlarged one finger pans it instead of paging. A
-           downward flick on an unzoomed photograph steps
-           back to the grid, as the Photos app dismisses.
+           enlarged one finger pans it instead of paging.
+           Paging is horizontal only (owner, 2026-12-13):
+           diagonal input is not accepted and no downward
+           flick dismisses the photograph any more.
            closeAlbumViews is declared as a function so the
            panel switcher above can call it before this part
            of the script has run. */
@@ -5195,7 +5270,7 @@
            page, 1 = grid, 2 = photograph) and is kept in
            step by the popstate handler below. The on-screen
            ways back (the back buttons, the grid's rightward
-           swipe, the photograph's downward flick, Escape)
+           swipe, Escape)
            keep doing exactly what they always did on screen
            — they now travel through history.back() when a
            pushed entry is there to consume, so the stack
@@ -5464,8 +5539,8 @@
         }
         function closePhoto() {
           if (!photoView) { return; }
-          /* an on-screen way back (the back button, the
-             downward flick, Escape): consume the
+          /* an on-screen way back (the back button,
+             Escape): consume the
              photograph's pushed entry and let the popstate
              handler close the view as it lands back on the
              grid's entry. With no entry to consume, close
@@ -5485,8 +5560,18 @@
         }
         function layoutTrack(animate, extraX, extraY) {
           var w = photoStage.clientWidth || window.innerWidth;
+          /* the paging step is one slide PLUS the black gap
+             between slides (see .pv-track's gap in the
+             stylesheet): each photograph rests a full gap
+             away from its neighbours, and the strip's
+             resting offsets step by slide + gap. */
+          var gap = 0;
+          try {
+            var g = parseFloat(window.getComputedStyle(photoTrack).columnGap);
+            if (!isNaN(g)) { gap = g; }
+          } catch (err) { /* no gap readable: step by the slide alone */ }
           photoTrack.classList.toggle("anim", !!animate);
-          photoTrack.style.transform = "translate(" + (-pv.index * w + (extraX || 0)) + "px, " + (extraY || 0) + "px)";
+          photoTrack.style.transform = "translate(" + (-pv.index * (w + gap) + (extraX || 0)) + "px, " + (extraY || 0) + "px)";
         }
         function applyZoom(animate) {
           var img = pv.imgs[pv.index];
@@ -5537,10 +5622,17 @@
 
         /* the single view's gestures, on pointer events so
            a mouse drag pages and zooms exactly as a finger
-           does. One pointer pages (or pans, while zoomed, or
-           pulls down toward the grid); a second pointer turns
-           the gesture into a pinch around the fingers'
-           midpoint. */
+           does. One pointer pages — by a purely LEFT / RIGHT
+           swipe alone (owner, 2026-12-13): the paging
+           gesture is axis-locked to the horizontal, diagonal
+           input is not accepted (it neither follows the
+           finger, nor pages, nor dismisses), and there is
+           no downward-pull dismissal any more; the way back
+           to the grid is the back button, the browser's
+           back, or Escape. While zoomed, one pointer still
+           pans the enlarged photograph (that is not paging);
+           a second pointer turns the gesture into a pinch
+           around the fingers' midpoint. */
         var pvPointers = new Map();
         var pvGesture = null;
         var pvLastTap = 0;
@@ -5563,7 +5655,7 @@
           if (pvPointers.size === 1) {
             pvGesture = {
               mode: zoom.s > 1.01 ? "pan" : "page",
-              x: e.clientX, y: e.clientY, dx: 0, dy: 0,
+              x: e.clientX, y: e.clientY, dx: 0, dy: 0, axis: null,
               zx: zoom.x, zy: zoom.y, t: e.timeStamp,
               hist: [{ x: e.clientX, t: e.timeStamp }]
             };
@@ -5614,12 +5706,24 @@
             clampPan();
             applyZoom(false);
           } else {
-            /* the strip follows the finger; a downward pull
-               is damped once it is clearly a dismissal, so
-               the photograph trails the finger on its way
-               back to the grid. */
-            var pull = (Math.abs(dy) > Math.abs(dx) * 1.2) ? dy * 0.6 : 0;
-            layoutTrack(false, dx, pull);
+            /* paging is horizontal only: the gesture's axis
+               is decided once, as soon as the finger has
+               travelled far enough to read a direction —
+               horizontal when the travel runs within about
+               30 degrees of sideways (|dx| at least 1.73
+               times |dy|), otherwise the gesture is marked
+               "ignore" for its whole remainder. An ignored
+               (diagonal or vertical) gesture never moves
+               the strip at all; a horizontal one moves it
+               sideways alone, with no vertical component
+               however the finger drifts afterwards. */
+            if (!pvGesture.axis) {
+              if (Math.hypot(dx, dy) > 14) {
+                pvGesture.axis = (Math.abs(dx) >= Math.abs(dy) * 1.73) ? "h" : "ignore";
+              }
+            }
+            if (pvGesture.axis === "h") { layoutTrack(false, dx, 0); }
+            else { layoutTrack(false, 0, 0); }
           }
         });
         function pvPointerEnd(e) {
@@ -5635,7 +5739,7 @@
               if (rest) {
                 pvGesture = {
                   mode: zoom.s > 1.01 ? "pan" : "page",
-                  x: rest.x, y: rest.y, dx: 0, dy: 0,
+                  x: rest.x, y: rest.y, dx: 0, dy: 0, axis: null,
                   zx: zoom.x, zy: zoom.y, t: e.timeStamp,
                   hist: [{ x: rest.x, t: e.timeStamp }]
                 };
@@ -5676,6 +5780,12 @@
             layoutTrack(true, 0, 0);
             return;
           }
+          /* only a gesture that was axis-locked horizontal
+             may page: a diagonal or vertical gesture (axis
+             "ignore", or one that never travelled far enough
+             to lock) simply settles the strip back where it
+             was — it does not page and does not dismiss. */
+          if (wasGesture.axis !== "h") { layoutTrack(true, 0, 0); return; }
           var w = photoStage.clientWidth || window.innerWidth;
           var vx = 0;
           if (wasGesture.hist.length > 1) {
@@ -5683,13 +5793,15 @@
             var h1 = wasGesture.hist[wasGesture.hist.length - 1];
             if (h1.t > h0.t && performance.now() - h1.t <= 70) { vx = (h1.x - h0.x) / (h1.t - h0.t); }
           }
-          if (wasGesture.dy > 110 && Math.abs(wasGesture.dy) > adx * 1.2) {
-            layoutTrack(true, 0, 0);
-            closePhoto();
-            return;
-          }
-          if (wasGesture.dx < -w * 0.22 || (wasGesture.dx < -30 && vx < -0.45)) { goPhoto(pv.index + 1); }
-          else if (wasGesture.dx > w * 0.22 || (wasGesture.dx > 30 && vx > 0.45)) { goPhoto(pv.index - 1); }
+          /* a stronger snap than before (owner, 2026-12-13):
+             the paging thresholds are lower — a drag of
+             14% of the width (was 22%), or a shorter flick
+             at a lower speed, already carries the strip to
+             the neighbouring photograph — and whichever
+             photograph it lands on, the .anim settle above
+             pulls it firmly into place. */
+          if (wasGesture.dx < -w * 0.14 || (wasGesture.dx < -20 && vx < -0.30)) { goPhoto(pv.index + 1); }
+          else if (wasGesture.dx > w * 0.14 || (wasGesture.dx > 20 && vx > 0.30)) { goPhoto(pv.index - 1); }
           else { layoutTrack(true, 0, 0); }
         }
         photoStage.addEventListener("pointerup", pvPointerEnd);
