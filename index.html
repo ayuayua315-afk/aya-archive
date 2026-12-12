@@ -66,6 +66,39 @@
       }
       @media (min-width: 820px) { :root { --list-top: 75px; --row-h: calc((var(--stable-h) - 155px) / 5.5); } }
       @media (max-width: 859px) { :root { --list-top: 73px; --list-gap: 9px; --row-h: calc((var(--stable-h) - 146px) / 5.5); } }
+      /* desktop select screen (owner, 2026-12-12): larger
+         thumbnails — about 4.5 rows fit the viewport by
+         default instead of 5.5 — and the thumbnail column
+         sits closer to the centre: the select page is
+         widened leftward (its cap rises from 80svh to
+         92svh and its widening term from 26vw to 34vw), so
+         the column starts further left and each row is
+         wider as well as taller. Phones (below 860px) keep
+         the original numbers above untouched. */
+      @media (min-width: 860px) {
+        :root {
+          --sw: max(var(--pw), min(calc(var(--pw) + 34vw), calc(92svh), 92vw));
+          /* 4.5 rows exactly fill the space under the head:
+             4.5 * row + 4 gaps (40px) = height - list-top
+             (75px), hence the 115px deduction. */
+          --row-h: calc((var(--stable-h) - 115px) / 4.5);
+          /* centre-based stage (owner, 2026-12-12): the
+             select screen and the character pages do NOT
+             spread across the full width. Their composition
+             lives inside a stage of this width, centred on
+             the screen — the thumbnail column's width plus
+             a title zone that scales with the screen height,
+             capped at 92vw — so as the window grows the
+             objects stay grouped around the centre instead
+             of drifting to the edges, and as it shrinks the
+             stage simply meets the edges. --cx is the empty
+             margin on each side. The TOP page is not part
+             of this: its photo stays fixed at the left edge
+             and its title keeps its established place. */
+          --stage-w: min(92vw, calc(var(--sw) + 62svh));
+          --cx: calc((100vw - var(--stage-w)) / 2);
+        }
+      }
 
       * { box-sizing: border-box; }
       html { overflow-x: clip; scrollbar-width: none; }
@@ -334,7 +367,13 @@
            two lines; it never wraps on desktop, so at narrow
            widths the one line ran wider than the cap allowed
            and slid under the thumbnail column.) */
-        font-size: clamp(1.05rem, min(3.6vw, calc((100vw - var(--sw) - clamp(22px, 3.5vw, 56px) - 30px) * 0.102)), 4.2rem);
+        /* in the entered (select) state the title eases a
+           breath smaller — the (1 - .07 * --p) factor below:
+           untouched on the top screen (--p = 0), about 7%
+           smaller once it sits at the left of the select
+           screen (--p = 1), gliding with the move itself.
+           Phones override this size entirely below. */
+        font-size: calc(clamp(1.05rem, min(3.6vw, calc((100vw - var(--sw) - clamp(22px, 3.5vw, 56px) - 30px) * 0.102)), 4.2rem) * (1 - 0.07 * var(--p, 0)));
         line-height: 1.25;
         letter-spacing: .18em; text-transform: uppercase; margin: 0; color: var(--ink);
         transition: color .3s ease;
@@ -425,6 +464,54 @@
       main.dragging .select-head-fixed { visibility: visible; transition: none; }
       .select-head-fixed .label { font-size: 1.02rem; }
       @media (min-width: 820px) { .select-head-fixed { padding: 30px 48px 12px; } }
+      /* ---------- scroll hint: more below ----------
+         A small chevron in a quiet circle, fixed at the
+         bottom centre of the thumbnail column, shown only
+         while the select screen is open and there is still
+         more of the list below the fold (the script toggles
+         .is-visible from the document's scroll position).
+         Scrolled to the end it fades out and stays out;
+         on the top screen and over a character page it
+         never shows. Tapping it scrolls the list on. */
+      .scroll-hint {
+        position: fixed; z-index: 4;
+        left: calc(100vw - var(--sw)); width: var(--sw);
+        bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: flex; justify-content: center;
+        pointer-events: none;
+        opacity: 0; visibility: hidden; transform: translateY(6px);
+        transition: opacity .35s ease, transform .35s ease, visibility 0s linear .35s;
+      }
+      main.entered .scroll-hint.is-visible {
+        opacity: 1; visibility: visible; transform: none;
+        transition: opacity .35s ease, transform .35s ease, visibility 0s;
+      }
+      body.sub-active .scroll-hint { opacity: 0; visibility: hidden; pointer-events: none; }
+      .scroll-hint-btn {
+        pointer-events: auto;
+        width: 42px; height: 42px; min-height: 42px; padding: 0;
+        border-radius: 50%;
+        background: rgba(10, 10, 12, .66);
+        border: 1px solid rgba(236, 234, 240, .28);
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer;
+        transition: background .25s ease, border-color .25s ease;
+      }
+      main:not(.entered) .scroll-hint-btn { pointer-events: none; }
+      .scroll-hint-btn:hover { background: rgba(10, 10, 12, .88); border-color: rgba(236, 234, 240, .5); }
+      .scroll-hint-chevron {
+        display: block; width: 11px; height: 11px;
+        border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink);
+        transform: rotate(45deg); margin-top: -5px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .scroll-hint-chevron { animation: hint-bob 2.2s ease-in-out infinite; }
+        @keyframes hint-bob { 0%, 100% { transform: rotate(45deg) translate(0, 0); } 50% { transform: rotate(45deg) translate(2px, 2px); } }
+      }
+      @media (max-width: 859px) {
+        .scroll-hint { left: 30vw; width: 70vw; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .scroll-hint-btn { width: 38px; height: 38px; min-height: 38px; }
+      }
       /* ---------- the thumbnail column is document flow ----------
          The thumbnails live in the document (see the .thumb-layer
          markup after the top panel): the DOCUMENT scrolls them,
@@ -466,6 +553,35 @@
       .thumb-list li {
         flex: 0 0 auto; height: var(--row-h); min-height: 112px; display: flex;
         scroll-snap-align: start; scroll-margin-top: var(--list-top);
+      }
+      /* ---------- centre-based select layout (desktop) ----------
+         Inside the centred stage (see --stage-w / --cx on
+         :root): the entered title stands at the stage's left
+         inset, and the head strip, the thumbnail column and
+         the scroll hint all end at the stage's right inset,
+         so the whole composition is balanced around the
+         screen's centre at any window size. Only the ENTERED
+         end of the title's travel changes: at --p = 0 the
+         title is at its established top-page place (44.5%),
+         untouched, exactly as before. The title's size cap
+         is likewise measured inside the stage: the black
+         column between the title and the thumbnails is
+         --stage-w - --sw wide, wherever the stage sits. */
+      @media (min-width: 860px) {
+        .top-copy { left: calc(44.5% + (var(--cx) + 48px - 44.5%) * var(--p, 0)); }
+        /* the size cap blends with --p between the two
+           measures: at --p = 0 (the top screen) the cap is
+           exactly the original one — the free width of the
+           whole screen, 100vw based — so the top title keeps
+           its established size untouched; only as the move
+           runs does the cap ease over to the stage-based
+           measure (the black column inside the centred
+           stage), reaching it at --p = 1 on the select
+           screen. */
+        h1 { font-size: calc(clamp(1.05rem, min(3.6vw, calc(((100vw - var(--sw) - clamp(22px, 3.5vw, 56px) - 30px) * (1 - var(--p, 0)) + (var(--stage-w) - var(--sw) - 30px) * var(--p, 0)) * 0.102)), 4.2rem) * (1 - 0.07 * var(--p, 0))); }
+        .select-head-fixed { left: calc(var(--cx) + var(--stage-w) - var(--sw)); }
+        .thumb-layer { margin-left: calc(var(--cx) + var(--stage-w) - var(--sw) + 48px); }
+        .scroll-hint { left: calc(var(--cx) + var(--stage-w) - var(--sw)); }
       }
       /* the thumbnail is a single button and the only hit target:
          the photo and the texts never take the pointer themselves,
@@ -905,6 +1021,15 @@
          the area is already portrait (taller than wide) and
          keeps its flex share of the row. */
       @media (min-width: 860px) {
+        /* the character page shares the select screen's
+           centre-based stage: the whole view (name column,
+           photo frame, and the album carousel the script
+           positions from this view's own rect) is inset by
+           --cx on both sides, so it is centred on the screen
+           instead of stretching edge to edge. No transform
+           is used, so the morph's fixed flight elements keep
+           their viewport geometry. */
+        .char-view { left: var(--cx); right: var(--cx); }
         .char-visual {
           flex: 0 1 auto; height: 100%;
           aspect-ratio: 2 / 3;
@@ -1053,7 +1178,10 @@
       .panel-chars.morphing .album-carousel { opacity: 0; pointer-events: none; }
       .album-track {
         height: 100%; width: 100%;
-        display: flex; align-items: center; gap: 14px;
+        /* the covers breathe: a wider gap between items
+           (owner, 2026-12-12 — was 14px), so the enlarged
+           centre cover never crowds its neighbours. */
+        display: flex; align-items: center; gap: 30px;
         overflow-x: auto; overflow-y: hidden;
         scrollbar-width: none;
         scroll-snap-type: x mandatory;
@@ -1235,6 +1363,11 @@
            column. From here it can: it slides in with --p and
            then stays while the column scrolls underneath. -->
       <div class="select-head-fixed"><span class="label">Characters</span></div>
+
+      <!-- scroll hint: sits at the bottom of the thumbnail
+           column while more of the list is below; the script
+           hides it for good once the list is scrolled out. -->
+      <div class="scroll-hint" id="scrollHint"><button class="scroll-hint-btn" id="scrollHintBtn" type="button" disabled aria-label="下へスクロール"><span class="scroll-hint-chevron" aria-hidden="true"></span></button></div>
 
       <div class="flow-top flowpiece" aria-hidden="true"></div>
       <!-- the thumbnail column, in the document flow: the
@@ -1439,6 +1572,7 @@
             }
           }
           if (name === "top") { restoreFlow(); } else { hideFlow(); }
+          window.setTimeout(function () { if (typeof updateScrollHint === "function") { updateScrollHint(); } }, 60);
         }
 
         /* Enter: the band shifts left by exactly the photo layer's
@@ -1450,6 +1584,36 @@
         var enterBtn = document.getElementById("enterBtn");
         var titleBtn = document.getElementById("titleBtn");
         var docTimer = null;
+        /* scroll hint: visible only while the select screen
+           is open, no character page covers it, and the
+           document can still scroll further down. Recomputed
+           on every scroll and resize, and right after the
+           screen changes, so it is gone the moment the list
+           is scrolled out. */
+        var scrollHint = document.getElementById("scrollHint");
+        var scrollHintBtn = document.getElementById("scrollHintBtn");
+        function updateScrollHint() {
+          if (!scrollHint) { return; }
+          if (!mainEl.classList.contains("entered") || document.body.classList.contains("sub-active")) {
+            scrollHint.classList.remove("is-visible");
+            if (scrollHintBtn) { scrollHintBtn.disabled = true; }
+            return;
+          }
+          var doc = document.documentElement;
+          var maxScroll = Math.max(0, (doc.scrollHeight || 0) - window.innerHeight);
+          var remaining = maxScroll - (window.scrollY || window.pageYOffset || 0);
+          var show = maxScroll > 24 && remaining > 24;
+          scrollHint.classList.toggle("is-visible", show);
+          if (scrollHintBtn) { scrollHintBtn.disabled = !show; }
+        }
+        window.addEventListener("scroll", updateScrollHint, { passive: true });
+        window.addEventListener("resize", updateScrollHint);
+        if (scrollHintBtn) {
+          scrollHintBtn.addEventListener("click", function () {
+            window.scrollBy({ top: Math.max(180, Math.round(window.innerHeight * 0.55)), behavior: "smooth" });
+            window.setTimeout(updateScrollHint, 450);
+          });
+        }
         function enterSelect() {
           /* the column rests at the document's top: wherever
              ordinary browsing left the scroll, entering the
@@ -1463,8 +1627,12 @@
           homeScene.setAttribute("aria-hidden", "true");
           selectScene.setAttribute("aria-hidden", "false");
           saveStateHash();
+          updateScrollHint();
+          window.requestAnimationFrame(updateScrollHint);
+          window.setTimeout(updateScrollHint, 1200);
         }
         function backHome() {
+          if (scrollHint) { scrollHint.classList.remove("is-visible"); }
           mainEl.classList.remove("entered");
           enterBtn.disabled = false;
           titleBtn.disabled = true;
