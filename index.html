@@ -748,6 +748,17 @@
       .char-visual img.morph-fixed {
         position: fixed; right: auto; bottom: auto; z-index: 60;
         object-fit: cover; object-position: 50% 50%;
+        /* in flight the photo is sized by its explicit rect
+           alone: no size cap may reach it — neither the
+           resting rule's max-height nor the global img
+           max-width — because the flight's start rect is
+           routinely larger than the viewport, and a cap
+           kicking in mid-flight would silently shrink the
+           photo off the geometry the script measured. The
+           landing rect itself is measured from the resting
+           rendering (see morphRects), so it already honours
+           whatever the resting rules do. */
+        max-width: none; max-height: none;
       }
       /* the headings, while they fly: taken out of the info
          column's flow and held at explicit offsets inside it
@@ -835,8 +846,8 @@
            stretches to the large viewport's bottom edge: the
            centred composition inside the stable viewport is
            unchanged, and the morph's landing geometry — which
-           the script likewise computes on the stable height —
-           still matches this rendering exactly. */
+           the script measures from this rendering itself —
+           still matches it exactly. */
         height: var(--stable-h); max-height: 100%;
         /* the whole photograph is always shown — contain, never
            cover — so neither the face nor the body can be cut off
@@ -1304,16 +1315,35 @@
              page settle back to the pinned offset and its short
              top-screen document. */
           if (docTimer !== null) { window.clearTimeout(docTimer); }
-          docTimer = window.setTimeout(function () {
-            docTimer = null;
-            if (mainEl.classList.contains("entered")) { return; }
-            window.scrollTo(0, SCROLL_OFFSET);
-            mainEl.classList.remove("entered-doc");
-            document.documentElement.classList.remove("doc-scroll");
-          }, 1250);
+          docTimer = window.setTimeout(runDocCleanup, 1250);
         }
-        enterBtn.addEventListener("click", enterSelect);
-        titleBtn.addEventListener("click", backHome);
+        /* the slide home's cleanup, as a named step of its own:
+           it must run exactly once the way home is truly over,
+           and nothing the visitor does may cancel it outright —
+           a tap used to clear this timer in the top screen's
+           touchstart, which could strand the select screen's
+           settings (entered-doc, doc-scroll) on the top screen
+           for good. A drag or a glide still in progress only
+           DEFERS it: the cleanup re-arms itself and runs when
+           the page has settled, and heading back to the select
+           screen (enterSelect) is the one place that clears it,
+           because there the settings are wanted again. The
+           drag state it consults is declared with the swipe
+           handling below and is always initialised by the time
+           this can fire. */
+        function runDocCleanup() {
+          docTimer = null;
+          if (mainEl.classList.contains("entered")) { return; }
+          if ((drag && drag.active) || animId !== null) {
+            docTimer = window.setTimeout(runDocCleanup, 1250);
+            return;
+          }
+          window.scrollTo(0, SCROLL_OFFSET);
+          mainEl.classList.remove("entered-doc");
+          document.documentElement.classList.remove("doc-scroll");
+        }
+        enterBtn.addEventListener("click", function () { if (!morphBusy) { enterSelect(); } });
+        titleBtn.addEventListener("click", function () { if (!morphBusy) { backHome(); } });
 
         /* Phones: the screen follows the finger while swiping, and
            on release it keeps the finger's momentum. Dragging writes
@@ -1410,17 +1440,34 @@
           animId = window.requestAnimationFrame(frame);
         }
         mainEl.addEventListener("touchstart", function (e) {
-          if (e.touches.length !== 1 || !phoneMq.matches) { drag = null; return; }
+          /* while a character morph is flying, the back layer
+             takes no touches at all: the morphing panel lets
+             touches fall through to this layer, and a tap or
+             drag landing here mid-flight would move the
+             thumbnail column — the very geometry the flight is
+             travelling to or from — and change where it lands.
+             The flight's destination is fixed when it starts;
+             nothing on this layer may retarget it. */
+          if (morphBusy) { drag = null; return; }
+          /* a second finger is not a new drag: it CANCELS the
+             one in progress, cleanly (see cancelDrag), so no
+             dragged --p and no dragging class are left behind
+             when the fingers lift. */
+          if (e.touches.length !== 1 || !phoneMq.matches) { cancelDrag(); return; }
           /* touches on a sub-panel (a character page above all)
              are not the top screen's swipe: the panels share
              <main> now, so without this gate a character-page
              drag would write the top screen's --p. */
           if (charPanel.classList.contains("active") || panels.gallery.classList.contains("active") || panels.profile.classList.contains("active")) { drag = null; return; }
           /* Pick the page up exactly where it is — mid-drag, mid-
-             momentum, or mid button-transition — with no jump. */
+             momentum, or mid button-transition — with no jump.
+             Note what is NOT done here any more: the slide
+             home's cleanup timer is never cleared by a touch —
+             a mere tap used to cancel it and strand the select
+             screen's settings on the top screen (see
+             runDocCleanup). */
           if (animId === null) { currentP = readComputedP(); }
           stopAnim();
-          if (docTimer !== null) { window.clearTimeout(docTimer); docTimer = null; }
           mainEl.style.transitionDuration = "";
           drag = {
             x: e.touches[0].clientX, y: e.touches[0].clientY,
@@ -1454,6 +1501,25 @@
           while (drag.hist.length > 2 && e.timeStamp - drag.hist[0].t > 120) { drag.hist.shift(); }
           mainEl.style.setProperty("--p", String(p));
         }, { passive: false });
+        /* abandon a drag without a landing: the finger's
+           travel is discarded, the inline --p comes off and
+           the dragging class goes with it, so the screen is
+           exactly the class state (top or select) it was in
+           before the drag — no leftover offset, no leftover
+           class, whichever finger lift or cancel brought the
+           gesture down. The click the abandoned touches would
+           otherwise fire is suppressed like a real drag's. */
+        function cancelDrag() {
+          if (!drag) { return; }
+          var wasActive = drag.active;
+          drag = null;
+          if (!wasActive) { return; }
+          suppressClick = true;
+          window.setTimeout(function () { suppressClick = false; }, 350);
+          mainEl.classList.remove("dragging");
+          mainEl.style.removeProperty("--p");
+          currentP = mainEl.classList.contains("entered") ? 1 : 0;
+        }
         function endDrag() {
           if (!drag) { return; }
           var wasActive = drag.active;
@@ -1483,8 +1549,16 @@
           var goEntered = from < 0.5 ? projected >= 0.3 : projected >= 0.7;
           animateTo(goEntered ? 1 : 0, vp);
         }
-        mainEl.addEventListener("touchend", endDrag, { passive: true });
-        mainEl.addEventListener("touchcancel", endDrag, { passive: true });
+        /* a touchend that still has a finger down belongs to
+           a multi-touch gesture, not to this drag's release:
+           it cancels the drag instead of landing it, so the
+           last finger lifting later finds nothing to resume
+           and nothing left behind. A cancel likewise abandons
+           the drag rather than flinging it. */
+        mainEl.addEventListener("touchend", function (e) {
+          if (e.touches.length > 0) { cancelDrag(); } else { endDrag(); }
+        }, { passive: true });
+        mainEl.addEventListener("touchcancel", cancelDrag, { passive: true });
         mainEl.addEventListener("click", function (e) {
           if (suppressClick) { e.preventDefault(); e.stopPropagation(); }
         }, true);
@@ -1550,10 +1624,13 @@
            box = the thumbnail image's box; visual = the page's
            photo area; R0 renders the page photo so that the region
            the thumbnail displays fills box exactly; R1 is the rect
-           the photo occupies on the page (object-fit: contain,
-           centred in visual) — which is also where the page's own
-           layout renders it, so a flight that ends on R1 ends
-           exactly on the resting page. */
+           the photo occupies on the page — measured from the
+           photo element's own rendered rect in its resting
+           layout, never recomputed from the area's box and the
+           file's aspect, so a flight that ends on R1 ends
+           exactly on the resting page, whatever the resting
+           rules (stable-height sizing, the area's cap) made
+           of it. */
         function morphRects(name, thumbImg, realImg, visual) {
           var foot = FOOTPRINTS[name] || [0, 0, 1, 1];
           var box = thumbImg.getBoundingClientRect();
@@ -1574,18 +1651,29 @@
           var r0h = r0w * ih / iw;
           var R0 = { left: box.left - regX * r0w, top: box.top - regY * r0h, width: r0w, height: r0h };
           var vb = visual.getBoundingClientRect();
-          /* the photo area's box now stretches to the large
-             viewport's bottom edge, but the photograph itself
-             is rendered on the stable height, anchored to the
-             area's top (see .char-visual img) — so the landing
-             rect is computed on that same stable height, capped
-             here, never on the stretched box. Every other
-             animation measurement likewise stays on the stable
-             viewport, so the shell's extra strip can never
-             stretch or shift a flight. */
-          var stableH = Math.min(vb.height, window.innerHeight || vb.height);
-          var s = Math.min(vb.width / iw, stableH / ih);
-          var R1 = { left: vb.left + (vb.width - iw * s) / 2, top: vb.top + (stableH - ih * s) / 2, width: iw * s, height: ih * s };
+          /* the landing rect is measured from the photograph
+             AS ACTUALLY DISPLAYED: the image element's own
+             rendered box in its resting layout — both callers
+             run this while the real image still sits in that
+             layout (on the way in, just after the panel is
+             revealed; on the way home, before anything is
+             lifted) — with the photograph centred inside that
+             box exactly as its resting rendering centres it
+             (object-fit: contain, 50% 50%). The box read here
+             already carries everything layout itself decided:
+             the stable-height sizing AND the area's max-height
+             cap, applied by the browser, not re-derived. The
+             older geometry instead rebuilt the rect from the
+             AREA's box and the window's height, which can sit
+             a visible step away from the displayed photograph
+             whenever those disagree with the element's real
+             box — the landing then jumped at the last frame. */
+          var elr = realImg.getBoundingClientRect();
+          var s = Math.min(elr.width / iw, elr.height / ih);
+          var R1 = {
+            left: elr.left + (elr.width - iw * s) / 2, top: elr.top + (elr.height - ih * s) / 2,
+            width: iw * s, height: ih * s
+          };
           return { box: box, visual: vb, R0: R0, R1: R1 };
         }
         /* the clip window that shows only the thumbnail box's
@@ -2718,10 +2806,15 @@
            other frame after frame are what shook the whole
            screen and doubled the text while scrolling. The
            clamp now runs only once scrolling has settled —
-           a short quiet period after the last scroll event,
-           with no finger down and no pull-to-refresh in
-           progress — so while a scroll is actually moving,
-           nothing but the browser moves the page. */
+           fired once by the scrollend event where the
+           browser offers it, and where it does not, by a
+           timer re-armed on EVERY scroll event, so it always
+           measures from the last movement, never from the
+           first — with no finger down and no pull-to-refresh
+           in progress, so while a scroll is actually moving,
+           nothing but the browser moves the page. The offset
+           it settles on (SCROLL_OFFSET) and the proximity
+           snap above are unchanged; only the timing moved. */
         var touchDown = false;
         document.addEventListener("touchstart", function () { touchDown = true; }, { passive: true });
         document.addEventListener("touchend", function () { touchDown = false; }, { passive: true });
@@ -2737,11 +2830,23 @@
             window.scrollTo(0, SCROLL_OFFSET);
           }
         }
-        window.addEventListener("scroll", function () {
-          if (touchDown || ptrBusy || (ptrState && ptrState.engaged)) { return; }
-          if (clampTimer !== null) { return; }
-          clampTimer = window.setTimeout(clampScroll, 100);
-        }, { passive: true });
+        if ("onscrollend" in window) {
+          /* the browser itself says when scrolling is over:
+             the clamp runs exactly once, then. */
+          window.addEventListener("scrollend", clampScroll);
+        } else {
+          /* no scrollend: every scroll event re-arms the
+             100ms timer, so the clamp still runs once, 100ms
+             after the LAST movement — an earlier version let
+             the first event of a burst start a timer that
+             later events could not postpone, so the clamp
+             could fire mid-momentum and fight the browser. */
+          window.addEventListener("scroll", function () {
+            if (touchDown || ptrBusy || (ptrState && ptrState.engaged)) { return; }
+            if (clampTimer !== null) { window.clearTimeout(clampTimer); }
+            clampTimer = window.setTimeout(clampScroll, 100);
+          }, { passive: true });
+        }
 
         /* Long-pressing a photograph must do nothing at all:
            no callout, no selection, no drag preview. And no
