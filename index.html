@@ -482,7 +482,14 @@
         opacity: 0; visibility: hidden; transform: translateY(6px);
         transition: opacity .35s ease, transform .35s ease, visibility 0s linear .35s;
       }
-      main.entered .scroll-hint.is-visible {
+      /* the show rule is gated on the body NOT carrying
+         sub-active, so it can never win over the sub-active
+         hide below: while a character page (or any sub-panel)
+         is open the hints stay fully hidden whatever classes
+         they still carry — an earlier ungated rule outranked
+         the hide on specificity and left the down chevron
+         painted over the character page's album list. */
+      body:not(.sub-active) main.entered .scroll-hint.is-visible {
         opacity: 1; visibility: visible; transform: none;
         transition: opacity .35s ease, transform .35s ease, visibility 0s;
       }
@@ -1051,8 +1058,8 @@
       @media (min-width: 860px) {
         /* the character page shares the select screen's
            centre-based stage: the whole view (name column,
-           photo frame, and the album carousel the script
-           positions from this view's own rect) is inset by
+           photo frame, and the album list the script
+           positions from this view's own rects) is inset by
            --cx on both sides, so it is centred on the screen
            instead of stretching edge to edge. No transform
            is used, so the morph's fixed flight elements keep
@@ -1181,74 +1188,73 @@
         .char-work { font-size: .8rem; }
       }
 
-      /* ---------- album carousel: a band across the very bottom
-         of each character page, straddling the photograph's
-         lower edge and the black area on the left. The albums
-         are chosen by cover photograph only — no event name,
-         no date, no photo count is ever shown. The band's own
-         height is reserved at the bottom of the character view
-         (see .char-view's padding-bottom), so the photograph
-         sits that much higher on the page and the subject's
-         feet are never hidden behind the band. ---------- */
-      :root { --album-h: clamp(108px, 15svh, 132px); }
-      @media (max-width: 859px) { :root { --album-h: 104px; } }
+      /* ---------- album list: a reserved strip at the bottom
+         of each character page, under the photograph ----------
+         The albums are chosen by cover photograph only — no
+         event name, no date, no photo count is ever shown.
+         The strip's height is reserved at the bottom of the
+         character view (see .char-view's padding-bottom), so
+         the photograph sits that much higher on the page and
+         the list never lies over it. The strip stands under
+         the photograph: the script measures the photo area's
+         own box and writes the strip's left / width inline
+         (see layoutAlbumLists), so the list's column is the
+         photo's column at any window size, on phones and on
+         wide screens alike, and the page's operations stay on
+         its right side. Inside, the albums stand in a
+         vertical list of cover-only rows that scrolls within
+         the strip; each row's divider stops short of the
+         right edge, and no arrow stands at its end. */
+      :root { --album-h: 150px; }
+      @media (max-width: 859px) { :root { --album-h: 138px; } }
       .char-view { padding-bottom: var(--album-h); }
-      .album-carousel {
-        position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+      .album-list {
+        position: absolute; bottom: 0; z-index: 6;
+        left: 30vw; right: 0;
         height: calc(var(--album-h) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
-        background: linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,.42) 34%, rgba(10,10,12,.72) 100%);
         transition: opacity .3s ease;
       }
-      /* while a morph is flying (opening or returning) the band
-         steps aside with the rest of the page's furniture: it is
-         visible only on the resting character page. */
-      .panel-chars.morphing .album-carousel { opacity: 0; pointer-events: none; }
-      .album-track {
-        height: 100%; width: 100%;
-        /* the covers breathe: a wider gap between items
-           (owner, 2026-12-12 — was 14px), so the enlarged
-           centre cover never crowds its neighbours. */
-        display: flex; align-items: center; gap: 30px;
-        overflow-x: auto; overflow-y: hidden;
+      @media (min-width: 860px) { .album-list { left: 50%; right: clamp(24px, 4vw, 80px); } }
+      /* while a morph is flying (opening or returning) the
+         list steps aside with the rest of the page's
+         furniture: it is visible only on the resting
+         character page. */
+      .panel-chars.morphing .album-list { opacity: 0; pointer-events: none; }
+      .album-rows {
+        height: 100%;
+        display: flex; flex-direction: column;
+        overflow-y: auto; overflow-x: hidden;
         scrollbar-width: none;
-        scroll-snap-type: x mandatory;
-        /* the end padding lets the first and last albums reach
-           the band's centre, where they are the large ones */
-        padding-left: calc(50% - 30px); padding-right: calc(50% - 30px);
-        touch-action: pan-x;
-        cursor: grab;
+        touch-action: pan-y;
       }
-      .album-track::-webkit-scrollbar { width: 0; height: 0; }
-      .album-track.dragging { cursor: grabbing; scroll-snap-type: none; }
-      .album-item {
-        flex: 0 0 auto; width: 60px; height: 80px;
-        padding: 0; margin: 0; position: relative;
-        scroll-snap-align: center;
-        border: 1px solid rgba(236,234,240,.22);
-        background: #101013; overflow: hidden;
-        transform-origin: 50% 50%;
-        will-change: transform;
+      .album-rows::-webkit-scrollbar { width: 0; height: 0; }
+      .album-row {
+        flex: 0 0 auto; position: relative; width: 100%;
+        display: flex; align-items: center;
+        height: 56px; min-height: 56px; padding: 0; margin: 0;
+        background: none; text-align: left; cursor: pointer;
       }
-      .album-item img {
-        width: 100%; height: 100%;
-        object-fit: cover; object-position: 50% 18%;
+      @media (max-width: 859px) { .album-row { height: 52px; min-height: 52px; } }
+      /* the divider: a hairline under each row, starting at
+         the row's left edge and stopping well short of its
+         right edge — it never reaches the end of the row,
+         and no arrow stands there. */
+      .album-row::after {
+        content: ""; position: absolute; left: 0; bottom: 0;
+        width: 72%; height: 1px;
+        background: rgba(236,234,240,.14);
         pointer-events: none;
       }
-      .album-item.is-center { border-color: rgba(236,234,240,.65); }
-      /* on wide screens the band leaves the bottom of the page
-         and sits in the black column on the left instead,
-         centred in the open space below the character's name
-         and work title. The script measures that column and
-         that space from the resting page and writes the band's
-         left / width / top inline (see layoutAlbumCarousels);
-         these rules only lift the band off the bottom strip —
-         the bottom-fade ground belonged to the strip laid over
-         the photograph's feet and goes with it. Phones keep
-         the bottom band exactly as it was. */
-      @media (min-width: 860px) {
-        .album-carousel { right: auto; bottom: auto; background: none; }
+      .album-row img {
+        width: 34px; height: 44px; flex: 0 0 auto;
+        object-fit: cover; object-position: 50% 18%;
+        border: 1px solid rgba(236,234,240,.22);
+        filter: brightness(.72);
+        transition: filter .25s ease, border-color .25s ease;
+        pointer-events: none;
       }
+      .album-row.is-selected img { filter: brightness(1); border-color: rgba(236,234,240,.65); }
 
       /* ---------- gallery panel ---------- */
       .panel-gallery { flex-direction: column; gap: 22px;
@@ -1437,7 +1443,7 @@
                 <p class="char-work">『アマガミ』</p>
               </div>
             </div>
-            <div class="album-carousel" data-album-for="tsukasa" aria-label="アルバム"></div>
+            <div class="album-list" data-album-for="tsukasa" aria-label="アルバム"></div>
           </article>
 
           <article class="char-view" id="char-hifumi">
@@ -1450,7 +1456,7 @@
                 <p class="char-work">『NEW GAME!』</p>
               </div>
             </div>
-            <div class="album-carousel" data-album-for="hifumi" aria-label="アルバム"></div>
+            <div class="album-list" data-album-for="hifumi" aria-label="アルバム"></div>
           </article>
 
           <article class="char-view" id="char-yoshiko">
@@ -1463,7 +1469,7 @@
                 <p class="char-work">『ラブライブ！<wbr>サンシャイン!!』</p>
               </div>
             </div>
-            <div class="album-carousel" data-album-for="yoshiko" aria-label="アルバム"></div>
+            <div class="album-list" data-album-for="yoshiko" aria-label="アルバム"></div>
           </article>
 
           <article class="char-view" id="char-koyane">
@@ -1476,7 +1482,7 @@
                 <p class="char-work">『アイドルマスター　<wbr>シャイニーカラーズ』</p>
               </div>
             </div>
-            <div class="album-carousel" data-album-for="koyane" aria-label="アルバム"></div>
+            <div class="album-list" data-album-for="koyane" aria-label="アルバム"></div>
           </article>
 
           <article class="char-view" id="char-totori">
@@ -1489,7 +1495,7 @@
                 <p class="char-work">『トトリの<wbr>アトリエ』</p>
               </div>
             </div>
-            <div class="album-carousel" data-album-for="totori" aria-label="アルバム"></div>
+            <div class="album-list" data-album-for="totori" aria-label="アルバム"></div>
           </article>
           <article class="char-view" id="char-ayumu">
             <div class="char-visual c6"><img src="photos/1b271dc689e35b33.webp" alt="ピンクの背景の前に立つ制服姿の上原歩夢の着ぐるみ（『ラブライブ！虹ヶ咲学園スクールアイドル同好会』）" width="1200" height="1800" /></div>
@@ -1501,7 +1507,7 @@
                 <p class="char-work">『ラブライブ！<wbr>虹ヶ咲学園<wbr>スクール<wbr>アイドル<wbr>同好会』</p>
               </div>
             </div>
-            <div class="album-carousel" data-album-for="ayumu" aria-label="アルバム"></div>
+            <div class="album-list" data-album-for="ayumu" aria-label="アルバム"></div>
           </article>
         </div>
       </section>
@@ -1630,7 +1636,7 @@
         var scrollHintUpBtn = document.getElementById("scrollHintUpBtn");
         function updateScrollHint() {
           if (!scrollHint) { return; }
-          if (!mainEl.classList.contains("entered") || document.body.classList.contains("sub-active")) {
+          if (!mainEl.classList.contains("entered") || document.body.classList.contains("sub-active") || morphBusy) {
             scrollHint.classList.remove("is-visible");
             if (scrollHintBtn) { scrollHintBtn.disabled = true; }
             if (scrollHintUp) { scrollHintUp.classList.remove("is-visible"); }
@@ -2240,7 +2246,7 @@
             visual.style.setProperty("--fm-t", top.toFixed(1) + "px");
             visual.style.setProperty("--fm-b", top.toFixed(1) + "px");
           }
-          refreshAlbumCarousels();
+          
         }
         function parseObjPos(v) {
           var parts = (v || "50% 50%").split(/\s+/);
@@ -2863,12 +2869,23 @@
 
         function openCharacters(name, btn) {
           if (morphBusy) { return; }
+          /* the select screen's scroll hints go away the
+             moment a character opens — before the first morph
+             frame, not when the flight lands — and stay away
+             for the whole visit: updateScrollHint keeps them
+             off while a morph runs and while the page is open
+             (sub-active), and the stylesheet's show rule is
+             gated on sub-active besides. */
+          if (scrollHint) { scrollHint.classList.remove("is-visible"); }
+          if (scrollHintBtn) { scrollHintBtn.disabled = true; }
+          if (scrollHintUp) { scrollHintUp.classList.remove("is-visible"); }
+          if (scrollHintUpBtn) { scrollHintUpBtn.disabled = true; }
           showChar(name);
           syncWorkWidths();
           var view = document.getElementById("char-" + name);
-          if (reduceMotion.matches || !btn || !view) { if (view) { dockSharedInChar(name); placeRuleInCharNow(view); } showPanel("characters"); fitCharPhotos(); layoutAlbumCarousels(); saveStateHash(); return; }
+          if (reduceMotion.matches || !btn || !view) { if (view) { dockSharedInChar(name); placeRuleInCharNow(view); } showPanel("characters"); fitCharPhotos(); layoutAlbumLists(); saveStateHash(); return; }
           var S = SHARED[name];
-          if (!S || !S.img) { showPanel("characters"); fitCharPhotos(); layoutAlbumCarousels(); saveStateHash(); return; }
+          if (!S || !S.img) { showPanel("characters"); fitCharPhotos(); layoutAlbumLists(); saveStateHash(); return; }
           /* the flight's starting geometry, measured from the
              shared elements themselves where they rest in the
              thumbnail — the ground's box (the button's box),
@@ -2887,10 +2904,11 @@
           charPanel.classList.add("active");
           charPanel.classList.add("morphing");
           saveStateHash();
-          /* the album band's wide-screen place is measured now,
-             while the page rests in its own layout, before any
-             element is lifted out of it for the flight. */
-          layoutAlbumCarousels();
+          /* the album list's place under the photograph is
+             measured now, while the page rests in its own
+             layout, before any element is lifted out of it
+             for the flight. */
+          layoutAlbumLists();
           var visual = S.visual;
           var info = S.info;
           var rule = view.querySelector(".char-rule");
@@ -3009,7 +3027,8 @@
             if (ruleAnim) { dockRuleInChar(rule); }
             syncWorkWidths(true);
             hideFlow();
-            layoutAlbumCarousels();
+            updateScrollHint();
+            layoutAlbumLists();
           });
         }
         function closeCharacters(handoff) {
@@ -3473,18 +3492,18 @@
           if (suppressCharClick) { e.preventDefault(); e.stopPropagation(); }
         }, true);
         /* Wide screens: a click anywhere on a character page
-           that is neither the photograph nor the album band
+           that is neither the photograph nor the album list
            returns to the character selection — the same trip
            the ← CHARACTERS link makes. Buttons and links keep
            their own behaviour (the back link above all, whose
            own handler makes the trip), a click on the photo or
-           on the band stays with them, and phones are untouched:
+           on the list stays with them, and phones are untouched:
            there the return is the link or the swipe, as before. */
         charPanel.addEventListener("click", function (e) {
           if (phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { return; }
           var t = e.target;
           if (!t || !t.closest) { return; }
-          if (t.closest(".char-visual") || t.closest(".album-carousel") || t.closest("button, a")) { return; }
+          if (t.closest(".char-visual") || t.closest(".album-list") || t.closest("button, a")) { return; }
           closeCharacters();
         });
 
@@ -3543,16 +3562,16 @@
           if (e.target && e.target.tagName === "IMG") { e.preventDefault(); }
         });
 
-        /* ---------- album carousel ----------
+        /* ---------- album list ----------
            The album ledger, in the page: for each character an
            array of albums, and each album carries its cover
            photograph and the photographs it holds — the same
            shape as the albums.json ledger the gallery plan is
            built on. Event names, dates and photo counts exist
            only as data and are never shown: an album is chosen
-           by its cover alone. For now the albums are samples
-           registered for checking the carousel's motion, each
-           cover one of the character's existing photographs. */
+           by its cover alone. For now the albums are samples,
+           each cover one of the character's existing
+           photographs. */
         var ALBUMS = (function () {
           function build(covers) {
             var photos = covers.map(function (c) { return c[0]; });
@@ -3582,91 +3601,42 @@
             ayumu: build(pair("photos/1b271dc689e35b33.webp", "photos/f0f491c08e591ada.webp"))
           };
         })();
-        /* the centre album is the large one, at every moment of
-           the scroll: each cover's scale, brightness and stacking
-           are a smooth (smoothstep) function of its distance from
-           the band's centre, recomputed on every scroll frame, so
-           as the band moves the enlargement hands over from one
-           album to the next without a step. */
-        function updateAlbumScale(track) {
-          if (!track || track.clientWidth <= 0) { return; }
-          var centre = track.scrollLeft + track.clientWidth / 2;
-          var items = track.children;
-          var i;
-          for (i = 0; i < items.length; i++) {
-            var it = items[i];
-            var c = it.offsetLeft + it.offsetWidth / 2;
-            var d = Math.abs(c - centre);
-            var t = Math.max(0, 1 - d / 130);
-            var e = t * t * (3 - 2 * t);
-            it.style.transform = "scale(" + (1 + 0.52 * e).toFixed(4) + ")";
-            it.style.filter = "brightness(" + (0.7 + 0.36 * e).toFixed(3) + ")";
-            it.style.zIndex = String(10 + Math.round(e * 10));
-            it.classList.toggle("is-center", d < it.offsetWidth * 0.5);
-          }
-        }
-        function refreshAlbumCarousels() {
-          document.querySelectorAll(".album-track").forEach(function (track) { updateAlbumScale(track); });
-        }
-        function centreAlbum(track, item, smooth) {
-          var left = item.offsetLeft - (track.clientWidth - item.offsetWidth) / 2;
-          track.scrollTo({ left: Math.max(0, left), behavior: smooth ? "smooth" : "auto" });
-        }
-        /* ---------- album band placement on wide screens ----------
-           On wide screens the band sits in the black column at
-           the left of a character page, centred in the open
-           space below the work title. Its box is measured from
-           the resting page itself — the side column's own left
-           edge and width, and the midpoint between the work
-           title's bottom and the page's bottom — so it lands in
-           the middle of that empty area at any window size, and
-           the track's own centre (where the large album sits)
-           is the column's centre. On phones the inline box is
-           cleared and the band returns to the bottom strip the
-           stylesheet gives it. Only the page on screen is
+        /* ---------- album list placement ----------
+           The list strip stands under the photograph: its left
+           edge and width are the photo area's own, measured
+           from the resting page, so the list's column is the
+           photo's column at any window size, on phones and on
+           wide screens alike. Only the page on screen is
            measured; a page is laid out again each time it is
            opened, restored, or the window changes size. */
-        var albumDesktopMq = window.matchMedia("(min-width: 860px)");
-        function layoutAlbumCarousels() {
+        function layoutAlbumLists() {
           document.querySelectorAll(".char-view").forEach(function (view) {
-            var mount = view.querySelector(".album-carousel");
+            var mount = view.querySelector(".album-list");
             if (!mount) { return; }
-            if (!albumDesktopMq.matches) {
-              mount.style.removeProperty("left");
-              mount.style.removeProperty("width");
-              mount.style.removeProperty("top");
-              return;
-            }
             if (!view.classList.contains("active") || !charPanel.classList.contains("active")) { return; }
-            var side = view.querySelector(".char-side");
-            var work = view.querySelector(".char-work");
-            if (!side || !work) { return; }
+            var visual = view.querySelector(".char-visual");
+            if (!visual) { return; }
             var vr = view.getBoundingClientRect();
-            var sr = side.getBoundingClientRect();
-            var wr = work.getBoundingClientRect();
-            if (vr.width <= 0 || sr.width <= 0) { return; }
-            var h = mount.offsetHeight;
-            mount.style.left = Math.round(sr.left - vr.left) + "px";
-            mount.style.width = Math.round(sr.width) + "px";
-            mount.style.top = Math.round(wr.bottom - vr.top + Math.max(0, (vr.bottom - wr.bottom - h) / 2)) + "px";
+            var pr = visual.getBoundingClientRect();
+            if (vr.width <= 0 || pr.width <= 0) { return; }
+            mount.style.left = Math.round(pr.left - vr.left) + "px";
+            mount.style.width = Math.round(pr.width) + "px";
           });
-          refreshAlbumCarousels();
         }
-        document.querySelectorAll(".album-carousel").forEach(function (mount) {
+        document.querySelectorAll(".album-list").forEach(function (mount) {
           var albums = ALBUMS[mount.getAttribute("data-album-for")] || [];
-          var track = document.createElement("div");
-          track.className = "album-track";
-          /* touches that begin on the band belong to the band:
+          var rows = document.createElement("div");
+          rows.className = "album-rows";
+          /* touches that begin on the list belong to the list:
              they never start the character page's return swipe
              (its handlers sit on the panel, above this element),
-             and a sideways drag scrolls the band itself. */
+             and a vertical drag scrolls the list itself. */
           mount.addEventListener("touchstart", function (e) { e.stopPropagation(); }, { passive: true });
           mount.addEventListener("touchmove", function (e) { e.stopPropagation(); }, { passive: true });
-          var dragMoved = false;
           albums.forEach(function (album, i) {
             var b = document.createElement("button");
             b.type = "button";
-            b.className = "album-item";
+            b.className = "album-row" + (i === 0 ? " is-selected" : "");
             b.setAttribute("aria-label", "アルバム " + (i + 1) + " を選ぶ");
             var img = document.createElement("img");
             img.src = album.cover;
@@ -3674,49 +3644,21 @@
             img.style.objectPosition = album.pos;
             b.appendChild(img);
             b.addEventListener("click", function () {
-              if (dragMoved) { dragMoved = false; return; }
-              centreAlbum(track, b, true);
+              var sib = rows.children;
+              var k;
+              for (k = 0; k < sib.length; k++) { sib[k].classList.toggle("is-selected", sib[k] === b); }
             });
-            track.appendChild(b);
+            rows.appendChild(b);
           });
-          mount.appendChild(track);
-          var raf = 0;
-          track.addEventListener("scroll", function () {
-            if (raf) { return; }
-            raf = window.requestAnimationFrame(function () { raf = 0; updateAlbumScale(track); });
-          }, { passive: true });
-          /* a mouse drag scrolls the band on wide screens, and a
-             vertical wheel over the band runs it sideways */
-          var pd = null;
-          track.addEventListener("pointerdown", function (e) {
-            if (e.pointerType === "touch") { return; }
-            pd = { x: e.clientX, sl: track.scrollLeft };
-            dragMoved = false;
-          });
-          track.addEventListener("pointermove", function (e) {
-            if (!pd) { return; }
-            var dx = e.clientX - pd.x;
-            if (Math.abs(dx) > 4) { dragMoved = true; track.classList.add("dragging"); }
-            if (dragMoved) { track.scrollLeft = pd.sl - dx; }
-          });
-          function endPd() { pd = null; track.classList.remove("dragging"); }
-          track.addEventListener("pointerup", endPd);
-          track.addEventListener("pointercancel", endPd);
-          track.addEventListener("wheel", function (e) {
-            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-              e.preventDefault();
-              track.scrollLeft += e.deltaY;
-            }
-          }, { passive: false });
-          updateAlbumScale(track);
+          mount.appendChild(rows);
         });
-        window.addEventListener("resize", function () { layoutAlbumCarousels(); });
-        /* the work title's resting place settles only once the
-           page's fonts have arrived; lay the band out again
-           then, so its centre is measured against the final
-           text geometry. */
+        window.addEventListener("resize", function () { layoutAlbumLists(); });
+        /* the photo area's resting box settles only once the
+           page's fonts have arrived; lay the list out again
+           then, so its column is measured against the final
+           geometry. */
         if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(function () { layoutAlbumCarousels(); });
+          document.fonts.ready.then(function () { layoutAlbumLists(); });
         }
 
         /* Restore the screen named by the URL fragment, so a
@@ -3755,7 +3697,7 @@
             placeRuleInCharNow(document.getElementById("char-" + name));
             showPanel("characters");
             fitCharPhotos();
-            layoutAlbumCarousels();
+            layoutAlbumLists();
             saveStateHash();
             liftRestoreMark();
           }
