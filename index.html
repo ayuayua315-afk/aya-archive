@@ -177,6 +177,37 @@
         transform: translateX(calc(-1 * var(--sw) * var(--p, 0)));
       }
       .top-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
+      /* a second black layer that RIDES WITH the photo: it
+         is the photo layer's own child, so it shares the
+         photo's transform exactly, frame for frame. Its
+         gradient runs across the photo's right portion and
+         reaches solid black exactly AT the photo's right
+         edge, so wherever that edge crosses the screen
+         during the Enter move — in either direction, for
+         the move's whole length — the photograph has
+         already faded to black at the line, and the hard
+         boundary of the photo panel can never show against
+         the black beyond it. The static shade above cannot
+         do this: it is fixed to the screen, so mid-move the
+         edge sweeps through the part of its gradient that
+         is still only partly dark, and the line showed.
+         At rest the layer changes nothing: its opacity is
+         held at zero while --p is 0 (it fades in with the
+         first tenth of the move, by which point the edge
+         is still inside the band the static shade has
+         already taken to solid black), and on phones the
+         photo's edge rests off-screen besides. */
+      .top-photo::after {
+        content: ""; position: absolute; top: 0; bottom: 0; right: 0;
+        width: 24%; pointer-events: none;
+        background: linear-gradient(90deg,
+          rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, .03) 14%,
+          rgba(10, 10, 12, .11) 30%, rgba(10, 10, 12, .25) 45%,
+          rgba(10, 10, 12, .44) 59%, rgba(10, 10, 12, .62) 71%,
+          rgba(10, 10, 12, .79) 81%, rgba(10, 10, 12, .91) 90%,
+          rgba(10, 10, 12, .98) 96%, rgba(10, 10, 12, 1) 100%);
+        opacity: clamp(0, calc(var(--p, 0) * 10), 1);
+      }
       /* black layer above the photo: its own layer in the
          panel, over the fixed photo layer — it does not live
          in the photo's box and does not follow it; the photo
@@ -225,6 +256,21 @@
       }
       .top-copy .btn { pointer-events: auto; }
       main.entered .top-copy { right: auto; padding-right: 0; }
+      /* a reload that returns to the select screen: a script
+         in the head marks <html> BEFORE the first paint when
+         the URL fragment names the select screen (or a
+         character page, which sits on top of it), and these
+         rules hold exactly the entered state — the same --p
+         and the same visibilities the entered classes
+         produce — from that first frame, so the top screen
+         never appears at all. The main script at the end of
+         the body then applies the real state classes as it
+         restores and lifts the mark; the two states are the
+         same, so nothing moves when they swap. */
+      html.restore-select main { --p: 1; }
+      html.restore-select .scene-select,
+      html.restore-select .thumb-layer,
+      html.restore-select .select-head-fixed { visibility: visible; transition-delay: 0s; }
       /* the way back is not the title text itself but a transparent
          button laid over it, extending past the title on every side,
          so the pointer never lands on bare letterforms and the cursor
@@ -950,6 +996,26 @@
         color: var(--gray-soft); font-size: .68rem; letter-spacing: .08em; line-height: 1.7;
       }
     </style>
+    <script>
+      /* Reload restore, marked before anything can paint:
+         when the URL fragment names the select screen (or a
+         character page, which the main script restores on
+         top of the select state), mark <html> now — the
+         stylesheet's html.restore-select rules then hold
+         the select state from the very first frame, and the
+         top screen is never painted, not even for a moment.
+         The main script at the end of the body applies the
+         real state classes as it restores and lifts the
+         mark. View state only, read from the page's own
+         address fragment; nothing is stored. */
+      (function () {
+        var h = "";
+        try { h = window.location.hash || ""; } catch (err) { h = ""; }
+        if (h === "#select" || h.indexOf("#char-") === 0) {
+          document.documentElement.classList.add("restore-select");
+        }
+      })();
+    </script>
   </head>
   <body>
     <main>
@@ -2759,14 +2825,22 @@
         (function restoreScreen() {
           var h = "";
           try { h = window.location.hash || ""; } catch (err) { h = ""; }
+          /* the head script's pre-paint mark (see
+             html.restore-select in the stylesheet) is lifted
+             on every path out of this restore, once the real
+             state classes are in place — the marked state and
+             the real state are the same, so the swap itself
+             paints nothing new. */
+          function liftRestoreMark() { document.documentElement.classList.remove("restore-select"); }
           if (h === "#select") {
             mainEl.style.transition = "none";
             enterSelect();
             void mainEl.offsetWidth;
             mainEl.style.removeProperty("transition");
+            liftRestoreMark();
           } else if (h.indexOf("#char-") === 0) {
             var name = h.slice(6);
-            if (!document.getElementById("char-" + name)) { return; }
+            if (!document.getElementById("char-" + name)) { liftRestoreMark(); return; }
             mainEl.style.transition = "none";
             enterSelect();
             void mainEl.offsetWidth;
@@ -2776,6 +2850,7 @@
             placeRuleInCharNow(document.getElementById("char-" + name));
             showPanel("characters");
             saveStateHash();
+            liftRestoreMark();
           }
           if (!charPanel.classList.contains("active")) { window.scrollTo(0, 0); }
         })();
