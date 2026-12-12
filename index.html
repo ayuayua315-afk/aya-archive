@@ -642,6 +642,19 @@
         content: ""; position: absolute; inset: 0; z-index: 0;
         opacity: var(--tp); pointer-events: none;
       }
+      /* the character-colour ground is a REAL element inside
+         the thumbnail button — not a pseudo-element — because
+         it is one of the shared elements of the morph: this
+         very node leaves the button, flies, and becomes the
+         character page's photo-area ground for the visit, then
+         flies back and docks in the button again. At rest in
+         the button it simply fills the button under the photo
+         and the texts, fading with the thumbnail's entrance
+         (--tp) exactly as the old ::before ground did. */
+      .thumb-ground {
+        position: absolute; inset: 0; z-index: 0;
+        opacity: var(--tp); pointer-events: none;
+      }
       .thumb-img, .thumb .t-name, .thumb .t-work { pointer-events: none; }
       /* the inner frame spans the thumbnail's full width, inset
          9px on every side, and sits UNDER the photo layer: where
@@ -698,15 +711,15 @@
       /* the thumbnail grounds and the character pages' photo
          grounds (c1–c6 below) are one and the same background
          value per character, so the single ground element that
-         flies between them in a morph (see .morph-ground-el)
+         flies between them in a morph (see .morph-frame-el)
          carries exactly the ground it lands on — no seam, no
          step between two different grounds. */
-      .thumb.t1::before { background: #151518; }
-      .thumb.t2::before { background: #170f13; }
-      .thumb.t3::before { background: #0f131c; }
-      .thumb.t4::before { background: #15101e; }
-      .thumb.t5::before { background: #161210; }
-      .thumb.t6::before { background: #190f14; }
+      .thumb-ground.g1 { background: #151518; }
+      .thumb-ground.g2 { background: #170f13; }
+      .thumb-ground.g3 { background: #0f131c; }
+      .thumb-ground.g4 { background: #15101e; }
+      .thumb-ground.g5 { background: #161210; }
+      .thumb-ground.g6 { background: #190f14; }
       .thumb .t-name {
         font-family: "Shippori Mincho B1", serif; font-weight: 500;
         font-size: clamp(1.15rem, 2.8vw, 1.65rem); letter-spacing: .14em; line-height: 1.3;
@@ -894,7 +907,7 @@
            kicking in mid-flight would silently shrink the
            photo off the geometry the script measured. The
            landing rect itself is measured from the resting
-           rendering (see morphRects), so it already honours
+           rendering (see photoGeo), so it already honours
            whatever the resting rules do. */
         max-width: none; max-height: none;
       }
@@ -932,20 +945,14 @@
         position: fixed; z-index: 0; pointer-events: none;
         border: 1px solid rgba(236,234,240,.15);
       }
-      /* the shared ground: one real element that flies between
-         the thumbnail's ground and the character page's photo
-         ground, exactly as the photo and the frame do (the
-         script creates it for the duration of a morph), so the
-         character colour is a single element moving and
-         resizing — never two grounds meeting at a seam. It
-         lives inside the char panel, under the stage, and
-         carries the page's own c1–c6 ground (the shared rules
-         on .char-visual above). */
-      /* z-index -1: still above the panel's own background,
-         but below the flying frame (z-index 0) inside the
-         same panel, so the frame line is never buried under
-         the ground it travels with. */
-      .morph-ground-el { position: fixed; z-index: -1; pointer-events: none; }
+      /* the shared ground in flight needs no rule of its own:
+         it is the thumbnail's own .thumb-ground element, held
+         at an explicit fixed rect by inline styles the script
+         sets (position fixed, z-index -1 — above the panel's
+         own background, below the flying frame at z-index 0),
+         and docked in the photo area or back in its button by
+         the same inline styles. See .thumb-ground above and
+         the shared-elements section of the script. */
 
       .panel-head { flex: 0 0 auto; display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap; }
       .panel-head h2 {
@@ -1075,12 +1082,12 @@
          plus the diagonal falloff made the left of the
          photo read as a grey panel while the right fell to
          near-black; a flat ground cannot do that. */
-      .char-visual.c1, .morph-ground-el.c1 { background: #151518; }
-      .char-visual.c2, .morph-ground-el.c2 { background: #170f13; }
-      .char-visual.c3, .morph-ground-el.c3 { background: #0f131c; }
-      .char-visual.c4, .morph-ground-el.c4 { background: #15101e; }
-      .char-visual.c5, .morph-ground-el.c5 { background: #161210; }
-      .char-visual.c6, .morph-ground-el.c6 { background: #190f14; }
+      .char-visual.c1 { background: #151518; }
+      .char-visual.c2 { background: #170f13; }
+      .char-visual.c3 { background: #0f131c; }
+      .char-visual.c4 { background: #15101e; }
+      .char-visual.c5 { background: #161210; }
+      .char-visual.c6 { background: #190f14; }
       /* while a morph runs, the photo area's own ground steps
          aside entirely (this rule follows the c1–c6 rules so
          it wins over them): the ONE ground element flying
@@ -1400,12 +1407,12 @@
            area, the small title and the CHARACTERS head. -->
       <div class="thumb-layer flowpiece">
               <ul class="thumb-list">
-                <li><button class="thumb t1" type="button" data-char-link="tsukasa" aria-label="絢辻詞の紹介へ"><img class="thumb-img" src="photos/5dd6ec467f8286fd.webp" alt="" width="1560" height="1200" style="object-position: 50% 50%" /><span class="t-name">絢辻 詞</span><span class="t-work">『アマガミ』</span></button></li>
-                <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><img class="thumb-img" src="photos/aa1185c08b262264.webp" alt="" width="1560" height="1200" style="object-position: 50% 50%" /><span class="t-name">滝本 ひふみ</span><span class="t-work">『NEW GAME!』</span></button></li>
-                <li><button class="thumb t3" type="button" data-char-link="yoshiko" aria-label="津島善子の紹介へ"><img class="thumb-img" src="photos/4cef28a95b18aedc.webp" alt="" width="1560" height="1200" style="object-position: 50% 50%" /><span class="t-name">津島 善子</span><span class="t-work">『ラブライブ！<wbr>サンシャイン!!』</span></button></li>
-                <li><button class="thumb t4" type="button" data-char-link="koyane" aria-label="月岡恋鐘の紹介へ"><img class="thumb-img" src="photos/2c6eaa67e0252cc8.webp" alt="" width="1560" height="1200" style="object-position: 50% 25%" /><span class="t-name">月岡 恋鐘</span><span class="t-work">『アイドルマスター　<wbr>シャイニーカラーズ』</span></button></li>
-                <li><button class="thumb t5" type="button" data-char-link="totori" aria-label="トトリの紹介へ"><img class="thumb-img" src="photos/db0a0bdeab7db6b6.webp" alt="" width="1560" height="1200" style="object-position: 50% 15%" /><span class="t-name">トトリ</span><span class="t-work">『トトリの<wbr>アトリエ』</span></button></li>
-                <li><button class="thumb t6" type="button" data-char-link="ayumu" aria-label="上原歩夢の紹介へ"><img class="thumb-img" src="photos/f0f491c08e591ada.webp" alt="" width="1560" height="1200" style="object-position: 50% 24%" /><span class="t-name">上原 歩夢</span><span class="t-work">『ラブライブ！<wbr>虹ヶ咲学園<wbr>スクール<wbr>アイドル<wbr>同好会』</span></button></li>
+                <li><button class="thumb t1" type="button" data-char-link="tsukasa" aria-label="絢辻詞の紹介へ"><span class="thumb-ground g1" aria-hidden="true"></span><img class="thumb-img" src="photos/5dd6ec467f8286fd.webp" alt="" width="1560" height="1200" style="object-position: 50% 50%" /><span class="t-name">絢辻 詞</span><span class="t-work">『アマガミ』</span></button></li>
+                <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><span class="thumb-ground g2" aria-hidden="true"></span><img class="thumb-img" src="photos/aa1185c08b262264.webp" alt="" width="1560" height="1200" style="object-position: 50% 50%" /><span class="t-name">滝本 ひふみ</span><span class="t-work">『NEW GAME!』</span></button></li>
+                <li><button class="thumb t3" type="button" data-char-link="yoshiko" aria-label="津島善子の紹介へ"><span class="thumb-ground g3" aria-hidden="true"></span><img class="thumb-img" src="photos/4cef28a95b18aedc.webp" alt="" width="1560" height="1200" style="object-position: 50% 50%" /><span class="t-name">津島 善子</span><span class="t-work">『ラブライブ！<wbr>サンシャイン!!』</span></button></li>
+                <li><button class="thumb t4" type="button" data-char-link="koyane" aria-label="月岡恋鐘の紹介へ"><span class="thumb-ground g4" aria-hidden="true"></span><img class="thumb-img" src="photos/2c6eaa67e0252cc8.webp" alt="" width="1560" height="1200" style="object-position: 50% 25%" /><span class="t-name">月岡 恋鐘</span><span class="t-work">『アイドルマスター　<wbr>シャイニーカラーズ』</span></button></li>
+                <li><button class="thumb t5" type="button" data-char-link="totori" aria-label="トトリの紹介へ"><span class="thumb-ground g5" aria-hidden="true"></span><img class="thumb-img" src="photos/db0a0bdeab7db6b6.webp" alt="" width="1560" height="1200" style="object-position: 50% 15%" /><span class="t-name">トトリ</span><span class="t-work">『トトリの<wbr>アトリエ』</span></button></li>
+                <li><button class="thumb t6" type="button" data-char-link="ayumu" aria-label="上原歩夢の紹介へ"><span class="thumb-ground g6" aria-hidden="true"></span><img class="thumb-img" src="photos/f0f491c08e591ada.webp" alt="" width="1560" height="1200" style="object-position: 50% 24%" /><span class="t-name">上原 歩夢</span><span class="t-work">『ラブライブ！<wbr>虹ヶ咲学園<wbr>スクール<wbr>アイドル<wbr>同好会』</span></button></li>
               </ul>
       </div>
       <div class="flow-bottom flowpiece" aria-hidden="true"></div>
@@ -1945,6 +1952,175 @@
           }
         }
 
+        /* ---------- shared elements ----------
+           Each character has ONE set of elements, owned by
+           its thumbnail: the ground span, the photograph, the
+           name and the work title inside the thumbnail button.
+           Those very nodes are what a character page shows —
+           opening a character MOVES them out of the button
+           into the page (the photograph's file and classes
+           change in place, the texts take the page's classes),
+           and closing the page moves the same nodes back into
+           the button. There is no second photograph, ground or
+           heading anywhere to align with the first: the
+           character view's own photograph element is removed
+           here at startup (its file, alt text and dimensions
+           are kept in CHAR_PHOTO and preloaded), and the
+           view's own name / work elements stay in place only
+           as hidden placeholders that mark where the shared
+           texts dock. A morph therefore transforms the thing
+           itself — its first frame is the thumbnail's own
+           rendering at the thumbnail's measured rect, and its
+           last frame is that same node at rest in the page. */
+        var CHAR_PHOTO = {};
+        var SHARED = {};
+        (function initShared() {
+          document.querySelectorAll(".char-view").forEach(function (view) {
+            var nm = view.id.replace(/^char-/, "");
+            var im = view.querySelector(".char-visual img");
+            if (!im) { return; }
+            CHAR_PHOTO[nm] = {
+              src: im.getAttribute("src"), alt: im.getAttribute("alt") || "",
+              w: parseInt(im.getAttribute("width"), 10) || 1200,
+              h: parseInt(im.getAttribute("height"), 10) || 1800
+            };
+            var pre = new Image();
+            pre.src = CHAR_PHOTO[nm].src;
+            im.remove();
+          });
+          document.querySelectorAll("[data-char-link]").forEach(function (b) {
+            var nm = b.getAttribute("data-char-link");
+            var view = document.getElementById("char-" + nm);
+            var img = b.querySelector(".thumb-img");
+            SHARED[nm] = {
+              btn: b, view: view,
+              visual: view ? view.querySelector(".char-visual") : null,
+              info: view ? view.querySelector(".char-info") : null,
+              origName: view ? view.querySelector(".char-name") : null,
+              origWork: view ? view.querySelector(".char-work") : null,
+              ground: b.querySelector(".thumb-ground"),
+              img: img,
+              name: b.querySelector(".t-name"),
+              work: b.querySelector(".t-work"),
+              thumbSrc: img ? img.getAttribute("src") : "",
+              thumbOp: img ? (img.style.objectPosition || "50% 50%") : "50% 50%"
+            };
+          });
+        })();
+        /* dock the shared ground inside the photo area as its
+           ground layer (the area's own background steps aside
+           under morph-noground for the whole visit). */
+        function groundIntoVisual(S) {
+          S.visual.insertBefore(S.ground, S.visual.firstChild);
+          S.ground.style.position = "absolute";
+          S.ground.style.left = "0px"; S.ground.style.top = "0px";
+          S.ground.style.width = "100%"; S.ground.style.height = "100%";
+          S.ground.style.opacity = "1"; S.ground.style.zIndex = "0";
+        }
+        /* lift the shared ground out as a fixed flight element
+           at a measured rect, inside the char panel under the
+           stage, exactly where the old separate ground flight
+           flew — except this node is the thumbnail's ground
+           itself, on its way to becoming the page's ground. */
+        function groundToFlight(S, rect) {
+          panels.characters.appendChild(S.ground);
+          S.ground.style.position = "fixed";
+          S.ground.style.zIndex = "-1";
+          S.ground.style.opacity = "1";
+          setRectEl(S.ground, rect);
+        }
+        /* put the shared ground back into its thumbnail
+           button: every flight style comes off, and the
+           stylesheet's resting rule (absolute, inset 0,
+           entrance opacity) is its state again. */
+        function groundIntoThumb(S) {
+          S.btn.insertBefore(S.ground, S.btn.firstChild);
+          ["position", "left", "top", "width", "height", "z-index", "opacity"].forEach(function (pr) {
+            S.ground.style.removeProperty(pr);
+          });
+        }
+        /* move the shared photograph into the photo area and
+           make it the page's photograph in place: the page
+           file, the page's alt text, centred rendering. The
+           node is the thumbnail's own <img>; only its file
+           and classes change. */
+        function photoIntoVisual(S, name) {
+          var ph = CHAR_PHOTO[name];
+          S.visual.appendChild(S.img);
+          S.img.classList.remove("thumb-img");
+          if (ph) {
+            S.img.setAttribute("src", ph.src);
+            S.img.setAttribute("alt", ph.alt);
+          }
+          S.img.style.objectPosition = "50% 50%";
+        }
+        /* move the shared photograph back into its thumbnail
+           button and make it the thumbnail's photograph again,
+           in place: thumbnail file, thumbnail rendering. */
+        function photoIntoThumb(S) {
+          S.btn.appendChild(S.img);
+          S.img.classList.add("thumb-img");
+          S.img.setAttribute("src", S.thumbSrc);
+          S.img.setAttribute("alt", "");
+          S.img.style.objectPosition = S.thumbOp;
+        }
+        /* move the shared name / work into the info column,
+           docked in front of the view's hidden placeholders,
+           wearing the page's classes. */
+        function textsIntoChar(S) {
+          S.info.insertBefore(S.name, S.origName);
+          S.name.classList.remove("t-name"); S.name.classList.add("char-name");
+          if (S.origName) { S.origName.style.display = "none"; }
+          S.info.insertBefore(S.work, S.origWork);
+          S.work.classList.remove("t-work"); S.work.classList.add("char-work");
+          if (S.origWork) { S.origWork.style.display = "none"; }
+        }
+        /* move the shared name / work back into the thumbnail
+           button, wearing the thumbnail's classes again, and
+           un-hide the page's placeholders. */
+        function textsIntoThumb(S) {
+          S.btn.appendChild(S.name);
+          S.name.classList.remove("char-name"); S.name.classList.add("t-name");
+          S.btn.appendChild(S.work);
+          S.work.classList.remove("char-work"); S.work.classList.add("t-work");
+          if (S.origName) { S.origName.style.removeProperty("display"); }
+          if (S.origWork) { S.origWork.style.removeProperty("display"); }
+        }
+        /* re-plan the shared work title's line breaks for the
+           column it currently lives in (thumbnail or info
+           column), using the same planner as every title. */
+        function replanSharedWork(S, availW) {
+          var range = document.createRange();
+          range.selectNodeContents(S.name);
+          var nameW = range.getBoundingClientRect().width;
+          var plan = planWorkTitle(S.work, nameW, availW);
+          if (plan) { applyWorkTitle(S.work, plan); }
+        }
+        /* move every shared element back into its thumbnail
+           button with no flight — the reduced-motion way
+           home, where the page simply changes. */
+        function undockSharedToThumb(name) {
+          var S = SHARED[name];
+          if (!S || !S.view || S.img.parentNode === S.btn) { return; }
+          groundIntoThumb(S);
+          unfixImg(S.img);
+          photoIntoThumb(S);
+          textsIntoThumb(S);
+          S.visual.classList.remove("morph-noground");
+          S.visual.classList.remove("morph-noframe");
+        }
+        /* dock every shared element in the character page
+           with no flight — the restore path, where the page
+           is simply there. */
+        function dockSharedInChar(name) {
+          var S = SHARED[name];
+          if (!S || !S.view || S.img.parentNode === S.visual) { return; }
+          groundIntoVisual(S);
+          S.visual.classList.add("morph-noground");
+          photoIntoVisual(S, name);
+          textsIntoChar(S);
+        }
+
         /* Opening a character is a shared-element morph of the
            REAL elements, not a panel sliding over the select
            page and not copies flying in a layer above it: the
@@ -2082,16 +2258,26 @@
            exactly on the resting page, whatever the resting
            rules (stable-height sizing, the area's cap) made
            of it. */
-        function morphRects(name, thumbImg, realImg, visual) {
+        /* the shared photograph's flight geometry, measured
+           from the one element itself at both ends: box is
+           the thumbnail box the element occupies (or will
+           re-occupy) in its button; R0 renders the page file
+           so that the region the thumbnail displays fills box
+           exactly; R1 is the rect the same element occupies
+           resting in the photo area — measured from its own
+           rendered box there, with the photograph centred
+           inside it exactly as its resting rendering centres
+           it, so a flight that ends on R1 ends exactly on the
+           resting page, whatever the resting rules made of
+           the box. */
+        function photoGeo(name, box, op, imgEl, visual) {
           var foot = FOOTPRINTS[name] || [0, 0, 1, 1];
-          var box = thumbImg.getBoundingClientRect();
-          var iw = realImg.naturalWidth || parseInt(realImg.getAttribute("width"), 10) || 1200;
-          var ih = realImg.naturalHeight || parseInt(realImg.getAttribute("height"), 10) || 1800;
+          var ph = CHAR_PHOTO[name] || { w: 1200, h: 1800 };
+          var iw = ph.w, ih = ph.h;
           /* the slice of the thumbnail file its box displays
              (object-fit: cover with the image's object-position) */
           var fileAsp = 1560 / 1200;
           var boxAsp = box.width / box.height;
-          var op = parseObjPos(thumbImg.style.objectPosition);
           var visX = 0, visY = 0, visW = 1, visH = 1;
           if (boxAsp >= fileAsp) { visH = fileAsp / boxAsp; visY = (1 - visH) * op.y; }
           else { visW = boxAsp / fileAsp; visX = (1 - visW) * op.x; }
@@ -2102,30 +2288,43 @@
           var r0h = r0w * ih / iw;
           var R0 = { left: box.left - regX * r0w, top: box.top - regY * r0h, width: r0w, height: r0h };
           var vb = visual.getBoundingClientRect();
-          /* the landing rect is measured from the photograph
-             AS ACTUALLY DISPLAYED: the image element's own
-             rendered box in its resting layout — both callers
-             run this while the real image still sits in that
-             layout (on the way in, just after the panel is
-             revealed; on the way home, before anything is
-             lifted) — with the photograph centred inside that
-             box exactly as its resting rendering centres it
-             (object-fit: contain, 50% 50%). The box read here
-             already carries everything layout itself decided:
-             the stable-height sizing AND the area's max-height
-             cap, applied by the browser, not re-derived. The
-             older geometry instead rebuilt the rect from the
-             AREA's box and the window's height, which can sit
-             a visible step away from the displayed photograph
-             whenever those disagree with the element's real
-             box — the landing then jumped at the last frame. */
-          var elr = realImg.getBoundingClientRect();
+          var elr = imgEl.getBoundingClientRect();
           var s = Math.min(elr.width / iw, elr.height / ih);
           var R1 = {
             left: elr.left + (elr.width - iw * s) / 2, top: elr.top + (elr.height - ih * s) / 2,
             width: iw * s, height: ih * s
           };
           return { box: box, visual: vb, R0: R0, R1: R1 };
+        }
+        /* the thumbnail box a shared photograph will occupy
+           in its button, computed from the button's own
+           measured rect and the --imgleft line its stylesheet
+           places the photo on — used on the way home, while
+           the element itself is still on the character page. */
+        function thumbBoxFor(btn) {
+          var r = btn.getBoundingClientRect();
+          var frac = parseFloat(window.getComputedStyle(btn).getPropertyValue("--imgleft")) / 100;
+          if (isNaN(frac)) { frac = 0.45; }
+          return { left: r.left + r.width * frac, top: r.top, width: r.width * (1 - frac), height: r.height };
+        }
+        /* the thumbnail photo's left-edge fade, expressed for
+           a flight rect: the mask gradient that makes the
+           flying element's rendering at the thumbnail end
+           identical to the thumbnail's own rendering (its
+           fade runs from the box's left edge across 9% of the
+           box's width), and the no-fade gradient of the same
+           shape for the page end — the two interpolate stop
+           by stop during the flight, so the fade itself
+           travels with the element instead of snapping at
+           either end. */
+        function maskAtThumb(r, box) {
+          var a = Math.max(0, Math.round((box.left - r.left) * 10) / 10);
+          var b = Math.round((a + box.width * 0.09) * 10) / 10;
+          return "linear-gradient(90deg, transparent " + a + "px, #000 " + b + "px, #000 100%)";
+        }
+        var MASK_NONE = "linear-gradient(90deg, transparent 0px, #000 0px, #000 100%)";
+        function imgKeyM(r, clip, mask) {
+          return { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", clipPath: clip, maskImage: mask, WebkitMaskImage: mask };
         }
         /* the clip window that shows only the thumbnail box's
            part of a photo rect: insets of the box inside the
@@ -2278,18 +2477,6 @@
            page's ground are the same background value, it
            lands on an identical ground — no seam, no step,
            in either direction, for every character. */
-        function makeGroundFlight(cls, rects) {
-          var el = document.createElement("div");
-          el.className = "morph-ground-el " + cls;
-          el.setAttribute("aria-hidden", "true");
-          setRectEl(el, rects[0]);
-          charPanel.appendChild(el);
-          return { el: el, anim: flyRects(el, rects) };
-        }
-        function groundClassOf(visual) {
-          var m = (visual.className || "").match(/\bc[1-6]\b/);
-          return m ? m[0] : "c1";
-        }
         function finishMorph(anims, done) {
           var token = ++morphToken;
           var cleaned = false;
@@ -2303,7 +2490,7 @@
                only its own single panel and frame — the
                caller's el.remove() calls on the same nodes
                are harmless no-ops after this. */
-            document.querySelectorAll(".morph-frame-el, .morph-ground-el").forEach(function (el) { el.remove(); });
+            document.querySelectorAll(".morph-frame-el").forEach(function (el) { el.remove(); });
             done();
             morphBusy = false;
           }
@@ -2674,52 +2861,27 @@
           dockRuleHome();
         }
 
-        /* the teardown the two flights share, run when a
-           morph lands: cancel every flight animation (their
-           fill would otherwise keep overriding the elements'
-           own styles for good), take the flight elements out
-           (finishMorph has usually swept them already; these
-           removals are the guarantee), and put the page's
-           real elements back into their layout — the photo
-           unfixed, the headings unfrozen, the stepped-aside
-           grounds, frame and thumbnail restored, the info
-           column back in flow, the panel taking clicks again.
-           Only this identical core is shared. What differs
-           by direction stays with the two callers: where the
-           shared rule docks, what the way home additionally
-           un-hides (the marker rule, the back link, the
-           panel's own background), and what runs afterwards
-           (the flow hiding on the way in, the panel switch
-           on the way home) — and the flights themselves,
-           handoff offsets and velocity included, are not
-           touched here at all. */
-        function teardownMorph(p) {
-          p.anims.forEach(function (a) { if (a) { a.cancel(); } });
-          p.frameEl.remove();
-          p.groundEl.remove();
-          p.view.style.removeProperty("background");
-          p.visual.classList.remove("morph-noframe");
-          p.visual.classList.remove("morph-noground");
-          p.btn.classList.remove("morph-src");
-          unfixImg(p.realImg);
-          unfreezeEl(p.realName); unfreezeEl(p.realWork); unfreezeEl(p.rule);
-          p.info.classList.remove("morph-freeze");
-          charPanel.classList.remove("morphing");
-        }
-
         function openCharacters(name, btn) {
           if (morphBusy) { return; }
           showChar(name);
           syncWorkWidths();
           var view = document.getElementById("char-" + name);
-          if (reduceMotion.matches || !btn || !view) { if (view) { placeRuleInCharNow(view); } showPanel("characters"); fitCharPhotos(); layoutAlbumCarousels(); saveStateHash(); return; }
-          var thumbImg = btn.querySelector(".thumb-img");
-          var thumbName = btn.querySelector(".t-name");
-          var thumbWork = btn.querySelector(".t-work");
-          var fromName = thumbName.getBoundingClientRect();
-          var fromWork = thumbWork.getBoundingClientRect();
-          var nameStyle = window.getComputedStyle(thumbName);
-          var workStyle = window.getComputedStyle(thumbWork);
+          if (reduceMotion.matches || !btn || !view) { if (view) { dockSharedInChar(name); placeRuleInCharNow(view); } showPanel("characters"); fitCharPhotos(); layoutAlbumCarousels(); saveStateHash(); return; }
+          var S = SHARED[name];
+          if (!S || !S.img) { showPanel("characters"); fitCharPhotos(); layoutAlbumCarousels(); saveStateHash(); return; }
+          /* the flight's starting geometry, measured from the
+             shared elements themselves where they rest in the
+             thumbnail — the ground's box (the button's box),
+             the photograph's box, and the two texts' boxes.
+             Everything below starts from exactly these rects:
+             the elements are moved, never copied, so the
+             first painted frame of the flight is the
+             thumbnail's own rendering. */
+          var btnRect = btn.getBoundingClientRect();
+          var box = S.img.getBoundingClientRect();
+          var fromName = S.name.getBoundingClientRect();
+          var fromWork = S.work.getBoundingClientRect();
+          var op = parseObjPos(S.thumbOp);
           /* reveal the character panel and measure the final
              layout: where the photo and headings rest */
           charPanel.classList.add("active");
@@ -2729,66 +2891,62 @@
              while the page rests in its own layout, before any
              element is lifted out of it for the flight. */
           layoutAlbumCarousels();
-          var visual = view.querySelector(".char-visual");
-          var realImg = visual.querySelector("img");
-          var info = view.querySelector(".char-info");
-          var realName = view.querySelector(".char-name");
-          var realWork = view.querySelector(".char-work");
+          var visual = S.visual;
+          var info = S.info;
           var rule = view.querySelector(".char-rule");
-          var infoRect = info.getBoundingClientRect();
-          var toName = realName.getBoundingClientRect();
-          var toWork = realWork.getBoundingClientRect();
-          var toRule = rule.getBoundingClientRect();
-          var realNameStyle = window.getComputedStyle(realName);
-          var realWorkStyle = window.getComputedStyle(realWork);
-          /* the phone fit settles the photograph's resting
-             rect (and the frame that hugs it) before any
-             geometry is measured from it below. */
+          /* the shared ground leaves the button first, as a
+             fixed flight element at the button's measured
+             box; the shared photograph moves into the photo
+             area and becomes the page's photograph in place,
+             so the phone fit and the landing geometry are
+             measured from the element's own resting box
+             there. */
+          groundToFlight(S, btnRect);
+          photoIntoVisual(S, name);
           fitCharPhotos();
-          var geo = morphRects(name, thumbImg, realImg, visual);
-          /* lift the real elements out of the layout and place
-             them on the thumbnail: the headings held at explicit
-             offsets in their column (the rule stays behind, held
-             at its own resting spot), the photo fixed to the
-             viewport at the rect that renders the thumbnail's
-             region, clipped to the thumbnail's box. From the
-             first painted frame, the page's own elements are
-             what is seen flying — there are no copies. */
+          var geo = photoGeo(name, box, op, S.img, visual);
+          /* the shared texts move into the info column and
+             take the page's classes; their line breaks are
+             re-planned for this column before their resting
+             rects are measured. */
+          textsIntoChar(S);
+          var btnCs = window.getComputedStyle(btn);
+          var frac = parseFloat(btnCs.getPropertyValue("--imgleft")) / 100;
+          replanSharedWork(S, info.clientWidth);
+          var infoRect = info.getBoundingClientRect();
+          var toName = S.name.getBoundingClientRect();
+          var toWork = S.work.getBoundingClientRect();
+          var toRule = rule.getBoundingClientRect();
+          /* hold the texts at their destination rects and
+             carry them by transform alone (see flipFrom): the
+             transform maps each held rect onto the measured
+             thumbnail rect of the SAME element, so the flight
+             starts on the thumbnail's texts exactly. The rule
+             stays behind, held at its own resting spot. */
           info.classList.add("morph-freeze");
           freezeEl(rule, toRule, infoRect);
-          /* the headings are held at their DESTINATION rects
-             and carried by transform alone (see flipFrom), and
-             the page's resting frame steps aside while a real
-             frame element flies in from the thumbnail's frame */
-          freezeEl(realName, toName, infoRect);
-          freezeEl(realWork, toWork, infoRect);
-          var nameFromT = flipFrom(realName, toName, fromName);
-          var workFromT = flipFrom(realWork, toWork, fromWork);
-          realName.style.transform = nameFromT;
-          realWork.style.transform = workFromT;
+          freezeEl(S.name, toName, infoRect);
+          freezeEl(S.work, toWork, infoRect);
+          var nameFromT = flipFrom(S.name, toName, fromName);
+          var workFromT = flipFrom(S.work, toWork, fromWork);
+          S.name.style.transform = nameFromT;
+          S.work.style.transform = workFromT;
           visual.classList.add("morph-noframe");
-          /* the page's own grounds step aside and ONE ground
-             element flies in from the thumbnail's box carrying
-             the page's ground: the character colour is a single
-             moving element for the whole flight, in place of
-             the thumbnail's ground and the page's ground ever
-             meeting. */
+          /* the page's own ground steps aside (morph-noground)
+             for the whole visit: the one ground on screen is
+             the shared element flying in — the same node that
+             was the thumbnail's ground a frame ago. The
+             thumbnail button, now empty of its shared
+             elements, keeps only its inner frame, which steps
+             aside under morph-src while a frame flight runs. */
           view.style.background = "transparent";
-          /* the thumbnail's own ground and frame step aside
-             too, and the photo area's own ground as well
-             (morph-noground): from here to the landing, the
-             flying ground and the flying frame are the ONLY
-             panel and frame on screen. Any flight element a
-             previous morph somehow left behind is swept away
-             before the new flights are created. */
           btn.classList.add("morph-src");
           visual.classList.add("morph-noground");
-          document.querySelectorAll(".morph-frame-el, .morph-ground-el").forEach(function (el) { el.remove(); });
-          var groundFlight = makeGroundFlight(groundClassOf(visual), [btn.getBoundingClientRect(), geo.visual]);
+          document.querySelectorAll(".morph-frame-el").forEach(function (el) { el.remove(); });
+          var groundAnim = flyRects(S.ground, [btnRect, geo.visual]);
           var frameFlight = makeFrameFlight([thumbFrameRect(btn), charFrameRect(visual)]);
-          realImg.classList.add("morph-fixed");
-          setImgRect(realImg, geo.R0, clipFor(geo.R0, geo.box));
-          realImg.style.opacity = "0";
+          S.img.classList.add("morph-fixed");
+          setImgRect(S.img, geo.R0, clipFor(geo.R0, geo.box));
           /* the shared red rule flies too: lifted from under
              the title (its placeholder stays behind) and flown
              to this page's rule place, while the page's own
@@ -2805,54 +2963,49 @@
           morphBusy = true;
           var anims = [];
           anims.push(frameFlight.anim);
-          anims.push(groundFlight.anim);
-          /* the frame stays invisible while the photo fades
-             in (the first 22% of the flight, see imgFade
-             below): the frame now flies UNDER the photo, but
-             a translucent photo would still let the line
-             behind it show through onto the picture. It
-             fades in only once the photo is fully opaque —
-             from then on the opaque photo covers it wherever
-             they overlap — so at no point of the flight is a
-             frame line visible on the photograph. */
-          anims.push(frameFlight.el.animate(
-            [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.22 }, { opacity: 1, offset: 0.42 }, { opacity: 1, offset: 1 }],
-            { duration: MORPH_MS, easing: "ease-in-out", fill: "both" }));
+          anims.push(groundAnim);
           if (ruleAnim) { anims.push(ruleAnim); }
-          /* the landing clip is the photo area's window into
-             the landing rect: where the resting photograph
-             runs past the area's edges (the phone fit's
-             cropped background), the flight's last frame is
-             windowed exactly as the resting page is, so the
-             landing cannot spill over the name column for a
-             frame and snap back at the teardown. Where the
-             rect sits inside the area (every wider screen)
-             the insets clamp to zero — the plain full-frame
-             landing it has always been. */
-          anims.push(realImg.animate(
-            [imgKey(geo.R0, clipFor(geo.R0, geo.box)), imgKey(geo.R1, clipFor(geo.R1, geo.visual))],
+          /* the photograph flies at full opacity from the
+             first frame to the last — there is no fade and no
+             dissolve anywhere in this flight, because there
+             is nothing to dissolve between: the element that
+             starts on the thumbnail's box IS the element that
+             lands on the page. Its clip window opens from the
+             thumbnail's box to the photo area's window, and
+             its left-edge fade (the thumbnail rendering's own
+             mask) travels with it, easing to no fade at the
+             page end. The landing clip is the photo area's
+             window into the landing rect, exactly as the
+             resting page is windowed. */
+          anims.push(S.img.animate(
+            [imgKeyM(geo.R0, clipFor(geo.R0, geo.box), maskAtThumb(geo.R0, geo.box)),
+             imgKeyM(geo.R1, clipFor(geo.R1, geo.visual), MASK_NONE)],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
-          /* the photo fades in over the first stretch of the
-             flight, while it is still small: any faint difference
-             from the thumbnail's own file (a neighbour who is
-             blurred only in the thumbnail, a hair of framing)
-             dissolves inside the fade, and from then on the one
-             real image grows continuously into the page and is
-             simply put back into its layout on landing — the
-             last frame of the flight IS the resting page. */
-          var imgFade = realImg.animate([{ opacity: 0 }, { opacity: 1 }],
-            { duration: Math.round(MORPH_MS * 0.22), easing: "ease-out", fill: "both" });
-          anims.push(imgFade);
-          anims.push(realName.animate(
+          anims.push(S.name.animate(
             [{ transform: nameFromT }, { transform: "translate(0px, 0px) scale(1, 1)" }],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
-          anims.push(realWork.animate(
+          anims.push(S.work.animate(
             [{ transform: workFromT }, { transform: "translate(0px, 0px) scale(1, 1)" }],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           finishMorph(anims, function () {
-            teardownMorph({ anims: anims, frameEl: frameFlight.el, groundEl: groundFlight.el,
-              view: view, visual: visual, btn: btn, realImg: realImg,
-              realName: realName, realWork: realWork, rule: rule, info: info });
+            anims.forEach(function (a) { if (a) { a.cancel(); } });
+            frameFlight.el.remove();
+            /* the shared ground docks inside the photo area
+               as its ground layer; the shared photograph is
+               simply put back into the layout it already sits
+               in; the shared texts unfreeze in the column.
+               Nothing is swapped at this frame — the resting
+               page is the flight's last frame, continued. */
+            groundIntoVisual(S);
+            unfixImg(S.img);
+            S.img.style.removeProperty("-webkit-mask-image");
+            S.img.style.removeProperty("mask-image");
+            unfreezeEl(S.name); unfreezeEl(S.work); unfreezeEl(rule);
+            info.classList.remove("morph-freeze");
+            visual.classList.remove("morph-noframe");
+            view.style.removeProperty("background");
+            btn.classList.remove("morph-src");
+            charPanel.classList.remove("morphing");
             if (ruleAnim) { dockRuleInChar(rule); }
             syncWorkWidths(true);
             hideFlow();
@@ -2862,7 +3015,7 @@
         function closeCharacters(handoff) {
           if (morphBusy || !charPanel.classList.contains("active")) { return; }
           stopCharSpring(true);
-          if (reduceMotion.matches) { placeRuleHomeNow(); showPanel("top"); saveStateHash(); return; }
+          if (reduceMotion.matches) { undockSharedToThumb(currentCharName); placeRuleHomeNow(); showPanel("top"); saveStateHash(); return; }
           restoreFlow();
           /* every measurement below is taken with the top
              panel on screen, as it always is on a normal
@@ -2889,38 +3042,59 @@
           var name = currentCharName;
           var btn = document.querySelector('[data-char-link="' + name + '"]');
           var view = document.getElementById("char-" + name);
-          if (!btn || !view) { if (topWasOff) { topPanel.style.removeProperty("animation"); } showPanel("top"); saveStateHash(); return; }
+          var S = SHARED[name];
+          if (!btn || !view || !S || !S.img) { if (topWasOff) { topPanel.style.removeProperty("animation"); } showPanel("top"); saveStateHash(); return; }
           /* the thumbnail column scrolls now: bring this
              character's thumbnail back into view first, so the
              flight home has its real box to land on */
           btn.scrollIntoView({ block: "nearest", inline: "nearest" });
-          var visual = view.querySelector(".char-visual");
-          var realImg = visual.querySelector("img");
-          var info = view.querySelector(".char-info");
-          var realName = view.querySelector(".char-name");
-          var realWork = view.querySelector(".char-work");
+          var visual = S.visual;
+          var info = S.info;
           var rule = view.querySelector(".char-rule");
           var backBtn = view.querySelector(".panel-back");
-          var infoRect = info.getBoundingClientRect();
-          var fromName = realName.getBoundingClientRect();
-          var fromWork = realWork.getBoundingClientRect();
+          /* the flight home's geometry, measured from the
+             shared elements themselves: where they rest on
+             the page (the photograph's own rendered box, the
+             texts' boxes, the photo area's box the ground
+             fills), and where they will rest in the thumbnail
+             — the photograph's box from the button's measured
+             rect and its --imgleft line, the texts' boxes by
+             moving the SAME elements into the button for one
+             measurement (below) and back. The flight lands on
+             exactly the rects the resting thumbnail will
+             occupy, because they are the rects of the very
+             elements that will rest there. */
+          var btnRect = btn.getBoundingClientRect();
+          var box = thumbBoxFor(btn);
+          var op = parseObjPos(S.thumbOp);
+          var fromName = S.name.getBoundingClientRect();
+          var fromWork = S.work.getBoundingClientRect();
           /* while the shared rule is visiting, IT is this
              page's rule — the marker is display:none and has
              no rect — so the rule's resting place is measured
              from the shared rule itself. */
           var ruleVisiting = !!(sharedRule && sharedRule.classList.contains("in-char") && view.contains(sharedRule));
           var fromRule = ruleVisiting ? sharedRule.getBoundingClientRect() : rule.getBoundingClientRect();
-          var realNameStyle = window.getComputedStyle(realName);
-          var realWorkStyle = window.getComputedStyle(realWork);
-          var thumbImg = btn.querySelector(".thumb-img");
-          var thumbName = btn.querySelector(".t-name");
-          var thumbWork = btn.querySelector(".t-work");
-          var toName = thumbName.getBoundingClientRect();
-          var toWork = thumbWork.getBoundingClientRect();
-          var nameStyle = window.getComputedStyle(thumbName);
-          var workStyle = window.getComputedStyle(thumbWork);
-          var geo = morphRects(name, thumbImg, realImg, visual);
-          var btnRect = btn.getBoundingClientRect();
+          var geo = photoGeo(name, box, op, S.img, visual);
+          /* measure the texts' thumbnail rects from the
+             elements themselves: they move into the button,
+             take the thumbnail's classes, re-plan the work
+             title for the thumbnail column, and are measured;
+             then they move back into the info column, take
+             the page's classes and breaks again, and are
+             frozen at the page rects measured above. No other
+             element is ever measured in their place. */
+          textsIntoThumb(S);
+          var btnCs = window.getComputedStyle(btn);
+          var padL = parseFloat(btnCs.paddingLeft) || 0;
+          var frac = parseFloat(btnCs.getPropertyValue("--imgleft")) / 100;
+          if (isNaN(frac)) { frac = 0.45; }
+          replanSharedWork(S, btn.clientWidth * frac - padL - 8);
+          var toName = S.name.getBoundingClientRect();
+          var toWork = S.work.getBoundingClientRect();
+          textsIntoChar(S);
+          replanSharedWork(S, info.clientWidth);
+          var infoRect = info.getBoundingClientRect();
           /* a return swipe hands over its drag offset and the
              finger's velocity (the back button passes nothing
              and flies from rest, exactly as before): every
@@ -2938,45 +3112,32 @@
               y: o0.y * 0.3 + Math.max(-150, Math.min(150, handoff.vy * 55))
             };
           }
-          /* lift the real elements out of the layout, exactly
-             where they rest, and step the rest of the page aside
-             in the same frame — its backgrounds, frame, back link
-             and rule go transparent or invisible — so what flies
-             home across the select page is only the page's own
-             photo and headings, never the page itself lingering
-             underneath them. */
+          /* hold the shared texts at their page rects, carried
+             onto their own thumbnail rects by transform alone,
+             on the same clock and easing as the photograph
+             beside them. */
           info.classList.add("morph-freeze");
           freezeEl(rule, fromRule, infoRect);
-          freezeEl(realName, fromName, infoRect);
-          freezeEl(realWork, fromWork, infoRect);
-          /* the headings stay rigid blocks on the way home too:
-             held at their resting rects, carried onto the
-             thumbnail's texts by transform alone, on the same
-             clock and easing as the photo beside them */
-          var nameToT = flipFrom(realName, fromName, toName);
-          var workToT = flipFrom(realWork, fromWork, toWork);
-          /* and the page's frame itself flies home: a real
-             frame element travels from the photo area's frame
-             back into the thumbnail's inner frame while the
-             resting frame steps aside (morph-noframe, below).
-             The grounds step aside on this side too — the
-             photo area's own ground (morph-noground) and the
-             thumbnail's own ground and frame (morph-src) — so
-             the flying ground and frame are once again the
-             only panel and frame on screen for the whole way
-             home, and any stray flight element is swept away
-             before the new flights are created. */
+          freezeEl(S.name, fromName, infoRect);
+          freezeEl(S.work, fromWork, infoRect);
+          var nameToT = flipFrom(S.name, fromName, toName);
+          var workToT = flipFrom(S.work, fromWork, toWork);
+          /* the grounds step aside on this side too — the
+             photo area's own ground (morph-noground, held for
+             the whole visit) and the thumbnail's inner frame
+             (morph-src) — while the shared ground itself
+             lifts out of the photo area as a fixed flight
+             element at the area's measured box, on its way
+             back to the button it came from. */
           btn.classList.add("morph-src");
-          visual.classList.add("morph-noground");
-          document.querySelectorAll(".morph-frame-el, .morph-ground-el").forEach(function (el) { el.remove(); });
+          document.querySelectorAll(".morph-frame-el").forEach(function (el) { el.remove(); });
           var charFrame = charFrameRect(visual);
           var thumbFrame = thumbFrameRect(btn);
           var frameFlight = makeFrameFlight(o0
             ? [shiftedRect(charFrame, o0), shiftedRect(midRect(charFrame, thumbFrame, 0.45), o1), thumbFrame]
             : [charFrame, thumbFrame]);
-          /* the ground flies home as one element too, from
-             the photo area's box back into the thumbnail's. */
-          var groundFlight = makeGroundFlight(groundClassOf(visual), o0
+          groundToFlight(S, o0 ? shiftedRect(geo.visual, o0) : geo.visual);
+          var groundAnim = flyRects(S.ground, o0
             ? [shiftedRect(geo.visual, o0), shiftedRect(midRect(geo.visual, btnRect, 0.45), o1), btnRect]
             : [geo.visual, btnRect]);
           /* and the shared red rule flies home with them:
@@ -2995,7 +3156,7 @@
                 : [ruleStartRect, ruleHome]);
             }
           }
-          realImg.classList.add("morph-fixed");
+          S.img.classList.add("morph-fixed");
           /* the takeoff clip is the photo area's window into
              the resting rect, exactly as at rest (see the
              landing clip in openCharacters): a fitted photo
@@ -3004,7 +3165,7 @@
              name column. Shifting the rect and its window by
              the same handoff offset leaves the insets
              unchanged, so one clip serves both starts. */
-          setImgRect(realImg, o0 ? shiftedRect(geo.R1, o0) : geo.R1, clipFor(geo.R1, geo.visual));
+          setImgRect(S.img, o0 ? shiftedRect(geo.R1, o0) : geo.R1, clipFor(geo.R1, geo.visual));
           charPanel.style.background = "transparent";
           view.style.background = "transparent";
           visual.classList.add("morph-noframe");
@@ -3028,87 +3189,86 @@
           charPanel.classList.add("morphing");
           morphBusy = true;
           var anims = [];
-          /* the photo flies home into exactly the region the
-             thumbnail displays, its clip window closing onto the
-             thumbnail's box; over the last stretch it dissolves
-             into the thumbnail's own file beneath it (a different
-             file, a hair of framing apart) — the one dissolve
-             left, between two renderings of the same photograph
-             at the same rect. */
+          /* the photograph flies home at full opacity into
+             exactly the region its thumbnail box displays,
+             its clip window closing onto that box and its
+             left-edge fade travelling back with it: the last
+             frame of the flight is the element rendering the
+             thumbnail's region at the thumbnail's measured
+             box — and the cleanup that follows only changes
+             its file and docks it in the button, in the same
+             frame, so the resting thumbnail continues the
+             flight's last frame without a step. */
           if (o0) {
             var rMid = shiftedRect(midRect(geo.R1, geo.R0, 0.45), o1);
-            anims.push(realImg.animate(
-              [imgKey(shiftedRect(geo.R1, o0), clipFor(geo.R1, geo.visual)), imgKey(rMid, clipFor(rMid, geo.box)), imgKey(geo.R0, clipFor(geo.R0, geo.box))],
+            anims.push(S.img.animate(
+              [imgKeyM(shiftedRect(geo.R1, o0), clipFor(geo.R1, geo.visual), MASK_NONE), imgKeyM(rMid, clipFor(rMid, geo.box), maskAtThumb(rMid, geo.box)), imgKeyM(geo.R0, clipFor(geo.R0, geo.box), maskAtThumb(geo.R0, geo.box))],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           } else {
-            anims.push(realImg.animate(
-              [imgKey(geo.R1, clipFor(geo.R1, geo.visual)), imgKey(geo.R0, clipFor(geo.R0, geo.box))],
+            anims.push(S.img.animate(
+              [imgKeyM(geo.R1, clipFor(geo.R1, geo.visual), MASK_NONE), imgKeyM(geo.R0, clipFor(geo.R0, geo.box), maskAtThumb(geo.R0, geo.box))],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           }
-          anims.push(realImg.animate(
-            [{ opacity: 1, offset: 0.8 }, { opacity: 0, offset: 1 }],
-            { duration: MORPH_MS, easing: "ease-in", fill: "both" }));
-          /* the headings fly home onto the thumbnail's texts,
-             which are already there on the select page: they
-             converge onto them over the whole flight and
-             dissolve over the last stretch, so the two are
-             never read as doubled. */
           anims.push(frameFlight.anim);
-          anims.push(groundFlight.anim);
-          /* the frame fades out BEFORE the photo's own
-             fade-out begins (offset 0.8, below): the frame
-             flies under the photo, but once the photo turns
-             translucent the line behind it would show
-             through onto the picture for the last stretch.
-             Gone by offset 0.78, it can never do that — and
-             the thumbnail's own frame, restored at the
-             landing under its photo, is the frame the eye
-             ends on, exactly as at rest. */
-          anims.push(frameFlight.el.animate(
-            [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 0, offset: 0.78 }, { opacity: 0, offset: 1 }],
-            { duration: MORPH_MS, easing: "ease-in-out", fill: "both" }));
+          anims.push(groundAnim);
           if (ruleAnim) { anims.push(ruleAnim); }
           if (o0) {
             /* the headings start where the finger left them
                and shed the offset through the same mid point */
-            var nameMidT = flipFrom(realName, fromName, midRect(fromName, toName, 0.45));
-            var workMidT = flipFrom(realWork, fromWork, midRect(fromWork, toWork, 0.45));
-            anims.push(realName.animate(
+            var nameMidT = flipFrom(S.name, fromName, midRect(fromName, toName, 0.45));
+            var workMidT = flipFrom(S.work, fromWork, midRect(fromWork, toWork, 0.45));
+            anims.push(S.name.animate(
               [{ transform: offPrefix(o0) + "translate(0px, 0px) scale(1, 1)" }, { transform: offPrefix(o1) + nameMidT }, { transform: offPrefix(ZERO_OFF) + nameToT }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
-            anims.push(realWork.animate(
+            anims.push(S.work.animate(
               [{ transform: offPrefix(o0) + "translate(0px, 0px) scale(1, 1)" }, { transform: offPrefix(o1) + workMidT }, { transform: offPrefix(ZERO_OFF) + workToT }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           } else {
-            anims.push(realName.animate(
+            anims.push(S.name.animate(
               [{ transform: "translate(0px, 0px) scale(1, 1)" }, { transform: nameToT }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
-            anims.push(realWork.animate(
+            anims.push(S.work.animate(
               [{ transform: "translate(0px, 0px) scale(1, 1)" }, { transform: workToT }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           }
-          anims.push(realName.animate(
-            [{ opacity: 1, offset: 0.84 }, { opacity: 0, offset: 1 }],
-            { duration: MORPH_MS, easing: "ease-in", fill: "both" }));
-          anims.push(realWork.animate(
-            [{ opacity: 1, offset: 0.84 }, { opacity: 0, offset: 1 }],
-            { duration: MORPH_MS, easing: "ease-in", fill: "both" }));
           /* the small title's return, on the morph's own
              clock: held at zero for the whole flight, then
              faded back in over the last stretch — it starts
              returning only once the flying name has all but
-             landed on the thumbnail (its own dissolve runs
-             0.84–1), so the two texts never share the screen
-             at any offset of the flight. */
+             landed on the thumbnail, so the two texts never
+             share the screen at any offset of the flight. */
           if (heroTitle) {
             anims.push(heroTitle.animate(
               [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.82 }, { opacity: 1, offset: 1 }],
               { duration: MORPH_MS, easing: "ease-in-out", fill: "both" }));
           }
           finishMorph(anims, function () {
-            teardownMorph({ anims: anims, frameEl: frameFlight.el, groundEl: groundFlight.el,
-              view: view, visual: visual, btn: btn, realImg: realImg,
-              realName: realName, realWork: realWork, rule: rule, info: info });
+            anims.forEach(function (a) { if (a) { a.cancel(); } });
+            frameFlight.el.remove();
+            /* the shared elements dock back into the
+               thumbnail button, in their resting order —
+               ground, photograph, name, work title — each
+               becoming the thumbnail's own again in place:
+               the ground's flight styles come off, the
+               photograph's file and rendering swap back, the
+               texts take the thumbnail's classes. All of it
+               happens in this one frame, at the geometry the
+               flight landed on, so nothing on screen moves
+               when the resting thumbnail takes over from the
+               flight — it is the flight, continued. */
+            groundIntoThumb(S);
+            unfixImg(S.img);
+            S.img.style.removeProperty("-webkit-mask-image");
+            S.img.style.removeProperty("mask-image");
+            photoIntoThumb(S);
+            unfreezeEl(S.name); unfreezeEl(S.work); unfreezeEl(rule);
+            textsIntoThumb(S);
+            info.classList.remove("morph-freeze");
+            visual.classList.remove("morph-noframe");
+            visual.classList.remove("morph-noground");
+            view.style.removeProperty("background");
+            btn.classList.remove("morph-src");
+            charPanel.classList.remove("morphing");
             if (ruleAnim) { dockRuleHome(); }
             syncWorkWidths(true);
             /* the way home's own un-hiding, kept here rather
@@ -3123,8 +3283,8 @@
             /* the small title's inline hold comes off with
                the rest of the way home's un-hiding: its fade
                animation has already landed it at full
-               opacity, and teardownMorph cancels that
-               animation in the same cleanup, so the title
+               opacity, and the cleanup cancels that
+               animation in the same frame, so the title
                simply rests at its natural opacity again. */
             if (heroTitle) { heroTitle.style.removeProperty("opacity"); }
             showPanel("top");
@@ -3590,6 +3750,7 @@
             void mainEl.offsetWidth;
             mainEl.style.removeProperty("transition");
             showChar(name);
+            dockSharedInChar(name);
             syncWorkWidths();
             placeRuleInCharNow(document.getElementById("char-" + name));
             showPanel("characters");
