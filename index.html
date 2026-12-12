@@ -162,6 +162,23 @@
         background: transparent;
         touch-action: pan-y;
       }
+      /* while the select screen is up, the panel's own ground
+         is the same opaque black, not just the root's: the
+         left column the small title sits on is then painted
+         by this panel alone. There, nothing else covers the
+         screen but the shade — whose left stretch is a
+         gradient through every alpha down to none — over the
+         root canvas, so in a webview that composites the page
+         over its own grey backdrop the column can come out
+         grey instead of black. With the panel itself opaque
+         black underneath, the column is the same true black
+         in every environment; where the page already painted
+         the root's black (Chrome), nothing changes. The
+         restore mark gets the same ground, so a page restored
+         straight onto the select screen is black from its
+         first frame too. */
+      main.entered .panel-top,
+      html.restore-select .panel-top { background: var(--bg); }
       main.entered { --p: 1; }
       main.dragging { transition: none; }
       /* photo layer: fixed to the left edge of the panel,
@@ -892,6 +909,15 @@
           flex: 0 1 auto; height: 100%;
           aspect-ratio: 2 / 3;
           max-width: calc(100% - 320px);
+          /* the frame stands a little off the right edge: at
+             full screen the photograph otherwise hugs the
+             edge and leaves the whole middle of the page to
+             the black column, so the frame (ground, frame line
+             and photograph together — they are this box) sits
+             a few percent of the width in from the edge. The
+             morph measures this box's own rect, so the flight
+             lands on the shifted place exactly. */
+          margin-right: clamp(24px, 4vw, 80px);
         }
       }
       /* the photo area's ground tint matches each character's
@@ -1054,6 +1080,19 @@
         pointer-events: none;
       }
       .album-item.is-center { border-color: rgba(236,234,240,.65); }
+      /* on wide screens the band leaves the bottom of the page
+         and sits in the black column on the left instead,
+         centred in the open space below the character's name
+         and work title. The script measures that column and
+         that space from the resting page and writes the band's
+         left / width / top inline (see layoutAlbumCarousels);
+         these rules only lift the band off the bottom strip —
+         the bottom-fade ground belonged to the strip laid over
+         the photograph's feet and goes with it. Phones keep
+         the bottom band exactly as it was. */
+      @media (min-width: 860px) {
+        .album-carousel { right: auto; bottom: auto; background: none; }
+      }
 
       /* ---------- gallery panel ---------- */
       .panel-gallery { flex-direction: column; gap: 22px;
@@ -2463,7 +2502,7 @@
           showChar(name);
           syncWorkWidths();
           var view = document.getElementById("char-" + name);
-          if (reduceMotion.matches || !btn || !view) { if (view) { placeRuleInCharNow(view); } showPanel("characters"); fitCharPhotos(); saveStateHash(); return; }
+          if (reduceMotion.matches || !btn || !view) { if (view) { placeRuleInCharNow(view); } showPanel("characters"); fitCharPhotos(); layoutAlbumCarousels(); saveStateHash(); return; }
           var thumbImg = btn.querySelector(".thumb-img");
           var thumbName = btn.querySelector(".t-name");
           var thumbWork = btn.querySelector(".t-work");
@@ -2476,6 +2515,10 @@
           charPanel.classList.add("active");
           charPanel.classList.add("morphing");
           saveStateHash();
+          /* the album band's wide-screen place is measured now,
+             while the page rests in its own layout, before any
+             element is lifted out of it for the flight. */
+          layoutAlbumCarousels();
           var visual = view.querySelector(".char-visual");
           var realImg = visual.querySelector("img");
           var info = view.querySelector(".char-info");
@@ -2603,6 +2646,7 @@
             if (ruleAnim) { dockRuleInChar(rule); }
             syncWorkWidths(true);
             hideFlow();
+            layoutAlbumCarousels();
           });
         }
         function closeCharacters(handoff) {
@@ -3058,6 +3102,21 @@
         charPanel.addEventListener("click", function (e) {
           if (suppressCharClick) { e.preventDefault(); e.stopPropagation(); }
         }, true);
+        /* Wide screens: a click anywhere on a character page
+           that is neither the photograph nor the album band
+           returns to the character selection — the same trip
+           the ← CHARACTERS link makes. Buttons and links keep
+           their own behaviour (the back link above all, whose
+           own handler makes the trip), a click on the photo or
+           on the band stays with them, and phones are untouched:
+           there the return is the link or the swipe, as before. */
+        charPanel.addEventListener("click", function (e) {
+          if (phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { return; }
+          var t = e.target;
+          if (!t || !t.closest) { return; }
+          if (t.closest(".char-visual") || t.closest(".album-carousel") || t.closest("button, a")) { return; }
+          closeCharacters();
+        });
 
         /* Which screen is showing, as a URL fragment — written
            on every move between screens and read back on load
@@ -3183,6 +3242,46 @@
           var left = item.offsetLeft - (track.clientWidth - item.offsetWidth) / 2;
           track.scrollTo({ left: Math.max(0, left), behavior: smooth ? "smooth" : "auto" });
         }
+        /* ---------- album band placement on wide screens ----------
+           On wide screens the band sits in the black column at
+           the left of a character page, centred in the open
+           space below the work title. Its box is measured from
+           the resting page itself — the side column's own left
+           edge and width, and the midpoint between the work
+           title's bottom and the page's bottom — so it lands in
+           the middle of that empty area at any window size, and
+           the track's own centre (where the large album sits)
+           is the column's centre. On phones the inline box is
+           cleared and the band returns to the bottom strip the
+           stylesheet gives it. Only the page on screen is
+           measured; a page is laid out again each time it is
+           opened, restored, or the window changes size. */
+        var albumDesktopMq = window.matchMedia("(min-width: 860px)");
+        function layoutAlbumCarousels() {
+          document.querySelectorAll(".char-view").forEach(function (view) {
+            var mount = view.querySelector(".album-carousel");
+            if (!mount) { return; }
+            if (!albumDesktopMq.matches) {
+              mount.style.removeProperty("left");
+              mount.style.removeProperty("width");
+              mount.style.removeProperty("top");
+              return;
+            }
+            if (!view.classList.contains("active") || !charPanel.classList.contains("active")) { return; }
+            var side = view.querySelector(".char-side");
+            var work = view.querySelector(".char-work");
+            if (!side || !work) { return; }
+            var vr = view.getBoundingClientRect();
+            var sr = side.getBoundingClientRect();
+            var wr = work.getBoundingClientRect();
+            if (vr.width <= 0 || sr.width <= 0) { return; }
+            var h = mount.offsetHeight;
+            mount.style.left = Math.round(sr.left - vr.left) + "px";
+            mount.style.width = Math.round(sr.width) + "px";
+            mount.style.top = Math.round(wr.bottom - vr.top + Math.max(0, (vr.bottom - wr.bottom - h) / 2)) + "px";
+          });
+          refreshAlbumCarousels();
+        }
         document.querySelectorAll(".album-carousel").forEach(function (mount) {
           var albums = ALBUMS[mount.getAttribute("data-album-for")] || [];
           var track = document.createElement("div");
@@ -3241,7 +3340,14 @@
           }, { passive: false });
           updateAlbumScale(track);
         });
-        window.addEventListener("resize", function () { refreshAlbumCarousels(); });
+        window.addEventListener("resize", function () { layoutAlbumCarousels(); });
+        /* the work title's resting place settles only once the
+           page's fonts have arrived; lay the band out again
+           then, so its centre is measured against the final
+           text geometry. */
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () { layoutAlbumCarousels(); });
+        }
 
         /* Restore the screen named by the URL fragment, so a
            reload — pull-to-refresh above all — reopens on the
@@ -3278,6 +3384,7 @@
             placeRuleInCharNow(document.getElementById("char-" + name));
             showPanel("characters");
             fitCharPhotos();
+            layoutAlbumCarousels();
             saveStateHash();
             liftRestoreMark();
           }
