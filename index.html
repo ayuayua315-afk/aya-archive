@@ -65,7 +65,7 @@
         --row-h: calc((var(--stable-h) - 151px) / 5.5);
       }
       @media (min-width: 820px) { :root { --list-top: 75px; --row-h: calc((var(--stable-h) - 155px) / 5.5); } }
-      @media (max-width: 859px) { :root { --list-top: 73px; --list-gap: 9px; --row-h: calc((var(--stable-h) - 146px) / 5.5); } }
+      @media (max-width: 859px) { :root { --list-top: 73px; --list-gap: 9px; --row-h: calc((var(--stable-h) - 146px) / 5); } }
       /* desktop select screen (owner, 2026-12-12): larger
          thumbnails — about 4.5 rows fit the viewport by
          default instead of 5.5 — and the thumbnail column
@@ -516,7 +516,7 @@
         @keyframes hint-bob { 0%, 100% { transform: rotate(45deg) translate(0, 0); } 50% { transform: rotate(45deg) translate(2px, 2px); } }
       }
       @media (max-width: 859px) {
-        .scroll-hint { left: 30vw; width: 70vw; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .scroll-hint { left: 20vw; width: 80vw; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         .scroll-hint-btn { width: 38px; height: 38px; min-height: 38px; }
       }
       /* ---------- scroll hint: more above ----------
@@ -630,6 +630,14 @@
         padding: 10px 28px; text-align: left; width: 100%;
         border: none; color: var(--ink);
         --imgleft: 45%;
+        /* the sizes the visiting page texts are scaled TO
+           inside the button (see placeThumbTexts in the
+           script): the transform's target type sizes for the
+           name and the work title — the only trace of the old
+           thumbnail type that remains, now a pair of numbers
+           the script reads, not a second layout. */
+        --tname-fs: clamp(1.15rem, 2.8vw, 1.65rem);
+        --twork-fs: .78rem;
         /* the entrance is a function of the Enter move's own
            progress (--p), not of time: each thumbnail runs its
            slide-and-fade on its own staggered slice of --p
@@ -662,7 +670,7 @@
         position: absolute; inset: 0; z-index: 0;
         opacity: var(--tp); pointer-events: none;
       }
-      .thumb-img, .thumb .t-name, .thumb .t-work { pointer-events: none; }
+      .thumb-img, .thumb .char-name, .thumb .char-work { pointer-events: none; }
       /* the inner frame spans the thumbnail's full width, inset
          9px on every side, and sits UNDER the photo layer: where
          the photo covers it, the frame disappears beneath the
@@ -713,9 +721,20 @@
         -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%);
         mask-image: linear-gradient(90deg, transparent 0, #000 9%);
       }
-      .thumb .t-name, .thumb .t-work {
-        position: relative; z-index: 2; opacity: var(--tp);
-        text-shadow: 0 1px 10px rgba(0,0,0,.6);
+      /* the texts inside a thumbnail button are the character
+         page's OWN name and work title, visiting (see the
+         script): they keep their page layout — type size,
+         spacing, line breaks — everywhere, and are shown in
+         the button under a transform alone (placed and scaled
+         by the script's inline left / top / transform), faded
+         with the thumbnail's entrance like the ground and the
+         photo. There is no thumbnail-side text element and no
+         thumbnail type for them to take on: this rule only
+         parks them over the button while they visit. */
+      .thumb .char-name, .thumb .char-work {
+        position: absolute; z-index: 2; margin: 0;
+        transform-origin: 0 0;
+        opacity: var(--tp);
       }
       .thumb:hover .thumb-img { filter: brightness(1.07); }
       .thumb-img { transition: filter .25s ease; }
@@ -734,18 +753,13 @@
       .thumb-ground.g4 { background: #15101e; }
       .thumb-ground.g5 { background: #161210; }
       .thumb-ground.g6 { background: #190f14; }
-      .thumb .t-name {
-        font-family: "Shippori Mincho B1", serif; font-weight: 500;
-        font-size: clamp(1.15rem, 2.8vw, 1.65rem); letter-spacing: .14em; line-height: 1.3;
-        /* the character's name NEVER wraps (owner,
-           2026-12-12): it is one line in the thumbnail and
-           the same one line on the character page, and the
-           size difference between the two is carried by the
-           type size alone — in the morph, by the flight's
-           one uniform scale, measured on the text itself
-           (see textRectOf in the script). */
-        white-space: nowrap;
-      }
+      /* the character's name NEVER wraps (owner,
+         2026-12-12): it is one line on the character page,
+         and that same one line is what the thumbnail shows —
+         the size difference between the two places is
+         carried by the transform's uniform scale alone (see
+         the visiting-text rule above and placeThumbTexts in
+         the script), never by a second layout of the text. */
       /* press feedback: the whole thumbnail box dips slightly
          while pressed, then the morph takes over from that
          pressed geometry when the tap lands. The dip rides the
@@ -754,15 +768,15 @@
       .thumb { transition: scale .16s ease; }
       .thumb:active { scale: .97; }
       /* the work title's line breaks are chosen by the script
-         (see planWorkTitle): short titles stay on one line,
-         long ones split at the <wbr> word boundaries into
-         balanced lines — never mid-word, never a lone bracket
-         or a single character on a line — and the breaks are
-         written in as <br>s with the box sized to fit them.
-         word-break: keep-all stands guard so no other break
-         can ever appear, and the title never runs under the
-         photo. */
-      .thumb .t-work { color: var(--gray); font-size: .78rem; letter-spacing: .08em; line-height: 1.5; word-break: keep-all; }
+         (see planWorkTitle) — once, for the character page's
+         column, and never again: short titles stay on one
+         line, long ones split at the <wbr> word boundaries
+         into balanced lines — never mid-word, never a lone
+         bracket or a single character on a line — and the
+         breaks are written in as <br>s with the box sized to
+         fit them. word-break: keep-all (on .char-work) stands
+         guard so no other break can ever appear, in either
+         place the title is shown. */
       /* each thumbnail's slice of the Enter move: item n starts
          arriving at --p = .34 + .055n and takes .30 of the move
          to settle (see --tp on .thumb above). */
@@ -774,7 +788,7 @@
       .thumb-list li:nth-child(6) .thumb { --i: 5; }
       @media (max-width: 1100px) {
         .thumb { gap: 2px; padding: 10px 20px; }
-        .thumb .t-work { font-size: .72rem; }
+        .thumb { --twork-fs: .72rem; }
       }
       .text-btn {
         color: var(--gray); font-size: .78rem; letter-spacing: .2em; font-weight: 400;
@@ -788,13 +802,11 @@
       @media (max-width: 859px) {
         .thumb-list li { min-height: 92px; }
         .thumb-layer {
-          margin-left: 30vw; width: calc(70vw - 18px);
+          margin-left: 20vw; width: calc(80vw - 18px);
           transform: translateX(calc(100vw * (1 - var(--p, 0))));
           opacity: 1; transition: visibility 0s linear 1.1s;
         }
-        .thumb { gap: 1px; padding: 8px 16px; }
-        .thumb .t-name { font-size: 1.12rem; }
-        .thumb .t-work { font-size: .66rem; letter-spacing: .04em; }
+        .thumb { gap: 1px; padding: 8px 16px; --tname-fs: 1.12rem; --twork-fs: .66rem; }
       }
       @media (max-width: 859px) {
         /* photo layer shifts left (its left ~18% is cut) so the subject
@@ -821,11 +833,11 @@
         /* the title never moves vertically on phones: its height
            (top / centering) is identical in both states, and only
            the font size shrinks as --p grows (see h1 below). It
-           slides left and narrows into the 30% black column purely
+           slides left and narrows into the 20% black column purely
            horizontally. */
         .top-copy {
           left: calc(57% + (16px - 57%) * var(--p, 0));
-          right: calc(70vw * var(--p, 0));
+          right: calc(80vw * var(--p, 0));
           top: calc(var(--stable-h) / 2);
           transform: translateY(-50%);
           padding-right: 14px;
@@ -833,15 +845,15 @@
         /* the generic entered rule sets right: auto, which would snap
            the block's right edge the moment the class flips; on phones
            the right edge must keep following --p so the title block
-           stays inside the left 30% black column for the whole move
+           stays inside the left 20% black column for the whole move
            and never reaches the thumbnail column. */
-        main.entered .top-copy { right: calc(70vw * var(--p, 0)); padding-right: 8px; }
+        main.entered .top-copy { right: calc(80vw * var(--p, 0)); padding-right: 8px; }
         /* the transparent hit button hugs the small title more closely
            on phones so it does not reach into the thumbnail column. */
         .title-hit { left: -12px; right: -8px; top: -14px; bottom: -14px; }
         h1 {
-          font-size: calc(clamp(1.3rem, 6.2vw, 1.8rem) + (.8rem - clamp(1.3rem, 6.2vw, 1.8rem)) * var(--p, 0));
-          letter-spacing: calc(.12em - .07em * var(--p, 0));
+          font-size: calc(clamp(1.3rem, 6.2vw, 1.8rem) + (.60rem - clamp(1.3rem, 6.2vw, 1.8rem)) * var(--p, 0));
+          letter-spacing: calc(.12em - .10em * var(--p, 0));
         }
         .hero-rule { margin: calc(14px - 2px * var(--p, 0)) 0 calc(22px - 8px * var(--p, 0)); }
         /* the Enter button is gone early in the move (by --p ≈ .38),
@@ -852,25 +864,28 @@
         }
         .hero-cta .btn { width: 100%; padding: 10px 6px; font-size: .66rem; letter-spacing: .06em; white-space: nowrap; }
         /* phones get their own select structure: one full-width screen
-           split 3:7 — the left 30% is plain black (the shrunken title
-           lands inside it, see .top-copy above) and the right 70%
-           holds the thumbnail column. The track is two viewport-wide
-           screens sliding by exactly 100vw, so the 3:7 screen travels
-           as a single screen: mid-swipe the thumbnails never stick
-           out past the right edge and never cross into the title's
-           column. The select screen stays fully opaque while sliding
-           (no fade layered on top of the slide), and on the way back
-           it stays visible until the slide-out has finished. */
+           split 2:8 (owner, 2026-12-12) — the left 20% is plain black
+           (the shrunken title lands inside it, see .top-copy above)
+           and the right 80% holds the thumbnail column, its rows
+           wider and taller than the old 3:7 split's, so the
+           thumbnails themselves are larger. The track is two
+           viewport-wide screens sliding by exactly 100vw, so the
+           2:8 screen travels as a single screen: mid-swipe the
+           thumbnails never stick out past the right edge and never
+           cross into the title's column. The select screen stays
+           fully opaque while sliding (no fade layered on top of
+           the slide), and on the way back it stays visible until
+           the slide-out has finished. */
         .top-track { width: 200vw; transform: translateX(calc(-100vw * var(--p, 0))); }
         .scene-select {
           flex: 0 0 100vw; opacity: 1;
-          padding: 28px 18px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 30vw;
+          padding: 28px 18px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 20vw;
           transition: visibility 0s linear 1.1s;
         }
         main.entered .scene-select { transition-delay: 0s; }
         .select-head-fixed {
           left: 0; width: 100vw;
-          padding: 28px 18px 12px 30vw;
+          padding: 28px 18px 12px 20vw;
           transform: translateX(calc(100vw * (1 - var(--p, 0))));
           opacity: 1; transition: visibility 0s linear 1.1s;
         }
@@ -882,10 +897,10 @@
            the others. */
         /* on phones every photo starts on the 50% line, widening
            the text area; Hifumi's name is the widest of the five,
-           so hers is also set a little smaller, until the name
-           clears the photo completely. */
+           so her thumbnail name target is set a little smaller,
+           until the name clears the photo completely. */
         .thumb { --imgleft: 50%; }
-        .thumb-list li:nth-child(2) .t-name { font-size: .98rem; }
+        .thumb-list li:nth-child(2) .thumb { --tname-fs: .98rem; }
       }
 
       /* ---------- character detail panel: one screen per character ---------- */
@@ -1145,11 +1160,18 @@
         font-family: "Shippori Mincho B1", serif; font-weight: 500;
         font-size: clamp(2.1rem, 4.6vw, 3.4rem); letter-spacing: .1em;
         margin: 0; line-height: 1.35; color: var(--ink);
-        /* one line, always — the same rule as the
-           thumbnail's name (see .t-name above): the name
-           never breaks at its space, however narrow the
-           column, so the morph between the two never has
-           a re-wrap to hide. */
+        /* the same soft shadow the texts carry in their
+           thumbnail state: it is part of the element's one
+           rendering in both places (invisible on the page's
+           own black column, where shadow and ground are the
+           same black), so no state change ever adds or
+           removes it mid-flight or at a landing. */
+        text-shadow: 0 1px 10px rgba(0,0,0,.6);
+        /* one line, always: this element is the ONLY name
+           the character has — the thumbnail shows this very
+           line under a transform — so it never breaks at its
+           space, however narrow the column, and no morph
+           ever has a re-wrap to hide. */
         white-space: nowrap;
       }
       .char-rule { width: 44px; height: 1px; background: var(--red); opacity: .85; margin: 26px 0 22px; }
@@ -1169,7 +1191,7 @@
          by the same script: one line when the title fits,
          balanced breaks at the <wbr> boundaries when it
          does not. */
-      .char-work { color: var(--ink-soft); font-size: .95rem; letter-spacing: .1em; margin: 0; line-height: 1.7; word-break: keep-all; }
+      .char-work { color: var(--ink-soft); font-size: .95rem; letter-spacing: .1em; margin: 0; line-height: 1.7; word-break: keep-all; text-shadow: 0 1px 10px rgba(0,0,0,.6); }
       @media (max-width: 859px) {
         /* phones keep the thumbnail arrangement too: a name
            column on the left, the photo on the right, above
@@ -1497,12 +1519,12 @@
            area, the small title and the CHARACTERS head. -->
       <div class="thumb-layer flowpiece">
               <ul class="thumb-list">
-                <li><button class="thumb t1" type="button" data-char-link="tsukasa" aria-label="絢辻詞の紹介へ"><span class="thumb-ground g1" aria-hidden="true"></span><img class="thumb-img" src="photos/612d5c2aa0937556.webp" alt="" width="1400" height="2100" style="object-position: 50% 50%" /><span class="t-name">絢辻 詞</span><span class="t-work">『アマガミ』</span></button></li>
-                <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><span class="thumb-ground g2" aria-hidden="true"></span><img class="thumb-img" src="photos/af087459cf58954f.webp" alt="" width="1560" height="1200" style="object-position: 50% 15%" /><span class="t-name">滝本 ひふみ</span><span class="t-work">『NEW GAME!』</span></button></li>
-                <li><button class="thumb t3" type="button" data-char-link="yoshiko" aria-label="津島善子の紹介へ"><span class="thumb-ground g3" aria-hidden="true"></span><img class="thumb-img" src="photos/4e407769776a05d2.webp" alt="" width="1400" height="2100" style="object-position: 50% 50%" /><span class="t-name">津島 善子</span><span class="t-work">『ラブライブ！<wbr>サンシャイン!!』</span></button></li>
-                <li><button class="thumb t4" type="button" data-char-link="koyane" aria-label="月岡恋鐘の紹介へ"><span class="thumb-ground g4" aria-hidden="true"></span><img class="thumb-img" src="photos/e507bdd838cacf13.webp" alt="" width="1200" height="1800" style="object-position: 50% 20%" /><span class="t-name">月岡 恋鐘</span><span class="t-work">『アイドルマスター　<wbr>シャイニーカラーズ』</span></button></li>
-                <li><button class="thumb t5" type="button" data-char-link="totori" aria-label="トトリの紹介へ"><span class="thumb-ground g5" aria-hidden="true"></span><img class="thumb-img" src="photos/806ccad836537338.webp" alt="" width="1200" height="1800" style="object-position: 50% 15%" /><span class="t-name">トトリ</span><span class="t-work">『トトリの<wbr>アトリエ』</span></button></li>
-                <li><button class="thumb t6" type="button" data-char-link="ayumu" aria-label="上原歩夢の紹介へ"><span class="thumb-ground g6" aria-hidden="true"></span><img class="thumb-img" src="photos/1b271dc689e35b33.webp" alt="" width="1200" height="1800" style="object-position: 50% 24%" /><span class="t-name">上原 歩夢</span><span class="t-work">『ラブライブ！<wbr>虹ヶ咲学園<wbr>スクール<wbr>アイドル<wbr>同好会』</span></button></li>
+                <li><button class="thumb t1" type="button" data-char-link="tsukasa" aria-label="絢辻詞の紹介へ"><span class="thumb-ground g1" aria-hidden="true"></span><img class="thumb-img" src="photos/612d5c2aa0937556.webp" alt="" width="1400" height="2100" style="object-position: 50% 50%" /></button></li>
+                <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><span class="thumb-ground g2" aria-hidden="true"></span><img class="thumb-img" src="photos/af087459cf58954f.webp" alt="" width="1560" height="1200" style="object-position: 50% 15%" /></button></li>
+                <li><button class="thumb t3" type="button" data-char-link="yoshiko" aria-label="津島善子の紹介へ"><span class="thumb-ground g3" aria-hidden="true"></span><img class="thumb-img" src="photos/4e407769776a05d2.webp" alt="" width="1400" height="2100" style="object-position: 50% 50%" /></button></li>
+                <li><button class="thumb t4" type="button" data-char-link="koyane" aria-label="月岡恋鐘の紹介へ"><span class="thumb-ground g4" aria-hidden="true"></span><img class="thumb-img" src="photos/e507bdd838cacf13.webp" alt="" width="1200" height="1800" style="object-position: 50% 20%" /></button></li>
+                <li><button class="thumb t5" type="button" data-char-link="totori" aria-label="トトリの紹介へ"><span class="thumb-ground g5" aria-hidden="true"></span><img class="thumb-img" src="photos/806ccad836537338.webp" alt="" width="1200" height="1800" style="object-position: 50% 15%" /></button></li>
+                <li><button class="thumb t6" type="button" data-char-link="ayumu" aria-label="上原歩夢の紹介へ"><span class="thumb-ground g6" aria-hidden="true"></span><img class="thumb-img" src="photos/1b271dc689e35b33.webp" alt="" width="1200" height="1800" style="object-position: 50% 24%" /></button></li>
               </ul>
       </div>
       <div class="flow-bottom flowpiece" aria-hidden="true"></div>
@@ -2040,28 +2062,41 @@
         }
 
         /* ---------- shared elements ----------
-           Each character has ONE set of elements, owned by
-           its thumbnail: the ground span, the photograph, the
-           name and the work title inside the thumbnail button.
-           Those very nodes are what a character page shows —
-           opening a character MOVES them out of the button
-           into the page (the photograph's classes and
-           rendering change in place — its file does not: the
-           thumbnail and the page share one photograph, Hifumi
-           alone excepted, whose thumbnail is a different
-           photograph by the owner's choice — and the texts
-           take the page's classes), and closing the page
-           moves the same nodes back into the button. There is no second photograph, ground or
-           heading anywhere to align with the first: the
+           Each character has ONE set of elements. The ground
+           span and the photograph are owned by the thumbnail
+           button, as before; the name and the work title are
+           owned by the CHARACTER PAGE — they exist only there,
+           in the view's info column, with the page's type and
+           the page's line breaks, and there is no thumbnail-
+           side text element anywhere (owner, 2026-12-12).
+           On the select screen those very page texts are
+           docked inside the button under a TRANSFORM alone —
+           moved and scaled down onto the thumbnail's text
+           place (see dockTextsInThumb) — the same structure
+           as the photograph, whose thumbnail is the page
+           photo's own rendering at a changed window: one
+           layout, everywhere, and only its transform ever
+           changes. A morph is then nothing but the transform
+           travelling: opening carries it to zero on elements
+           already home in their column, closing carries it
+           back to the docked value, and "landing" is the
+           transform reaching its resting value on an element
+           whose layout has not been touched — there is no
+           handover frame at which a text could be re-laid
+           out, in either direction, for either text.
+           The photograph's travel is unchanged: opening MOVES
+           the shared nodes out of the button into the page
+           (its file does not change — the thumbnail and the
+           page share one photograph, Hifumi alone excepted,
+           whose thumbnail is a different photograph by the
+           owner's choice), and closing moves them back. The
            character view's own photograph element is removed
            here at startup (its file, alt text and dimensions
-           are kept in CHAR_PHOTO and preloaded), and the
-           view's own name / work elements stay in place only
-           as hidden placeholders that mark where the shared
-           texts dock. A morph therefore transforms the thing
-           itself — its first frame is the thumbnail's own
-           rendering at the thumbnail's measured rect, and its
-           last frame is that same node at rest in the page. */
+           are kept in CHAR_PHOTO and preloaded). A morph
+           therefore transforms the things themselves — its
+           first frame is the thumbnail's own rendering at the
+           measured rect, and its last frame is that same node
+           at rest in the page. */
         var CHAR_PHOTO = {};
         var SHARED = {};
         (function initShared() {
@@ -2082,16 +2117,19 @@
             var nm = b.getAttribute("data-char-link");
             var view = document.getElementById("char-" + nm);
             var img = b.querySelector(".thumb-img");
-            SHARED[nm] = {
+            var S = {
               btn: b, view: view,
               visual: view ? view.querySelector(".char-visual") : null,
               info: view ? view.querySelector(".char-info") : null,
-              origName: view ? view.querySelector(".char-name") : null,
-              origWork: view ? view.querySelector(".char-work") : null,
               ground: b.querySelector(".thumb-ground"),
               img: img,
-              name: b.querySelector(".t-name"),
-              work: b.querySelector(".t-work"),
+              /* the texts are the view's OWN name and work
+                 title — their only existence. Their home
+                 anchors (parent + next sibling, read now,
+                 while they rest at home) are where every
+                 return puts them back. */
+              name: view ? view.querySelector(".char-name") : null,
+              work: view ? view.querySelector(".char-work") : null,
               thumbSrc: img ? img.getAttribute("src") : "",
               thumbOp: img ? (img.style.objectPosition || "50% 50%") : "50% 50%",
               /* the thumbnail and the page share ONE photo
@@ -2102,6 +2140,9 @@
                  changes file as the shared element travels. */
               twoFile: !!(img && CHAR_PHOTO[nm] && img.getAttribute("src") !== CHAR_PHOTO[nm].src)
             };
+            if (S.name) { S.nameHome = { parent: S.name.parentNode, next: S.name.nextSibling }; }
+            if (S.work) { S.workHome = { parent: S.work.parentNode, next: S.work.nextSibling }; }
+            SHARED[nm] = S;
           });
         })();
         /* dock the shared ground inside the photo area as its
@@ -2205,120 +2246,201 @@
           if (morphBusy) { return; }
           Object.keys(SHARED).forEach(function (k) { layoutThumbPhoto(SHARED[k]); });
         }
-        /* the width of a thumbnail's text column — from the
-           button's left padding to where its photo begins,
-           less a small breathing gap: the measure both
-           directions plan the shared work title against when
-           it sits in its button. */
-        function thumbAvail(btn) {
-          var btnCs = window.getComputedStyle(btn);
-          var padL = parseFloat(btnCs.paddingLeft) || 0;
-          var frac = parseFloat(btnCs.getPropertyValue("--imgleft")) / 100;
-          if (isNaN(frac)) { frac = 0.45; }
-          return btn.clientWidth * frac - padL - 8;
-        }
-        /* move the shared name / work into the info column,
-           docked in front of the view's hidden placeholders,
-           wearing the page's classes. */
-        function textsIntoChar(S) {
-          S.info.insertBefore(S.name, S.origName);
-          S.name.classList.remove("t-name"); S.name.classList.add("char-name");
-          if (S.origName) { S.origName.style.display = "none"; }
-          S.info.insertBefore(S.work, S.origWork);
-          S.work.classList.remove("t-work"); S.work.classList.add("char-work");
-          if (S.origWork) { S.origWork.style.display = "none"; }
-        }
-        /* move the shared name / work back into the thumbnail
-           button, wearing the thumbnail's classes again, and
-           un-hide the page's placeholders. */
-        function textsIntoThumb(S) {
-          S.btn.appendChild(S.name);
-          S.name.classList.remove("char-name"); S.name.classList.add("t-name");
-          S.btn.appendChild(S.work);
-          S.work.classList.remove("char-work"); S.work.classList.add("t-work");
-          if (S.origName) { S.origName.style.removeProperty("display"); }
-          if (S.origWork) { S.origWork.style.removeProperty("display"); }
-        }
-        /* re-plan the shared work title's line breaks for the
-           column it currently lives in — under one rule above
-           all (owner, 2026-12-12): the CHARACTER PAGE's breaks
-           are canonical. In the page's column the title is
-           planned with the planner as always, and the plan is
-           remembered on S; in the thumbnail the remembered
-           breaks are applied unchanged — only the box width
-           is re-measured, in the thumbnail's own type — so
-           the work title wraps at exactly the same positions
-           on both sides, and a morph between them only ever
-           scales the text like a shape, never re-wraps it.
-           (Before the first visit nothing is remembered yet
-           and the thumbnail falls back to planning its own
-           breaks; the first opening re-plans from the page
-           before it measures anything, so even that flight
-           starts from the unified breaks.) */
-        function replanSharedWork(S, availW) {
-          if (S.work.classList.contains("char-work")) {
-            var range = document.createRange();
-            range.selectNodeContents(S.name);
-            var nameW = range.getBoundingClientRect().width;
-            var plan = planWorkTitle(S.work, nameW, availW);
-            if (plan) {
-              S.charSegs = plan.segs;
-              S.charGroups = plan.groups;
-              applyWorkTitle(S.work, plan);
-            }
-          } else if (!applySharedGroups(S)) {
-            var range2 = document.createRange();
-            range2.selectNodeContents(S.name);
-            var nameW2 = range2.getBoundingClientRect().width;
-            var plan2 = planWorkTitle(S.work, nameW2, availW);
-            if (plan2) { applyWorkTitle(S.work, plan2); }
-          }
-        }
-        /* write the remembered page breaks into the shared
-           work title where it currently sits (its thumbnail),
-           measuring only the box width in the current type.
-           Returns false when no page plan has been remembered
-           yet. */
-        function applySharedGroups(S) {
-          if (!S.charGroups || !S.charSegs) { return false; }
-          var plan = localPlanForGroups(S.work, S.name, S.charSegs, S.charGroups);
-          if (!plan) { return false; }
-          applyWorkTitle(S.work, plan);
-          return true;
-        }
-        /* a plan that keeps the given breaks exactly and only
-           sizes the box for the element's current type: the
-           widest kept line, or the name's rendered width,
-           whichever is wider — the planner's own box rule, at
-           this column's scale. */
-        function localPlanForGroups(workEl, nameEl, segs, groups) {
-          var cs = window.getComputedStyle(workEl);
-          widthMeasurer.style.fontFamily = cs.fontFamily;
-          widthMeasurer.style.fontSize = cs.fontSize;
-          widthMeasurer.style.fontWeight = cs.fontWeight;
-          widthMeasurer.style.letterSpacing = cs.letterSpacing;
-          var maxLine = 0, gi, si;
-          for (gi = 0; gi < groups.length; gi++) {
-            var t = "";
-            for (si = groups[gi][0]; si < groups[gi][1]; si++) { t += segs[si]; }
-            widthMeasurer.textContent = t;
-            var w = widthMeasurer.offsetWidth;
-            if (w > maxLine) { maxLine = w; }
-          }
+        /* ---------- the texts: one layout, transforms only ----------
+           The name and the work title exist ONLY in the
+           character page's info column (see the shared
+           elements note above). Everything about their
+           thumbnail life is a transform: docked in the button
+           they are absolutely positioned at their page size
+           and scaled down (placeThumbTexts), and a morph
+           animates that transform — to zero on the way in,
+           back to the docked value on the way home. Their
+           layout is decided once, for the page's column:
+           the name never wraps, and the work title's breaks
+           are planned against the info column alone
+           (planCharWork) and written once; nothing anywhere
+           re-plans them for a thumbnail, because there is no
+           thumbnail layout to plan for. */
+        /* plan the work title's breaks for the character
+           page's column — the only planning the title ever
+           gets — and remember the plan on S. Runs only when
+           the column is measurable (the panel showing this
+           view); a title whose column cannot be measured
+           keeps the plan it already has. */
+        function planCharWork(S) {
+          if (!S || !S.work || !S.name || !S.info) { return; }
+          var availW = S.info.clientWidth;
+          if (availW <= 0) { return; }
           var range = document.createRange();
-          range.selectNodeContents(nameEl);
+          range.selectNodeContents(S.name);
           var nameW = range.getBoundingClientRect().width;
-          if (nameW <= 0 && maxLine <= 0) { return null; }
-          return { segs: segs, groups: groups, boxW: Math.max(nameW, maxLine) };
+          /* a name measured in its button is rendered at the
+             docked scale: plan against its natural width. */
+          if (S.name.parentNode === S.btn && S.thumbSN) { nameW = nameW / S.thumbSN; }
+          if (nameW <= 0) { return; }
+          var plan = planWorkTitle(S.work, nameW, availW);
+          if (plan) { S.workPlan = plan; applyWorkTitle(S.work, plan); }
         }
-        /* the SHARED entry a work-title element belongs to,
-           or null for the views' own placeholder titles. */
-        function sharedForEl(el) {
-          var found = null;
-          Object.keys(SHARED).forEach(function (k) {
-            if (SHARED[k].work === el) { found = SHARED[k]; }
+        /* re-assert the work title's planned box width: the
+           freeze of a morph sets and then removes an inline
+           width on the flying elements, and the plan's width
+           is the one the resting layout — in the column and
+           in the button alike — is measured against. */
+        function assertWorkWidth(S) {
+          if (S && S.work && S.workPlan) {
+            S.work.style.width = (Math.ceil(S.workPlan.boxW) + 2) + "px";
+          }
+        }
+        /* the texts' natural geometry at home in the info
+           column, captured while they rest there untransformed:
+           the name's glyph rect (textRectOf — the box is the
+           whole column and says nothing about the type), the
+           glyphs' offset inside that box, and the work title's
+           box. placeThumbTexts places the docked copies from
+           these sizes alone, so the numbers stay valid wherever
+           the column itself happens to sit on screen. */
+        function captureTextHome(S) {
+          if (!S || !S.name || !S.work) { return; }
+          var nb = S.name.getBoundingClientRect();
+          var nt = textRectOf(S.name);
+          var wb = S.work.getBoundingClientRect();
+          if (nt.width <= 0 || wb.width <= 0) { return; }
+          S.homeGeom = {
+            nameTextH: nt.height,
+            nameOffX: nt.left - nb.left,
+            nameOffY: nt.top - nb.top,
+            workBoxH: wb.height
+          };
+        }
+        /* resolve one of the button's target type sizes
+           (--tname-fs / --twork-fs) to pixels, through the
+           width measurer: the stylesheet owns the values,
+           including their media queries, and this only reads
+           what they come to at the current viewport. */
+        function thumbFontPx(btn, prop) {
+          var spec = window.getComputedStyle(btn).getPropertyValue(prop).trim();
+          if (!spec) { return 0; }
+          widthMeasurer.style.fontSize = spec;
+          var px = parseFloat(window.getComputedStyle(widthMeasurer).fontSize);
+          return isNaN(px) ? 0 : px;
+        }
+        /* place the visiting texts in their button: each is
+           positioned so its RENDERED (scaled) form stands
+           where the thumbnail's text block stood — the name's
+           glyphs on the button's left padding line, the work
+           title's box under them with the button's own gap,
+           the pair centred as a group in the button's height —
+           under a uniform scale per element, the ratio of the
+           button's target type size to the page's. Nothing
+           about the elements' own layout is touched: the
+           inline left / top / transform written here are the
+           whole of their thumbnail existence. */
+        function placeThumbTexts(S) {
+          if (!S || !S.name || !S.work || !S.homeGeom) { return; }
+          var btn = S.btn, g = S.homeGeom;
+          var cs = window.getComputedStyle(btn);
+          var padL = parseFloat(cs.paddingLeft) || 0;
+          var gap = parseFloat(cs.rowGap);
+          if (isNaN(gap)) { gap = 2; }
+          var nameFs = parseFloat(window.getComputedStyle(S.name).fontSize) || 16;
+          var workFs = parseFloat(window.getComputedStyle(S.work).fontSize) || 16;
+          var tNameFs = thumbFontPx(btn, "--tname-fs") || nameFs;
+          var tWorkFs = thumbFontPx(btn, "--twork-fs") || workFs;
+          var sN = tNameFs / nameFs, sW = tWorkFs / workFs;
+          /* the button's height, from the button itself —
+             with one exception: while a character page is
+             open the thumbnail layer is out of the document
+             (sub-active), so a re-place triggered then (the
+             font landing mid-visit, a resize) would read a
+             height of zero and centre the group on nothing.
+             The last height measured while the layer was in
+             the document is remembered on S and used
+             instead; the next placement with the layer back
+             (a closing morph's own dock, above all) measures
+             the real height again. */
+          var btnH = btn.clientHeight;
+          if (btnH > 0) { S.btnH = btnH; } else { btnH = S.btnH || 0; }
+          var groupH = g.nameTextH * sN + gap + g.workBoxH * sW;
+          var groupTop = Math.max(0, (btnH - groupH) / 2);
+          S.name.style.left = (padL - g.nameOffX * sN) + "px";
+          S.name.style.top = (groupTop - g.nameOffY * sN) + "px";
+          S.name.style.transform = "scale(" + sN + ")";
+          S.work.style.left = padL + "px";
+          S.work.style.top = (groupTop + g.nameTextH * sN + gap) + "px";
+          S.work.style.transform = "scale(" + sW + ")";
+          S.thumbSN = sN; S.thumbSW = sW;
+        }
+        /* dock the page texts in the thumbnail button, in
+           their transformed resting state — the select
+           screen's way of showing them, and the exact state
+           a closing morph lands on. Idempotent: a pair
+           already docked is simply re-placed. */
+        function dockTextsInThumb(S) {
+          if (!S || !S.name || !S.work) { return; }
+          if (S.name.parentNode !== S.btn) { S.btn.appendChild(S.name); }
+          if (S.work.parentNode !== S.btn) { S.btn.appendChild(S.work); }
+          assertWorkWidth(S);
+          placeThumbTexts(S);
+        }
+        /* bring the page texts home to their anchors in the
+           info column and take the docked placement off:
+           what remains is the element in its one layout,
+           untransformed — the state an opening morph's
+           flight ends on, reached before the flight is even
+           measured, so the flight's last frame and the
+           resting page are the same rendering by
+           construction. */
+        function textsHome(S) {
+          if (!S || !S.name || !S.work) { return; }
+          if (S.nameHome && S.name.parentNode !== S.info) {
+            S.nameHome.parent.insertBefore(S.name, S.nameHome.next);
+          }
+          if (S.workHome && S.work.parentNode !== S.info) {
+            S.workHome.parent.insertBefore(S.work, S.workHome.next);
+          }
+          [S.name, S.work].forEach(function (el) {
+            el.style.removeProperty("left");
+            el.style.removeProperty("top");
+            el.style.removeProperty("transform");
           });
-          return found;
+          assertWorkWidth(S);
+        }
+        /* measure and plan every character's texts in their
+           page layout, and re-place the ones resting in
+           their buttons: run at startup, when the web font
+           lands, and when the viewport settles at a new
+           size. With no character page open, the panel is
+           laid out invisibly for the pass (each view in
+           turn), so every character's one layout is decided
+           from real geometry before any thumbnail shows it;
+           while a page is open, only that page is measured,
+           and the docked texts of the others are re-placed
+           from their captured geometry (their own layouts
+           are re-measured on their next visit, and a closing
+           morph always measures its landing from the docked
+           elements themselves, so nothing can drift). */
+        function refreshTextLayouts() {
+          if (morphBusy) { return; }
+          if (charPanel.classList.contains("active")) {
+            var cur = SHARED[currentCharName];
+            if (cur) { planCharWork(cur); captureTextHome(cur); }
+          } else {
+            var keep = currentCharName;
+            charPanel.style.visibility = "hidden";
+            charPanel.classList.add("active");
+            Object.keys(SHARED).forEach(function (k) {
+              showChar(k);
+              planCharWork(SHARED[k]);
+              captureTextHome(SHARED[k]);
+            });
+            showChar(keep);
+            charPanel.classList.remove("active");
+            charPanel.style.removeProperty("visibility");
+          }
+          Object.keys(SHARED).forEach(function (k) {
+            var S = SHARED[k];
+            if (S.name && S.name.parentNode === S.btn) { placeThumbTexts(S); }
+          });
         }
         /* move every shared element back into its thumbnail
            button with no flight — the reduced-motion way
@@ -2329,7 +2451,7 @@
           groundIntoThumb(S);
           unfixImg(S.img);
           photoIntoThumb(S);
-          textsIntoThumb(S);
+          dockTextsInThumb(S);
           S.visual.classList.remove("morph-noground");
           S.visual.classList.remove("morph-noframe");
         }
@@ -2342,7 +2464,7 @@
           groundIntoVisual(S);
           S.visual.classList.add("morph-noground");
           photoIntoVisual(S, name);
-          textsIntoChar(S);
+          textsHome(S);
         }
 
         /* Opening a character is a shared-element morph of the
@@ -2599,19 +2721,19 @@
            through a range over its contents — not the
            element's box. The shared name is measured this
            way at both ends of a morph (owner, 2026-12-12):
-           in its thumbnail the name is a shrink-to-fit span
-           whose box IS its text, but on the character page
-           it is a block heading whose box is the whole info
-           column, so a flight measured on the boxes scales
-           the name by two widths that have nothing to do
-           with the type — the glyphs start and land at the
-           wrong size and jump when the resting rendering
-           takes over. Measured on the text at both ends,
-           flipFrom's one uniform scale is exactly the
-           change in the name's type size, and the name —
-           which never wraps (see .t-name / .char-name) —
-           is the same single line at both ends and at every
-           point between: only its size ever changes. */
+           in its thumbnail the name stands under a scale
+           whose rendered glyphs are what the eye sees, and
+           on the character page it is a block heading whose
+           box is the whole info column, so a flight measured
+           on the boxes would scale the name by two widths
+           that have nothing to do with the type — the glyphs
+           would start and land at the wrong size and jump
+           when the resting rendering takes over. Measured
+           on the text at both ends, flipFrom's one uniform
+           scale is exactly the change in the name's rendered
+           size, and the name — which never wraps — is the
+           same single line at both ends and at every point
+           between: only its size ever changes. */
         function textRectOf(el) {
           var range = document.createRange();
           range.selectNodeContents(el);
@@ -2781,8 +2903,10 @@
            wrapping: the title's segments (the runs of text
            between its <wbr> boundaries) are measured in the
            title's own type, and the layout follows the same
-           rules on every page — thumbnails and character pages
-           alike:
+           rules for the one column the title is ever laid out
+           in — the character page's (its thumbnail showing is
+           the same layout under a transform, so it needs no
+           rules of its own):
            - a title that fits the text column stays on ONE
              line, however short the name above it is;
            - a longer title is split at segment boundaries
@@ -2806,20 +2930,17 @@
            at explicit widths, and rewriting one mid-flight
            would rewrite the flight's own endpoints; the
            morph's cleanup re-runs the layout once, at the
-           end, from the resting geometry, and that single
-           re-run is where the endpoint is decided. And a
+           end — and because an unchanged plan is not
+           re-written (see applyWorkTitle), that re-run
+           leaves a landed text exactly as it flew unless
+           the plan itself has genuinely changed. And a
            resize is not measured on the first frame that
            reports it (see the resize listener below): the
            viewport size must have settled first, so the
            final breaks are decided exactly once, from the
            size the screen actually comes to rest at — a
            rotation no longer leaves behind breaks that
-           were chosen for a size passed through on the way.
-           Each re-run itself measures EVERY title first and
-           writes only afterwards (planWorkTitle, then
-           applyWorkTitle), so no write can invalidate a
-           measurement taken later in the same pass, and the
-           page is never painted in a half-measured state. */
+           were chosen for a size passed through on the way. */
         var widthMeasurer = document.createElement("span");
         widthMeasurer.style.cssText = "position:absolute; left:-9999px; top:0; visibility:hidden; white-space:nowrap;";
         document.body.appendChild(widthMeasurer);
@@ -2923,8 +3044,20 @@
            chosen breaks as <br>s, and the box sized to fit
            them. Kept apart from the planning so a whole pass
            can measure every title against the untouched page
-           before any of them is rewritten. */
+           before any of them is rewritten. A plan identical
+           to the one already written is NOT written again —
+           only the box width is re-asserted: re-writing the
+           same breaks would re-lay the text out for nothing,
+           and at a morph's landing (whose cleanup re-runs
+           the layout) that is exactly the re-layout the
+           transform-only structure exists to remove. */
         function applyWorkTitle(workEl, plan) {
+          var sig = plan.groups.map(function (g) { return g.join("-"); }).join("/") + "|" + Math.ceil(plan.boxW);
+          if (workEl._planSig === sig) {
+            workEl.style.width = (Math.ceil(plan.boxW) + 2) + "px";
+            return;
+          }
+          workEl._planSig = sig;
           workEl.textContent = "";
           plan.groups.forEach(function (g, gi) {
             if (gi > 0) { workEl.appendChild(document.createElement("br")); }
@@ -2933,75 +3066,42 @@
           });
           workEl.style.width = (Math.ceil(plan.boxW) + 2) + "px";
         }
-        /* one pass over every work title, in two phases:
-           first every title is measured and planned against
-           the page exactly as it stands, then — and only
-           then — the plans are written, so the page is never
-           painted half-measured and no write can invalidate
-           a measurement taken later in the same pass. A pass
-           that arrives while a morph is flying (the web font
-           landing, a resize) is deferred rather than allowed
-           to rewrite the flying headings: the morph's own
-           cleanup calls this with fromMorphEnd set, once the
-           elements are back in their resting layout, and that
-           single re-run decides the endpoint. */
+        /* one pass over every character's work title,
+           planning each against its PAGE column alone (see
+           planCharWork): titles whose column is not
+           measurable keep the plan they have, and a plan
+           that comes out unchanged is not re-written (see
+           applyWorkTitle), so a pass can never disturb a
+           resting text. A pass that arrives while a morph
+           is flying (the web font landing, a resize) is
+           deferred rather than allowed to touch the flying
+           headings: the morph's own cleanup calls this with
+           fromMorphEnd set, once the elements are back in
+           their resting layout. The fuller re-measure —
+           planning plus re-capturing the home geometry and
+           re-placing the docked texts — is
+           refreshTextLayouts, which the font and resize
+           hooks call instead. */
         function syncWorkWidths(fromMorphEnd) {
           if (morphBusy && !fromMorphEnd) { return; }
-          var scopes = document.querySelectorAll(".thumb, .char-view");
-          var plans = [];
-          var i;
-          for (i = 0; i < scopes.length; i++) {
-            var nameEl = scopes[i].querySelector(".t-name, .char-name");
-            var workEl = scopes[i].querySelector(".t-work, .char-work");
-            if (!nameEl || !workEl) { continue; }
-            var isThumb = scopes[i].classList.contains("thumb");
-            var S = sharedForEl(workEl);
-            if (S && isThumb && S.charGroups && S.charSegs) {
-              /* a shared title resting in its thumbnail
-                 keeps its page's remembered breaks (see
-                 replanSharedWork): only the box width is
-                 planned here, in the thumbnail's own type. */
-              var lp = localPlanForGroups(workEl, nameEl, S.charSegs, S.charGroups);
-              if (lp) { plans.push({ el: workEl, plan: lp }); }
-              continue;
-            }
-            var range = document.createRange();
-            range.selectNodeContents(nameEl);
-            var nameW = range.getBoundingClientRect().width;
-            if (nameW <= 0) { continue; }
-            /* the text column this title may use: on a
-               thumbnail, from the button's left padding to
-               where its photo begins (the --imgleft line),
-               with a small breathing gap; on a character
-               page, the info column's full width. */
-            var availW = 0;
-            if (isThumb) {
-              availW = thumbAvail(scopes[i]);
-            } else {
-              var info = scopes[i].querySelector(".char-info");
-              availW = info ? info.clientWidth : 0;
-            }
-            var plan = planWorkTitle(workEl, nameW, availW);
-            if (plan) {
-              var entry = { el: workEl, plan: plan };
-              /* a shared title planned in its page column:
-                 its breaks become the remembered canonical
-                 ones when the plan is written (phase two). */
-              if (S && !isThumb) { entry.cacheFor = S; }
-              plans.push(entry);
-            }
-          }
-          for (i = 0; i < plans.length; i++) {
-            applyWorkTitle(plans[i].el, plans[i].plan);
-            if (plans[i].cacheFor) {
-              plans[i].cacheFor.charSegs = plans[i].plan.segs;
-              plans[i].cacheFor.charGroups = plans[i].plan.groups;
-            }
-          }
+          Object.keys(SHARED).forEach(function (k) { planCharWork(SHARED[k]); });
         }
         syncWorkWidths();
         layoutThumbPhotos();
-        if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { syncWorkWidths(); }); }
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () {
+            /* the font landing changes every text measure:
+               re-plan, re-capture and re-place the texts
+               wholesale (see refreshTextLayouts). If a morph
+               is in flight the refresh defers itself; retry
+               once it has landed. */
+            if (morphBusy) {
+              window.setTimeout(function () { refreshTextLayouts(); }, MORPH_MS + 150);
+            } else {
+              refreshTextLayouts();
+            }
+          });
+        }
         /* a resize is acted on only once the viewport size
            has settled — the same size read on two frames in
            a row. Turning the device (or a window still being
@@ -3020,7 +3120,7 @@
           var step = function () {
             syncRaf = 0;
             var w = window.innerWidth, h = window.innerHeight;
-            if (w === syncW && h === syncH) { syncWorkWidths(); fitCharPhotos(); layoutThumbPhotos(); return; }
+            if (w === syncW && h === syncH) { refreshTextLayouts(); fitCharPhotos(); layoutThumbPhotos(); return; }
             syncW = w; syncH = h;
             syncRaf = window.requestAnimationFrame(step);
           };
@@ -3169,7 +3269,7 @@
           showChar(name);
           syncWorkWidths();
           var view = document.getElementById("char-" + name);
-          if (reduceMotion.matches || !btn || !view) { if (view) { dockSharedInChar(name); placeRuleInCharNow(view); } showPanel("characters"); var Sr = SHARED[name]; if (Sr && Sr.info) { replanSharedWork(Sr, Sr.info.clientWidth); } fitCharPhotos(); layoutAlbumLists(); saveStateHash(); return; }
+          if (reduceMotion.matches || !btn || !view) { if (view) { dockSharedInChar(name); placeRuleInCharNow(view); } showPanel("characters"); var Sr = SHARED[name]; if (Sr) { planCharWork(Sr); } fitCharPhotos(); layoutAlbumLists(); saveStateHash(); return; }
           var S = SHARED[name];
           if (!S || !S.img) { showPanel("characters"); fitCharPhotos(); layoutAlbumLists(); saveStateHash(); return; }
           var visual = S.visual;
@@ -3184,26 +3284,18 @@
           charPanel.classList.add("morphing");
           saveStateHash();
           layoutAlbumLists();
-          /* the line breaks are unified BEFORE anything is
-             measured (owner, 2026-12-12): the shared texts
-             visit the page's column first, where the work
-             title's breaks are planned — the canonical plan,
-             remembered by replanSharedWork — and are then put
-             back in the button wearing those same breaks, so
-             the thumbnail rendering the flight starts from
-             already wraps exactly where the page wraps. The
-             flight itself then only ever scales the texts
-             like shapes: no re-wrap can appear at either end
-             of it, on any visit, including the first. */
-          textsIntoChar(S);
-          replanSharedWork(S, info.clientWidth);
-          textsIntoThumb(S);
-          replanSharedWork(S, thumbAvail(btn));
           /* the flight's starting geometry, measured from the
              shared elements themselves where they rest in the
              thumbnail — the ground's box (the button's box),
              the photograph's box, the work title's box, and
              the name's own text rect (see textRectOf: the
+             name is measured on its glyphs, never on its
+             box, so the flight's scale is the type-size
+             change and nothing else). The texts are measured
+             in their docked state: the page's own name and
+             work title under their resting transform in the
+             button, rendered exactly as the select screen
+             shows them.
              name is measured on its glyphs, never on its
              box, so the flight's scale is the type-size
              change and nothing else).
@@ -3227,12 +3319,13 @@
           photoIntoVisual(S, name);
           fitCharPhotos();
           var geo = photoGeo(name, box, op, S.img, visual);
-          /* the shared texts move into the info column and
-             take the page's classes; their line breaks are
-             re-planned for this column before their resting
-             rects are measured. */
-          textsIntoChar(S);
-          replanSharedWork(S, info.clientWidth);
+          /* the shared texts come home to the info column —
+             their only layout — before their resting rects
+             are measured: home is where the flight lands,
+             and it lands by the transform reaching zero on
+             elements already resting there, so the rects
+             measured now are the landing itself. */
+          textsHome(S);
           var infoRect = info.getBoundingClientRect();
           var toName = textRectOf(S.name);
           var toWork = S.work.getBoundingClientRect();
@@ -3399,19 +3492,20 @@
           var fromRule = ruleVisiting ? sharedRule.getBoundingClientRect() : rule.getBoundingClientRect();
           var geo = photoGeo(name, box, op, S.img, visual);
           /* measure the texts' thumbnail rects from the
-             elements themselves: they move into the button,
-             take the thumbnail's classes, re-plan the work
-             title for the thumbnail column, and are measured;
-             then they move back into the info column, take
-             the page's classes and breaks again, and are
-             frozen at the page rects measured above. No other
-             element is ever measured in their place. */
-          textsIntoThumb(S);
-          replanSharedWork(S, thumbAvail(btn));
+             elements themselves: they are docked in the
+             button — their resting transformed state there,
+             the very state the cleanup returns them to — and
+             measured; then they come home and are frozen at
+             the page rects measured above. Their layout is
+             not touched by any of this: the dock is a
+             transform, the flight is a transform, and the
+             landing is the transform arriving at the docked
+             value. No other element is ever measured in
+             their place. */
+          dockTextsInThumb(S);
           var toName = textRectOf(S.name);
           var toWork = S.work.getBoundingClientRect();
-          textsIntoChar(S);
-          replanSharedWork(S, info.clientWidth);
+          textsHome(S);
           var infoRect = info.getBoundingClientRect();
           /* a return swipe hands over its drag offset and the
              finger's velocity (a desktop click passes nothing
@@ -3568,19 +3662,21 @@
                ground, photograph, name, work title — each
                becoming the thumbnail's own again in place:
                the ground's flight styles come off, the
-               photograph's file and rendering swap back, the
-               texts take the thumbnail's classes. All of it
-               happens in this one frame, at the geometry the
-               flight landed on, so nothing on screen moves
-               when the resting thumbnail takes over from the
-               flight — it is the flight, continued. */
+               photograph's file and rendering swap back, and
+               the texts are docked under their resting
+               transform — the value the flight's last frame
+               arrived at, so the resting thumbnail is the
+               flight, continued. All of it happens in this
+               one frame, at the geometry the flight landed
+               on, so nothing on screen moves when the
+               resting thumbnail takes over. */
             groundIntoThumb(S);
             unfixImg(S.img);
             S.img.style.removeProperty("-webkit-mask-image");
             S.img.style.removeProperty("mask-image");
             photoIntoThumb(S);
             unfreezeEl(S.name); unfreezeEl(S.work); unfreezeEl(rule);
-            textsIntoThumb(S);
+            dockTextsInThumb(S);
             info.classList.remove("morph-freeze");
             visual.classList.remove("morph-noframe");
             visual.classList.remove("morph-noground");
@@ -3690,6 +3786,20 @@
           }
           st.id = window.requestAnimationFrame(frame);
         }
+        /* The return swipe is accepted from EVERY region of
+           the character page (owner, 2026-12-12): this one
+           panel-wide handler takes the touch wherever it
+           begins — the name column on the LEFT of the screen,
+           the photograph, and the album band across the
+           bottom, the LOWER-LEFT included. No element on the
+           page fences its touches off from this handler (the
+           album list in particular lets them bubble up: see
+           the note where its rows are built), and there is
+           deliberately no test of where on the page the
+           finger landed — the direction test in the move
+           handler below is the only gate, so the left side
+           and the lower-left answer the swipe exactly like
+           the rest of the page. */
         charPanel.addEventListener("touchstart", function (e) {
           if (e.touches.length !== 1 || !phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { charSwipe = null; return; }
           var view = charPanel.querySelector(".char-view.active");
@@ -3968,12 +4078,21 @@
           var albums = ALBUMS[mount.getAttribute("data-album-for")] || [];
           var rows = document.createElement("div");
           rows.className = "album-rows";
-          /* touches that begin on the list belong to the list:
-             they never start the character page's return swipe
-             (its handlers sit on the panel, above this element),
-             and a vertical drag scrolls the list itself. */
-          mount.addEventListener("touchstart", function (e) { e.stopPropagation(); }, { passive: true });
-          mount.addEventListener("touchmove", function (e) { e.stopPropagation(); }, { passive: true });
+          /* touches that begin on the list are NOT fenced
+             off from the character page's return swipe
+             (owner, 2026-12-12): they bubble to the panel
+             like every other touch on the page, so a return
+             swipe may start here — the lower-left of the
+             screen included — exactly as it may start on the
+             name column on the left or on the photograph.
+             The panel's own direction test arbitrates the
+             sharing: a drag that stays vertical is never
+             claimed by the swipe, and the list's own scroll
+             proceeds untouched; the moment a drag turns into
+             the down-right return swipe, the panel claims it
+             and prevents the scroll on that same move, so
+             the two gestures never fight and no region of
+             the page is dead to the way back. */
           albums.forEach(function (album, i) {
             var b = document.createElement("button");
             b.type = "button";
@@ -4037,6 +4156,16 @@
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(function () { layoutAlbumLists(); });
         }
+
+        /* Startup: decide every character's one text layout
+           (see refreshTextLayouts) and dock the texts in
+           their buttons, so the select screen — whenever it
+           is reached — shows them in their resting
+           transformed state from its first frame. A page
+           restored straight onto a character brings that
+           character's pair home again in the restore below. */
+        refreshTextLayouts();
+        Object.keys(SHARED).forEach(function (k) { dockTextsInThumb(SHARED[k]); });
 
         /* Restore the screen named by the URL fragment, so a
            reload — pull-to-refresh above all — reopens on the
