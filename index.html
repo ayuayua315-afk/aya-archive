@@ -11,7 +11,7 @@
     <meta name="description" content="美少女着ぐるみ 6人のポートフォリオサイト。絢辻詞・滝本ひふみ・津島善子・月岡恋鐘・トトリ・上原歩夢。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Shippori+Mincho+B1:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Noto+Sans+Display:wght@200&family=Shippori+Mincho+B1:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap" rel="stylesheet" />
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
 
@@ -288,9 +288,15 @@
           rgba(10, 10, 12, 1) min(58.7svh, 47vw));
       }
       /* title block: sits OUTSIDE the sliding track so it never leaves
-         the screen. Home state: left edge at 44.5% of the screen width,
+         the screen. Home state: left edge at 42.9% of the screen width,
          which puts the left edge of the second A of "AYA'S" at the
-         horizontal center. Entered state: it glides to the left edge
+         horizontal center — the percentage was re-measured for the
+         title's thin sans face and wider letter-spacing (owner,
+         2026-12-13, see the h1 rule below): the second A now begins
+         about 2.0em into the line (A + Y + two letter-spaces), about
+         7.1% of the width at the title's 3.6vw size, so the block
+         starts that much further left than it did in the serif.
+         Entered state: it glides to the left edge
          at its full top-screen size — the title never shrinks — and
          stays as the title on the black area while the band slides
          by one photo-layer width. (Phones keep their own shrinking
@@ -298,7 +304,7 @@
          size.) */
       .top-copy {
         position: absolute; z-index: 2;
-        left: calc(44.5% + (clamp(22px, 3.5vw, 56px) - 44.5%) * var(--p, 0));
+        left: calc(42.9% + (clamp(22px, 3.5vw, 56px) - 42.9%) * var(--p, 0));
         /* centred on the visible viewport's height. */
         right: 0; top: calc(var(--stable-h) / 2); transform: translateY(-50%);
         padding-right: clamp(24px, 4vw, 72px);
@@ -347,7 +353,16 @@
         margin: calc(20px - 8px * var(--p, 0)) 0 calc(40px - 26px * var(--p, 0)); opacity: .85;
       }
       h1 {
-        font-family: "Cormorant Garamond", serif; font-weight: 500;
+        /* the title alone changes face (owner, 2026-12-13):
+           a thin sans — Noto Sans Display at its ExtraLight
+           weight — with wider letter-spacing than the serif
+           it replaces. Its SIZE is untouched: every size
+           term below is the one the serif title had. No
+           other text on the page takes this face: the labels
+           and the Enter arrow keep Cormorant Garamond, and
+           the character names are their own outlined
+           figures. */
+        font-family: "Noto Sans Display", "Zen Kaku Gothic New", sans-serif; font-weight: 200;
         /* one size in both states: the title is exactly as large on
            the select screen as on the top screen. The size follows
            the screen: at full width it is the full clamp() size
@@ -360,9 +375,9 @@
            free width — the black column minus the title's own
            entered-state left offset and a safety margin — by
            the title's full ONE-LINE measure: "AYA'S ARCHIVE"
-           set in Cormorant Garamond at .18em letter-spacing
-           runs about 9.5em wide (glyphs ≈7.2em + spacing
-           ≈2.3em), so the factor is 1/9.8 ≈ 0.102. (An earlier
+           set in Noto Sans Display at .34em letter-spacing
+           runs about 11.7em wide (glyphs ≈7.3em + spacing
+           ≈4.4em), so the factor is 1/12 ≈ 0.083. (An earlier
            factor of 0.185 priced the title as if it wrapped to
            two lines; it never wraps on desktop, so at narrow
            widths the one line ran wider than the cap allowed
@@ -373,9 +388,9 @@
            smaller once it sits at the left of the select
            screen (--p = 1), gliding with the move itself.
            Phones override this size entirely below. */
-        font-size: calc(clamp(1.05rem, min(3.6vw, calc((100vw - var(--sw) - clamp(22px, 3.5vw, 56px) - 30px) * 0.102)), 4.2rem) * (1 - 0.07 * var(--p, 0)));
+        font-size: calc(clamp(1.05rem, min(3.6vw, calc((100vw - var(--sw) - clamp(22px, 3.5vw, 56px) - 30px) * 0.083)), 4.2rem) * (1 - 0.07 * var(--p, 0)));
         line-height: 1.25;
-        letter-spacing: .18em; text-transform: uppercase; margin: 0; color: var(--ink);
+        letter-spacing: .34em; text-transform: uppercase; margin: 0; color: var(--ink);
         transition: color .3s ease;
       }
       .hero-cta {
@@ -590,13 +605,13 @@
          so the whole composition is balanced around the
          screen's centre at any window size. Only the ENTERED
          end of the title's travel changes: at --p = 0 the
-         title is at its established top-page place (44.5%),
+         title is at its established top-page place (42.9%),
          untouched, exactly as before. The title's size cap
          is likewise measured inside the stage: the black
          column between the title and the thumbnails is
          --stage-w - --sw wide, wherever the stage sits. */
       @media (min-width: 860px) {
-        .top-copy { left: calc(44.5% + (var(--cx) + 48px - 44.5%) * var(--p, 0)); }
+        .top-copy { left: calc(42.9% + (var(--cx) + 48px - 42.9%) * var(--p, 0)); }
         /* the size cap blends with --p between the two
            measures: at --p = 0 (the top screen) the cap is
            exactly the original one — the free width of the
@@ -606,7 +621,7 @@
            measure (the black column inside the centred
            stage), reaching it at --p = 1 on the select
            screen. */
-        h1 { font-size: calc(clamp(1.05rem, min(3.6vw, calc(((100vw - var(--sw) - clamp(22px, 3.5vw, 56px) - 30px) * (1 - var(--p, 0)) + (var(--stage-w) - var(--sw) - 30px) * var(--p, 0)) * 0.102)), 4.2rem) * (1 - 0.07 * var(--p, 0))); }
+        h1 { font-size: calc(clamp(1.05rem, min(3.6vw, calc(((100vw - var(--sw) - clamp(22px, 3.5vw, 56px) - 30px) * (1 - var(--p, 0)) + (var(--stage-w) - var(--sw) - 30px) * var(--p, 0)) * 0.083)), 4.2rem) * (1 - 0.07 * var(--p, 0))); }
         .select-head-fixed { left: calc(var(--cx) + var(--stage-w) - var(--sw)); }
         .thumb-layer { margin-left: calc(var(--cx) + var(--stage-w) - var(--sw) + 48px); }
         .scroll-hint { left: calc(var(--cx) + var(--stage-w) - var(--sw)); }
@@ -1220,6 +1235,28 @@
          balanced breaks at the <wbr> boundaries when it
          does not. */
       .char-work { color: var(--ink-soft); font-size: .95rem; letter-spacing: .1em; margin: 0; line-height: 1.7; word-break: keep-all; text-shadow: 0 1px 10px rgba(0,0,0,.6); }
+      /* ---------- desktop: the name block stands at the top
+         of its column, centred (owner, 2026-12-13) ----------
+         On wide screens the name, the rule and the work
+         title no longer rest in the vertical middle of the
+         left column: the block stands at the column's top —
+         level with the photograph's own top inset — and is
+         centred horizontally within the column, the same
+         centre-based placement the select screen's stage
+         follows. The album list below takes the space the
+         block leaves behind: layoutAlbumLists already
+         measures the list's top from the work title's own
+         bottom and its height down to the view's foot, so
+         the list grows by exactly the freed stretch with no
+         script change. The morph is untouched — it measures
+         the headings' resting rects wherever this layout
+         puts them, so the flights land on the new places by
+         construction. Phones keep the vertically centred
+         block they have always had (see the max-width:
+         859px rules below). */
+      @media (min-width: 860px) {
+        .char-info { justify-content: flex-start; align-items: center; }
+      }
       /* ---------- outlined texts (owner, 2026-12-13) ----------
          The character names and work titles are no longer
          font text: each is an inline SVG of baked glyph
