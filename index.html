@@ -626,7 +626,7 @@
          itself never moves. */
       .thumb {
         flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden;
-        display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px;
+        display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 24px;
         padding: 10px 28px; text-align: left; width: 100%;
         border: none; color: var(--ink);
         --imgleft: 45%;
@@ -736,17 +736,18 @@
         transform-origin: 0 0;
         opacity: var(--tp);
       }
-      /* the select screen's thumbnails sit a little brighter
-         than the photograph itself (owner, 2026-12-13): the
-         lift lives ONLY on this thumbnail rendering — the
-         character page's own rendering of the same element
-         carries no filter at all, and the morph's keyframes
-         carry the brightness with the flight (see imgKeyM
-         in the script), easing it to the page's natural
-         brightness on the way in and back up on the way
-         home, so no step ever shows at either landing. */
-      .thumb-img { filter: brightness(1.18); }
-      .thumb:hover .thumb-img { filter: brightness(1.26); }
+      /* the photograph keeps its natural brightness in the
+         thumbnails (owner, 2026-12-13, correcting the same
+         day's lift of the photo itself): what is brightened
+         instead is the character-colour ground behind it
+         (the g1–g6 / c1–c6 values below). The only lift
+         left on the photo is the slight hover feedback the
+         button has always had, and the morph's keyframes
+         carry a constant natural brightness (see imgKeyM
+         in the script), so no step shows at either landing
+         of a flight. */
+      .thumb-img { filter: brightness(1); }
+      .thumb:hover .thumb-img { filter: brightness(1.08); }
       .thumb-img { transition: filter .25s ease; }
       /* per-character button tints, assigned individually:
          Tsukasa gray, Hifumi rose (the tint Yoshiko's button had
@@ -757,12 +758,12 @@
          flies between them in a morph (see .morph-frame-el)
          carries exactly the ground it lands on — no seam, no
          step between two different grounds. */
-      .thumb-ground.g1 { background: #151518; }
-      .thumb-ground.g2 { background: #170f13; }
-      .thumb-ground.g3 { background: #0f131c; }
-      .thumb-ground.g4 { background: #15101e; }
-      .thumb-ground.g5 { background: #161210; }
-      .thumb-ground.g6 { background: #190f14; }
+      .thumb-ground.g1 { background: #1e1e23; }
+      .thumb-ground.g2 { background: #20161b; }
+      .thumb-ground.g3 { background: #171c26; }
+      .thumb-ground.g4 { background: #1e1828; }
+      .thumb-ground.g5 { background: #1f1a17; }
+      .thumb-ground.g6 { background: #23161c; }
       /* the character's name NEVER wraps (owner,
          2026-12-12): it is one line on the character page,
          and that same one line is what the thumbnail shows —
@@ -797,7 +798,7 @@
       .thumb-list li:nth-child(5) .thumb { --i: 4; }
       .thumb-list li:nth-child(6) .thumb { --i: 5; }
       @media (max-width: 1100px) {
-        .thumb { gap: 9px; padding: 10px 20px; }
+        .thumb { gap: 20px; padding: 10px 20px; }
         .thumb { --twork-fs: .72rem; }
       }
       .text-btn {
@@ -1125,12 +1126,12 @@
          plus the diagonal falloff made the left of the
          photo read as a grey panel while the right fell to
          near-black; a flat ground cannot do that. */
-      .char-visual.c1 { background: #151518; }
-      .char-visual.c2 { background: #170f13; }
-      .char-visual.c3 { background: #0f131c; }
-      .char-visual.c4 { background: #15101e; }
-      .char-visual.c5 { background: #161210; }
-      .char-visual.c6 { background: #190f14; }
+      .char-visual.c1 { background: #1e1e23; }
+      .char-visual.c2 { background: #20161b; }
+      .char-visual.c3 { background: #171c26; }
+      .char-visual.c4 { background: #1e1828; }
+      .char-visual.c5 { background: #1f1a17; }
+      .char-visual.c6 { background: #23161c; }
       /* while a morph runs, the photo area's own ground steps
          aside entirely (this rule follows the c1–c6 rules so
          it wins over them): the ONE ground element flying
@@ -1385,10 +1386,12 @@
         background: rgba(236,234,240,.14);
         pointer-events: none;
       }
-      /* the cover is a wide strip: a little over four times
-         as wide as it is tall, cropped to fill, its
+      /* the cover is a wide strip, cropped to fill, its
          per-album object-position (set inline by the
-         script) keeping the face in the strip. */
+         script) keeping the face in the strip. The size
+         below is the fallback; phones and wide screens
+         each set their own larger size in the media
+         queries after the selected rule. */
       .album-row img {
         width: 196px; height: 48px; flex: 0 0 auto;
         object-fit: cover; object-position: 50% 18%;
@@ -1403,12 +1406,21 @@
          the band, from the screen's left edge to its right
          edge, and is taller than the old strip, so the rows
          are taller with it (the band's reserved height
-         above grows to match). Wide screens keep the
-         196px strip in the name column, untouched. */
+         above grows to match). */
       @media (max-width: 859px) {
         .album-list { touch-action: pan-y; }
         .album-row { height: 88px; min-height: 88px; }
         .album-row img { width: 100%; height: 72px; }
+      }
+      /* wide screens (owner, 2026-12-13): the album rows
+         grow to the same generous scale — one row takes
+         the height two of the old 66px rows took (132px),
+         and the cover fills the row's full width like the
+         phone covers do, instead of the old 196px strip
+         standing at the row's left. */
+      @media (min-width: 860px) {
+        .album-row { height: 132px; min-height: 132px; }
+        .album-row img { width: 100%; height: 114px; }
       }
       /* ---------- album list scroll hints ----------
          The select screen's hint design, word for word: a
@@ -2787,20 +2799,17 @@
           return "linear-gradient(90deg, transparent " + a + "px, #000 " + b + "px, #000 100%)";
         }
         var MASK_NONE = "linear-gradient(90deg, transparent 0px, #000 0px, #000 100%)";
-        /* the thumbnail brightness travels with the flight
-           exactly as the mask does (owner, 2026-12-13): the
-           select screen's resting thumbnail is lifted to
-           THUMB_FILTER by its stylesheet rule, the character
-           page's resting photograph is PAGE_FILTER (no lift),
-           and every flight keyframe carries the value for
-           its own end of the journey — the mid keyframe of a
-           swipe-handed return carries the interpolated
-           value — so the brightness eases continuously
-           between the two resting states and neither landing
-           ever shows a step. */
-        var THUMB_FILTER = "brightness(1.18)";
+        /* the flight keyframes carry a filter value for
+           their end of the journey exactly as they carry
+           the mask (see imgKeyM) — since the correction of
+           2026-12-13 the value is the photograph's natural
+           brightness at BOTH ends (the brightening lives on
+           the character-colour ground, not on the photo),
+           so the keyframes simply hold it constant and
+           neither landing ever shows a step. */
+        var THUMB_FILTER = "brightness(1)";
         var PAGE_FILTER = "brightness(1)";
-        var MID_FILTER = "brightness(1.08)";
+        var MID_FILTER = "brightness(1)";
         function imgKeyM(r, clip, mask, filter) {
           return { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", clipPath: clip, maskImage: mask, WebkitMaskImage: mask, filter: filter };
         }
