@@ -306,8 +306,18 @@
            the black column left of the select page (100vw minus
            the select page's width --sw), so at any intermediate
            width the title ends before the thumbnail column
-           begins and never overlaps it. */
-        font-size: clamp(1.05rem, min(3.6vw, calc((100vw - var(--sw) - 84px) * 0.185)), 4.2rem);
+           begins and never overlaps it. The cap divides the
+           free width — the black column minus the title's own
+           entered-state left offset and a safety margin — by
+           the title's full ONE-LINE measure: "AYA'S ARCHIVE"
+           set in Cormorant Garamond at .18em letter-spacing
+           runs about 9.5em wide (glyphs ≈7.2em + spacing
+           ≈2.3em), so the factor is 1/9.8 ≈ 0.102. (An earlier
+           factor of 0.185 priced the title as if it wrapped to
+           two lines; it never wraps on desktop, so at narrow
+           widths the one line ran wider than the cap allowed
+           and slid under the thumbnail column.) */
+        font-size: clamp(1.05rem, min(3.6vw, calc((100vw - var(--sw) - clamp(22px, 3.5vw, 56px) - 30px) * 0.102)), 4.2rem);
         line-height: 1.25;
         letter-spacing: .18em; text-transform: uppercase; margin: 0; color: var(--ink);
         transition: color .3s ease;
@@ -2096,6 +2106,15 @@
            and the pages keep their marker rules, exactly as
            before. */
         var sharedRule = document.getElementById("sharedRule");
+        /* the small "AYA'S ARCHIVE" title on the select
+           screen: the close morph fades it out for the
+           flight home and back in at the landing (see
+           closeCharacters), because the character name's
+           resting place and the title's place are the same
+           spot — the left column, centred vertically — and
+           the moment the panel steps aside the two would
+           sit exactly on top of each other. */
+        var heroTitle = document.querySelector(".top-copy h1");
         var ruleHomeParent = sharedRule ? sharedRule.parentNode : null;
         var rulePlaceholder = null;
         function makeRulePlaceholder() {
@@ -2503,6 +2522,21 @@
           visual.classList.add("morph-noframe");
           backBtn.style.visibility = "hidden";
           rule.style.visibility = "hidden";
+          /* the small title goes out NOW, in this same
+             synchronous setup, before any frame of the
+             flight can paint: the panel turning transparent
+             (above) is what reveals the select screen —
+             title included — underneath the flying name,
+             and the name starts its flight from the title's
+             own spot, so a title left visible would be read
+             doubled with the name for the flight's first
+             stretch. It stays out for the whole flight and
+             fades back over the last stretch (see the
+             anims below), by which point the name has
+             converged onto the thumbnail's text, far from
+             the title's place — at no point of the way home
+             are the two texts on screen together. */
+          if (heroTitle) { heroTitle.style.opacity = "0"; }
           charPanel.classList.add("morphing");
           morphBusy = true;
           var anims = [];
@@ -2571,6 +2605,18 @@
           anims.push(realWork.animate(
             [{ opacity: 1, offset: 0.84 }, { opacity: 0, offset: 1 }],
             { duration: MORPH_MS, easing: "ease-in", fill: "both" }));
+          /* the small title's return, on the morph's own
+             clock: held at zero for the whole flight, then
+             faded back in over the last stretch — it starts
+             returning only once the flying name has all but
+             landed on the thumbnail (its own dissolve runs
+             0.84–1), so the two texts never share the screen
+             at any offset of the flight. */
+          if (heroTitle) {
+            anims.push(heroTitle.animate(
+              [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.82 }, { opacity: 1, offset: 1 }],
+              { duration: MORPH_MS, easing: "ease-in-out", fill: "both" }));
+          }
           finishMorph(anims, function () {
             teardownMorph({ anims: anims, frameEl: frameFlight.el, groundEl: groundFlight.el,
               view: view, visual: visual, btn: btn, realImg: realImg,
@@ -2586,6 +2632,13 @@
             rule.style.removeProperty("display");
             backBtn.style.removeProperty("visibility");
             charPanel.style.removeProperty("background");
+            /* the small title's inline hold comes off with
+               the rest of the way home's un-hiding: its fade
+               animation has already landed it at full
+               opacity, and teardownMorph cancels that
+               animation in the same cleanup, so the title
+               simply rests at its natural opacity again. */
+            if (heroTitle) { heroTitle.style.removeProperty("opacity"); }
             showPanel("top");
             if (topWasOff) { topPanel.style.removeProperty("animation"); }
             saveStateHash();
