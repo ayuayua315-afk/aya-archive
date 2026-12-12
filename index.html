@@ -850,6 +850,33 @@
         letter-spacing: .5em; text-transform: uppercase; color: var(--gray-soft);
         text-align: center; padding: 0 16px;
       }
+      /* on wider screens the photo area itself is a PORTRAIT
+         frame — 2:3, the shape of the photograph files
+         themselves — standing at the stage's full height
+         against the right edge, instead of a wide stage the
+         photograph floats in the middle of. The frame line
+         (::after, inset from this box) and the character
+         colour ground are this box's own, so both hug the
+         portrait frame; the name column takes the rest of
+         the width (its 320px floor is guarded by the
+         max-width). Inside the frame the photograph is
+         contained and centred as before (see the img rule
+         above): the whole face and body always show, and
+         whatever of the frame a differently-shaped file
+         leaves over — Hifumi's squarer frame, above and
+         below — is this same character colour showing
+         through. The morph needs no change: it measures the
+         real elements' resting rects, so its ground and
+         frame flights land on this box exactly. On phones
+         the area is already portrait (taller than wide) and
+         keeps its flex share of the row. */
+      @media (min-width: 860px) {
+        .char-visual {
+          flex: 0 1 auto; height: 100%;
+          aspect-ratio: 2 / 3;
+          max-width: calc(100% - 320px);
+        }
+      }
       /* the photo area's ground tint matches each character's
          thumbnail colour (t1–t6). Each ground is ONE flat
          colour — the mid tone of the tint it replaces — so
