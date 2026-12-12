@@ -512,6 +512,27 @@
         .scroll-hint { left: 30vw; width: 70vw; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         .scroll-hint-btn { width: 38px; height: 38px; min-height: 38px; }
       }
+      /* ---------- scroll hint: more above ----------
+         The down hint's mirror: the same quiet circle with
+         an up chevron, fixed at the top centre of the
+         thumbnail column, just under the CHARACTERS head
+         strip. It is shown only while the list is scrolled
+         away from its top; scrolled all the way back up it
+         fades out and stays out, exactly as the down hint
+         does at the bottom. Tapping it scrolls the list
+         back up. */
+      .scroll-hint-up {
+        bottom: auto;
+        top: calc(var(--list-top) + 6px);
+        transform: translateY(-6px);
+      }
+      .scroll-hint-chevron-up {
+        transform: rotate(225deg); margin-top: 5px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .scroll-hint-chevron-up { animation: hint-bob-up 2.2s ease-in-out infinite; }
+        @keyframes hint-bob-up { 0%, 100% { transform: rotate(225deg) translate(0, 0); } 50% { transform: rotate(225deg) translate(2px, 2px); } }
+      }
       /* ---------- the thumbnail column is document flow ----------
          The thumbnails live in the document (see the .thumb-layer
          markup after the top panel): the DOCUMENT scrolls them,
@@ -1364,10 +1385,13 @@
            then stays while the column scrolls underneath. -->
       <div class="select-head-fixed"><span class="label">Characters</span></div>
 
-      <!-- scroll hint: sits at the bottom of the thumbnail
-           column while more of the list is below; the script
-           hides it for good once the list is scrolled out. -->
+      <!-- scroll hints: the down chevron sits at the bottom
+           of the thumbnail column while more of the list is
+           below, and the up chevron at the top while the list
+           is scrolled away from its top; the script hides
+           each for good once its direction is scrolled out. -->
       <div class="scroll-hint" id="scrollHint"><button class="scroll-hint-btn" id="scrollHintBtn" type="button" disabled aria-label="下へスクロール"><span class="scroll-hint-chevron" aria-hidden="true"></span></button></div>
+      <div class="scroll-hint scroll-hint-up" id="scrollHintUp"><button class="scroll-hint-btn" id="scrollHintUpBtn" type="button" disabled aria-label="上へスクロール"><span class="scroll-hint-chevron scroll-hint-chevron-up" aria-hidden="true"></span></button></div>
 
       <div class="flow-top flowpiece" aria-hidden="true"></div>
       <!-- the thumbnail column, in the document flow: the
@@ -1584,33 +1608,50 @@
         var enterBtn = document.getElementById("enterBtn");
         var titleBtn = document.getElementById("titleBtn");
         var docTimer = null;
-        /* scroll hint: visible only while the select screen
-           is open, no character page covers it, and the
-           document can still scroll further down. Recomputed
+        /* scroll hints: the down chevron is visible only
+           while the select screen is open, no character
+           page covers it, and the document can still scroll
+           further down; the up chevron mirrors it at the
+           top of the list, visible only while the document
+           is scrolled away from its top. Both are recomputed
            on every scroll and resize, and right after the
-           screen changes, so it is gone the moment the list
-           is scrolled out. */
+           screen changes, so each is gone the moment its
+           direction is scrolled out. */
         var scrollHint = document.getElementById("scrollHint");
         var scrollHintBtn = document.getElementById("scrollHintBtn");
+        var scrollHintUp = document.getElementById("scrollHintUp");
+        var scrollHintUpBtn = document.getElementById("scrollHintUpBtn");
         function updateScrollHint() {
           if (!scrollHint) { return; }
           if (!mainEl.classList.contains("entered") || document.body.classList.contains("sub-active")) {
             scrollHint.classList.remove("is-visible");
             if (scrollHintBtn) { scrollHintBtn.disabled = true; }
+            if (scrollHintUp) { scrollHintUp.classList.remove("is-visible"); }
+            if (scrollHintUpBtn) { scrollHintUpBtn.disabled = true; }
             return;
           }
           var doc = document.documentElement;
           var maxScroll = Math.max(0, (doc.scrollHeight || 0) - window.innerHeight);
-          var remaining = maxScroll - (window.scrollY || window.pageYOffset || 0);
+          var scrolled = window.scrollY || window.pageYOffset || 0;
+          var remaining = maxScroll - scrolled;
           var show = maxScroll > 24 && remaining > 24;
           scrollHint.classList.toggle("is-visible", show);
           if (scrollHintBtn) { scrollHintBtn.disabled = !show; }
+          var showUp = maxScroll > 24 && scrolled > 24;
+          if (scrollHintUp) { scrollHintUp.classList.toggle("is-visible", showUp); }
+          if (scrollHintUpBtn) { scrollHintUpBtn.disabled = !showUp; }
         }
         window.addEventListener("scroll", updateScrollHint, { passive: true });
         window.addEventListener("resize", updateScrollHint);
         if (scrollHintBtn) {
           scrollHintBtn.addEventListener("click", function () {
             window.scrollBy({ top: Math.max(180, Math.round(window.innerHeight * 0.55)), behavior: "smooth" });
+            window.setTimeout(updateScrollHint, 450);
+          });
+        }
+        if (scrollHintUpBtn) {
+          scrollHintUpBtn.addEventListener("click", function () {
+            window.scrollBy({ top: -Math.max(180, Math.round(window.innerHeight * 0.55)), behavior: "smooth" });
             window.setTimeout(updateScrollHint, 450);
           });
         }
@@ -1633,6 +1674,7 @@
         }
         function backHome() {
           if (scrollHint) { scrollHint.classList.remove("is-visible"); }
+          if (scrollHintUp) { scrollHintUp.classList.remove("is-visible"); }
           mainEl.classList.remove("entered");
           enterBtn.disabled = false;
           titleBtn.disabled = true;
