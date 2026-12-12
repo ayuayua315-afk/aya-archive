@@ -1045,35 +1045,38 @@
       .char-visual img {
         position: absolute; z-index: 1;
         /* the element's box IS the rendered photograph's
-           rect. By default (the variables unset) that is the
-           long-standing geometry: the area's full width, the
-           visible viewport height, anchored to the area's
-           top-left, with the photograph contained and centred
-           inside it. On phones the script's fit (see
-           fitCharPhotos) drives the box itself through the
-           --img-* variables on the photo area: the box takes
-           the photograph's own aspect at the scale that
-           fills the area's full height, and is slid sideways
-           so the subject stays centred while the photograph's
-           sides run past the area's edges. The morph's landing geometry is measured
-           from this rendering itself, so it matches it
-           exactly in both worlds. */
-        left: var(--img-l, 0px); top: var(--img-t, 0px);
-        width: var(--img-w, 100%);
-        height: var(--img-h, var(--stable-h)); max-height: 100%;
+           rect. By default (the variables unset — every
+           wider screen) the box stands INSET inside the
+           photo area by 34px on every side (owner,
+           2026-12-13): the photograph is a framed print
+           inside the character-colour box — the box's
+           ground, then the frame line (inset 16px, see
+           ::after above), then a band of ground, then the
+           photograph itself, contained whole inside the
+           inset box, so the full body shows head to toe
+           and the face is never cut. On phones the script's
+           fit (see fitCharPhotos) drives the box itself
+           through the --img-* variables on the photo area:
+           the box takes the photograph's own aspect at the
+           largest scale that fits inside the area inset by
+           its margin, centred — the same framed standing,
+           measured out in pixels. The morph's landing
+           geometry is measured from this rendering itself,
+           so it matches it exactly in both worlds. */
+        left: var(--img-l, 34px); top: var(--img-t, 34px);
+        width: var(--img-w, calc(100% - 68px));
+        height: var(--img-h, calc(100% - 68px)); max-height: 100%;
         /* inside its own box the photograph is always shown
-           whole — contain, never cover. On wider screens the
-           box sits inside the area, centred (50% 50%, no
-           per-image offsets), so the face and body can never
-           be cut and the leftover ground — the character's
-           tinted ground — splits evenly on all four sides.
-           On phones the fit makes the box larger than the
-           area in width, and the area clips what runs past
-           its edges: the window is centred on the subject
-           (see fitCharPhotos and SUBJECT_X), so the face
-           and body stay in the middle of the frame. Either way
-           the morph's landing rect is computed on this same
-           rendering, so the flight lands with no shift. */
+           whole — contain, never cover — on every screen:
+           the box is the photograph's window, and because
+           the window never asks for more than the whole
+           photograph, the face and body can never be cut;
+           whatever of the window a differently-shaped file
+           leaves over is the character's tinted ground,
+           centred evenly by the 50% 50% position. Either
+           way the morph's landing rect is computed on this
+           same rendering, so the flight lands with no
+           shift. */
         object-fit: contain; object-position: 50% 50%;
       }
       .char-visual .ph-label {
@@ -1260,28 +1263,28 @@
       @media (max-width: 859px) {
         /* phones keep the thumbnail arrangement too: a name
            column on the left, the photo on the right, above
-           the album band. The photograph FILLS its area
-           (owner, 2026-12-12): the script's fit
-           (fitCharPhotos) scales it to the area's full
-           height — as tall as the frame, no letterbox bands
-           of ground above or below — and centres the subject
-           across the area; what runs past the area's left
-           and right edges is clipped by the area. The frame
-           line follows the photograph's displayed range
-           exactly: the --fm-* variables are the letterbox
-           margins of the displayed photo inside its area
-           (zero where the photo fills the area, as it now
-           does top to bottom), so the frame hugs the
-           picture instead of the empty area around it. */
+           the album band. The photograph stands INSIDE its
+           area as a framed print (owner, 2026-12-13), the
+           same standing as on wide screens: the script's fit
+           (fitCharPhotos) gives the photo's box the
+           photograph's own aspect at the largest scale that
+           fits inside the area inset by its margin, centred,
+           so the whole photograph — head to toe, the face
+           never cut — shows within the character-colour box,
+           and the frame line runs a fixed step outside the
+           photograph's window: the --fm-* variables are the
+           window's margins less that step, so the frame
+           hugs the picture instead of the empty area around
+           it. The album band below is untouched: the fit
+           lives entirely inside this area. */
         .char-view { flex-direction: row; }
         .char-visual { flex: 1.25 1 0; order: 2; }
         .char-visual::after {
           inset: calc(10px + var(--fm-t, 0px)) calc(10px + var(--fm-r, 0px)) calc(10px + var(--fm-b, 0px)) calc(10px + var(--fm-l, 0px));
         }
-        /* the fitted photo box may be wider than its area
-           (its cropped sides run past the area's edges, where
-           the area's overflow clips them): the global img
-           max-width must not shrink it back. */
+        /* the fitted photo box always stands inside its
+           area now; the global img max-width stays
+           disapplied here so nothing can shrink it back. */
         .char-visual img { max-width: none; }
         .char-side { flex: 1 1 0; order: 1; min-width: 0; padding: 18px 14px; padding-bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         .char-info { justify-content: center; }
@@ -1294,11 +1297,13 @@
          the screen (owner, 2026-12-12) ----------
          The albums are chosen by cover photograph only — no
          event name, no date, no photo count is ever shown.
-         Inside, the albums stand in a vertical list of
-         cover-only rows that scrolls within the list's own
-         box; each cover is a WIDE strip (a tanzaku turned on
-         its side), each row's divider stops short of the
-         right edge, and no arrow stands at a row's end.
+         Inside, the albums stand in a list of cover-only
+         entries that scrolls within the list's own box:
+         on phones a vertical list of WIDE strip rows (a
+         tanzaku turned on its side), each row's divider
+         stopping short of the right edge and no arrow at a
+         row's end; on wide screens a grid of SQUARE covers,
+         three across, stacking downward (owner, 2026-12-13).
          PHONES: the list is a band across the FULL width of
          the bottom of the page — under the black name column
          as well as under the photograph. Its height is
@@ -1427,15 +1432,28 @@
         .album-row { height: 88px; min-height: 88px; }
         .album-row img { width: 100%; height: 72px; }
       }
-      /* wide screens (owner, 2026-12-13): the album rows
-         grow to the same generous scale — one row takes
-         the height two of the old 66px rows took (132px),
-         and the cover fills the row's full width like the
-         phone covers do, instead of the old 196px strip
-         standing at the row's left. */
+      /* wide screens (owner, 2026-12-13): the wide strip
+         rows give way to a grid of SQUARE covers, three
+         across, stacking downward and scrolling within the
+         list's own box — the same square-grid language as
+         the album contents view. The row divider is a
+         list-row device and does not appear in the grid.
+         Each cell's height is a definite pixel value the
+         script measures from the list's own width (see
+         --cell in layoutAlbumLists): an aspect-ratio or a
+         percentage-padding square left the cells' heights
+         indefinite, and the grid's tracks were then divided
+         out of the list's height instead of taking the
+         squares' height — the rows overlapped. A definite
+         height sizes its track in every engine. */
       @media (min-width: 860px) {
-        .album-row { height: 132px; min-height: 132px; }
-        .album-row img { width: 100%; height: 114px; }
+        .album-rows {
+          display: grid; grid-template-columns: repeat(3, 1fr);
+          gap: 10px; align-content: start;
+        }
+        .album-row { display: block; height: var(--cell, auto); min-height: 0; position: relative; }
+        .album-row::after { display: none; }
+        .album-row img { position: absolute; inset: 0; width: 100%; height: 100%; }
       }
       /* ---------- album list scroll hints ----------
          The select screen's hint design, word for word: a
@@ -2799,40 +2817,22 @@
           totori: [0.152, 0.072, 0.874, 0.442],
           ayumu: [0.252, 0.099, 0.727, 0.343]
         };
-        /* where each character's subject — the whole face
-           and body, arms and held props included — sits
-           across her page photograph: [left, right] as
-           fractions of the photo's width, read off the
-           photographs themselves with a small margin. The
-           phone fit below is built on these: the photograph
-           fills its area's height, and the visible window
-           across its width is centred on this span, so the
-           subject stays in the middle of the frame. */
-        var SUBJECT_X = {
-          tsukasa: [0.00, 0.98],
-          hifumi: [0.18, 0.86],
-          yoshiko: [0.00, 0.95],
-          koyane: [0.05, 0.95],
-          totori: [0.02, 0.98],
-          ayumu: [0.28, 0.72]
-        };
         /* the phone fit for the character pages' photographs
            (on wider screens nothing here applies and the
-           variables are cleared): the photograph FILLS its
-           area (owner, 2026-12-12) — each photo's element
-           box becomes the photograph's own rendered rect at
-           the scale that fills the photo area's HEIGHT
-           exactly, so no band of the character ground is
-           left above or below the picture: the photo is as
-           tall as the frame, every time. Sideways the rect
-           is placed so the subject (see SUBJECT_X) is
-           centred in the area, clamped so a wider-than-area
-           photo never leaves a gap at either edge; what
-           runs past the edges is clipped by the area. The
-           --fm-* variables record where the DISPLAYED part
-           of the photo sits inside the area, so the frame
-           line (and the morph's frame flight, which reads
-           them through charFrameRect) hugs the picture
+           variables are cleared — the stylesheet's inset
+           defaults give the same framed standing there):
+           the photograph stands INSIDE its area as a framed
+           print (owner, 2026-12-13) — its element box is the
+           largest window of the photograph's own aspect that
+           fits inside the area inset by a margin on every
+           side, centred in the area, so the whole photograph
+           shows within the character-colour box: head to
+           toe, the face never cut, the ground visible on
+           every side of the picture. The --fm-* variables
+           record where that window sits inside the area, so
+           the frame line (and the morph's frame flight,
+           which reads them through charFrameRect) runs a
+           fixed step outside the window, hugging the picture
            exactly. Runs when a character page is opened or
            restored and whenever the viewport settles at a
            new size; while a morph is flying it stays out of
@@ -2854,28 +2854,32 @@
             if (areaW <= 0 || areaH <= 0) { continue; }
             var iw = img.naturalWidth || parseInt(img.getAttribute("width"), 10) || 1200;
             var ih = img.naturalHeight || parseInt(img.getAttribute("height"), 10) || 1800;
-            var sub = SUBJECT_X[views[i].id.replace(/^char-/, "")] || [0, 1];
-            /* fill the area's height exactly: the photo is
-               as tall as its frame, with no ground showing
-               above or below it. */
-            var s = areaH / ih;
+            /* the framed fit: the window is the largest rect
+               of the photograph's own aspect that fits inside
+               the area inset by PHOTO_INSET on every side,
+               centred in the area — the whole photograph
+               stands inside the box, head to toe, the face
+               never cut, with the character ground showing
+               on every side of it. The frame line runs
+               FRAME_STEP outside the window: the stylesheet's
+               frame inset is the 10px base plus --fm-*, so
+               each --fm-* is the window's margin on that side
+               less the base and the step. */
+            var PHOTO_INSET = 30, FRAME_STEP = 14;
+            var s = Math.min((areaW - PHOTO_INSET * 2) / iw, (areaH - PHOTO_INSET * 2) / ih);
+            if (!(s > 0)) { continue; }
             var pw = iw * s, ph = ih * s;
-            var left;
-            if (pw > areaW) {
-              left = areaW / 2 - (sub[0] + sub[1]) / 2 * pw;
-              if (left > 0) { left = 0; }
-              if (left < areaW - pw) { left = areaW - pw; }
-            } else { left = (areaW - pw) / 2; }
+            var left = (areaW - pw) / 2;
             var top = (areaH - ph) / 2;
             visual.style.setProperty("--img-l", left.toFixed(1) + "px");
             visual.style.setProperty("--img-t", top.toFixed(1) + "px");
             visual.style.setProperty("--img-w", pw.toFixed(1) + "px");
             visual.style.setProperty("--img-h", ph.toFixed(1) + "px");
-            var vl = Math.max(0, left), vr = Math.min(areaW, left + pw);
-            visual.style.setProperty("--fm-l", vl.toFixed(1) + "px");
-            visual.style.setProperty("--fm-r", (areaW - vr).toFixed(1) + "px");
-            visual.style.setProperty("--fm-t", top.toFixed(1) + "px");
-            visual.style.setProperty("--fm-b", top.toFixed(1) + "px");
+            var fmOff = 10 + FRAME_STEP;
+            visual.style.setProperty("--fm-l", (left - fmOff).toFixed(1) + "px");
+            visual.style.setProperty("--fm-r", (areaW - left - pw - fmOff).toFixed(1) + "px");
+            visual.style.setProperty("--fm-t", (top - fmOff).toFixed(1) + "px");
+            visual.style.setProperty("--fm-b", (areaH - top - ph - fmOff).toFixed(1) + "px");
           }
           
         }
@@ -4358,6 +4362,7 @@
               mount.style.removeProperty("top");
               mount.style.removeProperty("height");
               mount.style.removeProperty("bottom");
+              mount.style.removeProperty("--cell");
             } else {
               var info = view.querySelector(".char-info");
               var work = view.querySelector(".char-work");
@@ -4365,12 +4370,23 @@
               var ir = info.getBoundingClientRect();
               var wr = work.getBoundingClientRect();
               if (ir.width <= 0) { return; }
-              var top = Math.round(wr.bottom - vr.top) + 34;
+              /* the list stands a little lower than it used
+                 to (owner, 2026-12-13): the gap below the
+                 work title grows from 34px to 64px, and the
+                 box's height shrinks by the same amount. */
+              var top = Math.round(wr.bottom - vr.top) + 64;
               mount.style.left = Math.round(ir.left - vr.left) + "px";
               mount.style.width = Math.round(ir.width) + "px";
               mount.style.top = top + "px";
               mount.style.height = Math.max(120, Math.round(vr.height - top - 36)) + "px";
               mount.style.bottom = "auto";
+              /* one grid cell of the album list (see the
+                 stylesheet's wide-screen album rules): a
+                 square whose side is the list's width less
+                 the two 10px column gaps, over three — set
+                 as a definite height so the grid's tracks
+                 take the squares' own height. */
+              mount.style.setProperty("--cell", Math.max(0, (ir.width - 20) / 3).toFixed(1) + "px");
             }
             if (mount._updateHints) { mount._updateHints(); }
           });
