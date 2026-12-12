@@ -56,6 +56,27 @@
            browser chrome shows or hides. */
         --full-h: 100lvh;
         --stable-h: 100svh;
+        /* the top photograph's bleed past the screen's top and
+           bottom edges (owner-approved trial): in static Safari
+           the page is laid out in the SMALL viewport, whose top
+           sits below the status-bar band and whose bottom sits
+           above the bottom bar, so a box of exactly the large
+           viewport's height still starts and ends inside those
+           bands and the photograph never reaches the physical
+           edges. The combined height of the two bands is, by
+           definition, the large viewport minus the small one;
+           half of it at each end is the smallest extension
+           that carries the photograph's own top edge (the
+           window arch) behind the status bar and its bottom
+           edge (the floor) behind the bottom bar, with the
+           safe-area insets as a floor where a device reports
+           a larger band on one side. Where the two viewports
+           coincide (desktop, the preview) the bleed is zero
+           and nothing changes. Only the top photograph's box
+           uses these; the select page and the character pages
+           never see them. */
+        --bleed-top: max(env(safe-area-inset-top, 0px), calc((var(--full-h) - var(--stable-h)) / 2));
+        --bleed-bottom: max(env(safe-area-inset-bottom, 0px), calc((var(--full-h) - var(--stable-h)) / 2));
         --pw: min(calc(100lvh * 1400 / 2100), 100vw);
         /* width of the select page: at least the photo layer's
            width, so the photo always slides fully off the left
@@ -261,9 +282,23 @@
            they were. The photograph's own box — its height,
            its aspect, its rendering — is untouched, so the
            subject's position and size do not change. */
-        margin-top: calc(var(--scroll-offset) - env(safe-area-inset-top, 0px));
-        height: var(--full-h); aspect-ratio: 1400 / 2100;
-        margin-bottom: calc(-1 * var(--full-h) - var(--scroll-offset) + env(safe-area-inset-top, 0px));
+        /* the box is extended past both screen edges by the
+           bleed (see --bleed-top / --bleed-bottom in :root):
+           its top starts that far above the position the
+           unextended box rested at, and its height grows by
+           both bleeds, so the photograph — the full frame,
+           window arch at its top edge to the floor at its
+           bottom edge, rendered by the same cover rule as
+           before, never stretched — reaches behind Safari's
+           top and bottom bands in the static state, and the
+           black layer inside the box (inset 0) extends with
+           it exactly. The bottom margin hands back the whole
+           extended height plus the top bleed, so the box's
+           net flow height is still zero and every flow piece
+           after it lands exactly where it always did. */
+        margin-top: calc(var(--scroll-offset) - env(safe-area-inset-top, 0px) - var(--bleed-top));
+        height: calc(var(--full-h) + var(--bleed-top) + var(--bleed-bottom)); aspect-ratio: 1400 / 2100;
+        margin-bottom: calc(-1 * (var(--full-h) + var(--bleed-top) + var(--bleed-bottom)) - var(--scroll-offset) + env(safe-area-inset-top, 0px) + var(--bleed-top));
         transform: translate(calc(-1 * var(--sw) * var(--p, 0)), calc(-1 * var(--ptr-comp, 0px)));
       }
       .top-photo-doc img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
