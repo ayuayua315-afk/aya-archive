@@ -589,13 +589,49 @@
       main.entered .thumb-layer { visibility: visible; transition-delay: 0s; }
       main.dragging .thumb-layer { visibility: visible; transition: none; }
       @media (min-width: 820px) { .thumb-layer { margin-left: calc(100vw - var(--sw) + 48px); width: calc(var(--sw) - 96px); } }
+      /* the list is ruled like a portfolio index (owner,
+         2026-12-13): a hairline above the first row and
+         under every row, in place of the panels the rows
+         used to sit on — the rows themselves carry nothing
+         but the number, the texts and the photograph on
+         the black. The lines live on the list and its
+         items, outside the buttons, so no measured
+         geometry changes: the button simply rests 1px
+         shorter inside its ruled row. */
       .thumb-list {
         display: flex; flex-direction: column; gap: var(--list-gap);
         list-style: none; margin: 0; padding: 0;
+        border-top: 1px solid rgba(236, 234, 240, .10);
       }
       .thumb-list li {
         flex: 0 0 auto; height: var(--row-h); min-height: 112px; display: flex;
         scroll-snap-align: start; scroll-margin-top: var(--list-top);
+        border-bottom: 1px solid rgba(236, 234, 240, .10);
+      }
+      /* each row's index number, wide screens only: a
+         quiet Cormorant figure standing at the row's left,
+         level with the CHARACTERS head's text (the layer's
+         own left inset), centred on the row's height. It
+         is a flex item of the row, outside the button —
+         the button narrows by its column and every
+         measurement the script takes (the button's rect,
+         its padding line, the photo's box) reads the
+         narrower button as it finds it. Phone rows are
+         too tight for the column and keep the texts and
+         the photograph alone. */
+      @media (min-width: 860px) {
+        .thumb-list li::before {
+          content: ""; flex: 0 0 54px; align-self: center;
+          font-family: "Cormorant Garamond", serif; font-size: .85rem; font-weight: 500;
+          letter-spacing: .22em; color: var(--gray-soft);
+          pointer-events: none;
+        }
+        .thumb-list li:nth-child(1)::before { content: "01"; }
+        .thumb-list li:nth-child(2)::before { content: "02"; }
+        .thumb-list li:nth-child(3)::before { content: "03"; }
+        .thumb-list li:nth-child(4)::before { content: "04"; }
+        .thumb-list li:nth-child(5)::before { content: "05"; }
+        .thumb-list li:nth-child(6)::before { content: "06"; }
       }
       /* ---------- centre-based select layout (desktop) ----------
          Inside the centred stage (see --stage-w / --cx on
@@ -632,7 +668,9 @@
          wherever they fall — no flicker between child elements.
          There is no frame line anywhere on the thumbnail
          (owner, 2026-12-13): neither on the button's own edge
-         nor inset inside it — the box is its flat ground, the
+         nor inset inside it — and no ground panel either
+         (see .thumb .thumb-ground below): the selection is
+         a portfolio index on the page's plain black, the
          photograph and the texts alone.
          Feedback is a slight lift of the photo's brightness on
          hover, and on press — tap included — the whole box
@@ -760,6 +798,16 @@
       .thumb-img { filter: brightness(1); }
       .thumb:hover .thumb-img { filter: brightness(1.08); }
       .thumb-img { transition: filter .25s ease; }
+      /* with no panel left to lift, hover speaks through
+         the texts as well as the photograph: the name and
+         the work title warm toward white while the pointer
+         rests on the row. The transitions are scoped to
+         the button, so the headings' life in their own
+         column — where the same elements rest on the
+         character page — is untouched. */
+      .thumb .char-name, .thumb .char-work { transition: color .25s ease; }
+      .thumb:hover .char-name { color: var(--white); }
+      .thumb:hover .char-work { color: var(--ink); }
       /* per-character button tints, assigned individually:
          Tsukasa gray, Hifumi rose (the tint Yoshiko's button had
          before), Yoshiko blue, Koyane purple, Totori warm amber. */
@@ -780,6 +828,22 @@
       .thumb-ground.g4 { background: #1e1828; }
       .thumb-ground.g5 { background: #1f1a17; }
       .thumb-ground.g6 { background: #23161c; }
+      /* on the select screen itself the ground shows
+         NOTHING (owner, 2026-12-13): the character selection
+         is a portfolio index — the page's plain black, the
+         name and work title, and the photograph, with no
+         coloured panel behind them. The ground element
+         keeps its colour everywhere else it lives: in
+         flight (a child of the character panel) and docked
+         in the photo area, where the character page's own
+         ground is exactly as it was. This rule matches the
+         g rules' specificity and stands after them, so it
+         wins exactly while the element rests in its button:
+         the moment a morph lifts the element out of the
+         button the colour is simply there again for the
+         flight and the visit, and it docks home transparent
+         again at the return flight's last frame. */
+      .thumb .thumb-ground { background: transparent; }
       /* the character's name NEVER wraps (owner,
          2026-12-12): it is one line on the character page,
          and that same one line is what the thumbnail shows —
