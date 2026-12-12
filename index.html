@@ -1699,7 +1699,20 @@
       }
       .av-cell img {
         position: absolute; inset: 0; width: 100%; height: 100%;
-        object-fit: cover; pointer-events: none;
+        object-fit: cover;
+        /* the album's photographs can be saved by a long
+           press (owner, 2026-12-13): unlike every other
+           photograph on the page — where a held finger does
+           nothing, by the standing design — an album
+           photograph takes the pointer itself and allows
+           the browser's own touch callout, so a long press
+           offers the photograph for saving (and a right
+           click its Save Image entry). A tap still opens
+           the photograph: the click simply bubbles from the
+           image up to the cell's button, exactly as it did
+           when the image let the pointer through. */
+        pointer-events: auto;
+        -webkit-touch-callout: default;
       }
       .av-cell:active img { filter: brightness(.75); }
       /* a video in the grid shows its poster frame, with a
@@ -1767,6 +1780,15 @@
       .pv-slide img {
         width: 100%; height: 100%; object-fit: contain;
         will-change: transform;
+        /* a long press here saves the photograph (owner,
+           2026-12-13): the browser's own touch callout is
+           allowed on the single view's photographs, as on
+           the grid's (see .av-cell img). The stage's gesture
+           handlers never preventDefault a press, and a held,
+           unmoving press is neither a page swipe nor a tap
+           in them, so the callout and the paging never fight:
+           hold to save, swipe to move on. */
+        -webkit-touch-callout: default;
       }
       .pv-slide img.anim { transition: transform .32s cubic-bezier(.22,.8,.3,1); }
       /* a video stands in a slide exactly as a photograph
@@ -2816,17 +2838,17 @@
         /* move the shared photograph into the photo area and
            make it the page's photograph in place: the page's
            alt text, centred rendering, and the thumbnail's
-           windowed rendering (its inline rect and fade mask,
-           see layoutThumbPhoto) cleared, so the photo area's
-           own rules render it. The node is the thumbnail's
-           own <img> and already carries the page's one file:
-           nothing about the image itself changes as it
-           travels. */
+           windowed rendering (its inline rect, mask and the
+           hard cut to the photo box, see layoutThumbPhoto)
+           cleared, so the photo area's own rules render it.
+           The node is the thumbnail's own <img> and already
+           carries the page's one file: nothing about the
+           image itself changes as it travels. */
         function photoIntoVisual(S, name) {
           var ph = CHAR_PHOTO[name];
           S.visual.appendChild(S.img);
           S.img.classList.remove("thumb-img");
-          ["left", "top", "width", "height", "-webkit-mask-image", "mask-image"].forEach(function (pr) {
+          ["left", "top", "width", "height", "-webkit-mask-image", "mask-image", "clip-path"].forEach(function (pr) {
             S.img.style.removeProperty(pr);
           });
           if (ph) {
@@ -2868,11 +2890,32 @@
           S.img.style.top = (r0.top - btnRect.top) + "px";
           S.img.style.width = r0.width + "px";
           S.img.style.height = r0.height + "px";
-          var mask = maskAtThumb(
-            { left: r0.left - btnRect.left, top: r0.top - btnRect.top, width: r0.width, height: r0.height },
-            { left: box.left - btnRect.left, top: box.top - btnRect.top, width: box.width, height: box.height });
+          var relR = { left: r0.left - btnRect.left, top: r0.top - btnRect.top, width: r0.width, height: r0.height };
+          var relB = { left: box.left - btnRect.left, top: box.top - btnRect.top, width: box.width, height: box.height };
+          var mask = maskAtThumb(relR, relB);
           S.img.style.webkitMaskImage = mask;
           S.img.style.maskImage = mask;
+          /* the hard cut to the photo box (owner, 2026-12-13):
+             the full-photo rect reaches left of the box by an
+             amount that differs per character (her region's
+             left offset, priced into the rect) — the old
+             left-edge fade hid that reach, and with the fade
+             gone the photographs' left edges stood at a
+             different line for every character. This clip —
+             the very clip the morph's first frame carries
+             (see clipFor) — cuts the rect at the box on all
+             four sides, so every photograph now begins at the
+             one shared line, the box's left edge (the
+             --imgleft line: 45% of the button, 50% on
+             phones). Only what stood OUTSIDE the box is cut:
+             the box's window itself — the region and
+             object-position framing that keeps the whole
+             face inside it — is untouched, so no face is cut,
+             on wide screens (the window holds the region's
+             full width) or on phones (the window is the
+             region's centred slice, and every face stands
+             well inside that slice). */
+          S.img.style.clipPath = clipFor(relR, relB);
         }
         function layoutThumbPhotos() {
           if (morphBusy) { return; }
@@ -5334,6 +5377,11 @@
                video itself loads only in the single view. */
             img.src = m.video ? (m.poster || "") : m.src;
             img.alt = "";
+            /* no drag ghost off a grid photograph: a mouse
+               drag must not carry it away, while a touch
+               long press still offers it for saving (see
+               .av-cell img in the stylesheet). */
+            img.draggable = false;
             if (i > 8) { img.loading = "lazy"; }
             b.appendChild(img);
             if (m.video) {
