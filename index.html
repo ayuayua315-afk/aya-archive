@@ -349,7 +349,7 @@
          up or push it down as it disappears. */
       .hero-under { position: absolute; top: 100%; left: 0; right: 0; }
       .hero-rule {
-        width: calc(44px - 18px * var(--p, 0)); height: 1px; background: var(--red);
+        width: calc(64px - 26px * var(--p, 0)); height: 1px; background: var(--red);
         margin: calc(20px - 8px * var(--p, 0)) 0 calc(40px - 26px * var(--p, 0)); opacity: .85;
       }
       h1 {
@@ -954,9 +954,13 @@
          panel with the finger, then hands over to the same
          morph the back button runs. */
       /* a held finger on a character page does nothing: no
-         callout, no selection, and the page takes every touch
-         itself, so no browser gesture can grab the photo and
-         no state can ever stretch it. */
+         callout, no selection, and on wide screens the page
+         takes every touch itself, so no browser gesture can
+         grab the photo and no state can ever stretch it. On
+         phones the page scrolls as one (see the one-page
+         scroll block below), so there the panel yields
+         vertical touches to its own scroll (pan-y) and only
+         the return swipe's drags are the page's own. */
       .panel-chars { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
       .panel-chars.active { animation: none; }
       .panel-chars.swiping { animation: none; }
@@ -1061,26 +1065,24 @@
         position: absolute; z-index: 1;
         /* the element's box IS the rendered photograph's
            rect. By default (the variables unset — every
-           wider screen) the box stands INSET inside the
-           photo area by 34px on every side (owner,
-           2026-12-13): the photograph is a framed print
-           inside the character-colour box — the box's
-           ground, then the frame line (inset 16px, see
-           ::after above), then a band of ground, then the
-           photograph itself, contained whole inside the
-           inset box, so the full body shows head to toe
-           and the face is never cut. On phones the script's
+           wider screen) the box now fills the photo area
+           EDGE TO EDGE (owner, 2026-12-13, superseding the
+           same day's framed-print standing): the photograph
+           stands full-bleed in the character-colour box,
+           its sides on the box's own sides, and the frame
+           line (inset 16px, see ::after above) runs beneath
+           it near the box's edge. On phones the script's
            fit (see fitCharPhotos) drives the box itself
            through the --img-* variables on the photo area:
            the box takes the photograph's own aspect at the
-           largest scale that fits inside the area inset by
-           its margin, centred — the same framed standing,
-           measured out in pixels. The morph's landing
-           geometry is measured from this rendering itself,
-           so it matches it exactly in both worlds. */
-        left: var(--img-l, 34px); top: var(--img-t, 34px);
-        width: var(--img-w, calc(100% - 68px));
-        height: var(--img-h, calc(100% - 68px)); max-height: 100%;
+           area's full width, centred vertically — the same
+           full-bleed standing, measured out in pixels. The
+           morph's landing geometry is measured from this
+           rendering itself, so it matches it exactly in
+           both worlds. */
+        left: var(--img-l, 0px); top: var(--img-t, 0px);
+        width: var(--img-w, 100%);
+        height: var(--img-h, 100%); max-height: 100%;
         /* inside its own box the photograph is always shown
            whole — contain, never cover — on every screen:
            the box is the photograph's window, and because
@@ -1093,6 +1095,19 @@
            same rendering, so the flight lands with no
            shift. */
         object-fit: contain; object-position: 50% 50%;
+        /* the photograph's top and bottom edges dissolve
+           into the box's ground (owner, 2026-12-13): a
+           vertical fade mask takes the picture from
+           transparent at its top edge to full at 15%, holds
+           it to 85% and dissolves it again at the bottom
+           edge, so no hard boundary line ever stands
+           between the photograph and the box around it.
+           The morph's flight keyframes carry this same fade
+           as their page-end mask (see MASK_PAGE in the
+           script), so the fade is already in place when a
+           flight lands and never snaps on. */
+        -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
       }
       .char-visual .ph-label {
         font-family: "Cormorant Garamond", serif; font-size: .82rem; font-weight: 500;
@@ -1217,7 +1232,7 @@
            ever has a re-wrap to hide. */
         white-space: nowrap;
       }
-      .char-rule { width: 44px; height: 1px; background: var(--red); opacity: .85; margin: 26px 0 22px; }
+      .char-rule { width: 64px; height: 1px; background: var(--red); opacity: .85; margin: 26px 0 22px; }
       /* the shared red rule: ONE element (see #sharedRule in
          the markup and the script) is both the hero rule under
          "AYA'S ARCHIVE" and, while a character page is open,
@@ -1228,7 +1243,7 @@
          photo; docked (.in-char) it takes the char rule's own
          geometry, replacing the view's marker rule. */
       .shared-rule.rule-fixed { position: fixed; z-index: 61; margin: 0; pointer-events: none; }
-      .shared-rule.in-char { width: 44px; margin: 26px 0 22px; }
+      .shared-rule.in-char { width: 64px; margin: 26px 0 22px; }
       @media (max-width: 859px) { .shared-rule.in-char { margin: 14px 0 12px; } }
       /* same line-breaking rules as the thumbnails, chosen
          by the same script: one line when the title fits,
@@ -1309,20 +1324,23 @@
       @media (max-width: 859px) {
         /* phones keep the thumbnail arrangement too: a name
            column on the left, the photo on the right, above
-           the album band. The photograph stands INSIDE its
-           area as a framed print (owner, 2026-12-13), the
-           same standing as on wide screens: the script's fit
-           (fitCharPhotos) gives the photo's box the
-           photograph's own aspect at the largest scale that
-           fits inside the area inset by its margin, centred,
-           so the whole photograph — head to toe, the face
-           never cut — shows within the character-colour box,
-           and the frame line runs a fixed step outside the
-           photograph's window: the --fm-* variables are the
-           window's margins less that step, so the frame
-           hugs the picture instead of the empty area around
-           it. The album band below is untouched: the fit
-           lives entirely inside this area. */
+           the album band. The photograph stands FULL-BLEED
+           in its area (owner, 2026-12-13, superseding the
+           same day's framed-print standing): the script's
+           fit (fitCharPhotos) gives the photo's box the
+           photograph's own aspect at the area's full width,
+           centred vertically, so the whole photograph —
+           head to toe, the face never cut — shows within
+           the character-colour box with its sides on the
+           box's own sides, its top and bottom edges fading
+           into the ground (see the mask on .char-visual img
+           above). The frame line no longer hugs the picture:
+           it stands at a fixed 10px inset from the AREA's
+           edges — the --fm-* variables the fit writes are
+           all zero now, kept only so this rule and the
+           morph's charFrameRect read the same inset they
+           always read. The album band below is untouched:
+           the fit lives entirely inside this area. */
         .char-view { flex-direction: row; }
         .char-visual { flex: 1.25 1 0; order: 2; }
         .char-visual::after {
@@ -1343,20 +1361,22 @@
          the screen (owner, 2026-12-12) ----------
          The albums are chosen by cover photograph only — no
          event name, no date, no photo count is ever shown.
-         Inside, the albums stand in a list of cover-only
-         entries that scrolls within the list's own box:
-         on phones a vertical list of WIDE strip rows (a
-         tanzaku turned on its side), each row's divider
-         stopping short of the right edge and no arrow at a
-         row's end; on wide screens a grid of SQUARE covers,
-         three across, stacking downward (owner, 2026-12-13).
-         PHONES: the list is a band across the FULL width of
-         the bottom of the page — under the black name column
-         as well as under the photograph. Its height is
-         reserved at the bottom of the character view (see
-         .char-view's padding-bottom below, safe area
-         included), so the photograph occupies exactly the
-         region above the band and the two never overlap.
+         Inside, the albums stand as a grid of SQUARE covers,
+         three across, stacking downward and scrolling within
+         the list's own box — on BOTH wide screens and phones
+         (owner, 2026-12-13: the phone list takes the same
+         square-grid form as the desktop one, not the wide
+         strip rows it had before).
+         PHONES: the list stands across the FULL width of
+         the page, below the black name column and the
+         photograph — and since the one-page scroll (owner,
+         2026-12-13, see the block after the album hints)
+         it is not a fixed band: it flows under the
+         photograph's area in the panel's own scroll, the
+         two regions moving together as one page. The
+         --album-h reservation below now only sets how
+         tall the photograph's area stands within the
+         page's first screenful.
          WIDE SCREENS: the list stands in the left black
          column, in the empty space under the character's
          name and work title (where the carousel once sat) —
@@ -1372,16 +1392,20 @@
          (see .album-hint below and the script). */
       :root { --album-h: 196px; }
       @media (max-width: 859px) {
-        /* phones (owner, 2026-12-13): the album covers are
-           larger — each row is taller and its cover spans
-           the band's full width, edge to edge — so the band
-           itself is taller: the ALBUM heading row plus just
-           under three 88px rows. */
+        /* phones (owner, 2026-12-13): the album band holds
+           the same square grid as wide screens — the ALBUM
+           heading row plus two full rows of square covers
+           (three across), with the next row peeking in so
+           the vertical scroll reads at a glance. */
         :root { --album-h: 300px; }
-        /* the reserved band: the album rows' height plus
-           the safe-area strip the list itself pads for, so
-           the photo area ends exactly where the first row
-           begins — no overlap, at any safe-area size. */
+        /* the photo area's height within the page's first
+           screenful is the viewport less this --album-h and
+           the safe-area strip (see the one-page scroll
+           block below, which carries the rule itself); the
+           padding that used to reserve the band is given up
+           there — the list flows after the photo area in
+           the same scroll, so nothing needs reserving and
+           the two never overlap. */
         .char-view { padding-bottom: calc(var(--album-h) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       }
       .album-list {
@@ -1431,10 +1455,11 @@
         scrollbar-width: none;
         touch-action: pan-y;
       }
-      /* phones: no side padding — the covers run from the
-         band's left edge to its right edge (owner,
-         2026-12-13). */
-      @media (max-width: 859px) { .album-rows { padding: 0; } }
+      /* phones: the grid is inset by the same 14px the
+         ALBUM heading carries, so the squares' left edge
+         lines up with the heading's word and the grid never
+         touches the screen's edges (owner, 2026-12-13). */
+      @media (max-width: 859px) { .album-rows { padding: 0 14px; } }
       .album-rows::-webkit-scrollbar { width: 0; height: 0; }
       .album-row {
         flex: 0 0 auto; position: relative; width: 100%;
@@ -1467,40 +1492,35 @@
         pointer-events: none;
       }
       .album-row.is-selected img { filter: brightness(1); border-color: rgba(236,234,240,.65); }
-      /* phones (owner, 2026-12-13): the album covers are
-         much larger — each cover spans the FULL width of
-         the band, from the screen's left edge to its right
-         edge, and is taller than the old strip, so the rows
-         are taller with it (the band's reserved height
-         above grows to match). */
+      /* phones keep the list's own touch territory: touches
+         on the band belong to its vertical scroll. The
+         square sizing itself comes from the shared grid
+         rules below, exactly as on wide screens. */
       @media (max-width: 859px) {
         .album-list { touch-action: pan-y; }
-        .album-row { height: 88px; min-height: 88px; }
-        .album-row img { width: 100%; height: 72px; }
       }
-      /* wide screens (owner, 2026-12-13): the wide strip
-         rows give way to a grid of SQUARE covers, three
-         across, stacking downward and scrolling within the
-         list's own box — the same square-grid language as
-         the album contents view. The row divider is a
-         list-row device and does not appear in the grid.
-         Each cell's height is a definite pixel value the
-         script measures from the list's own width (see
-         --cell in layoutAlbumLists): an aspect-ratio or a
+      /* all screens (owner, 2026-12-13): the covers stand
+         as a grid of SQUARE thumbnails, three across,
+         stacking downward and scrolling within the list's
+         own box — the same square-grid language as the
+         album contents view, on phones exactly as on wide
+         screens. The row divider is a list-row device and
+         does not appear in the grid. Each cell's height is
+         a definite pixel value the script measures from
+         the list's own width (see --cell in
+         layoutAlbumLists): an aspect-ratio or a
          percentage-padding square left the cells' heights
          indefinite, and the grid's tracks were then divided
          out of the list's height instead of taking the
          squares' height — the rows overlapped. A definite
          height sizes its track in every engine. */
-      @media (min-width: 860px) {
-        .album-rows {
-          display: grid; grid-template-columns: repeat(3, 1fr);
-          gap: 10px; align-content: start;
-        }
-        .album-row { display: block; height: var(--cell, auto); min-height: 0; position: relative; }
-        .album-row::after { display: none; }
-        .album-row img { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .album-rows {
+        display: grid; grid-template-columns: repeat(3, 1fr);
+        gap: 10px; align-content: start;
       }
+      .album-row { display: block; height: var(--cell, auto); min-height: 0; position: relative; }
+      .album-row::after { display: none; }
+      .album-row img { position: absolute; inset: 0; width: 100%; height: 100%; }
       /* ---------- album list scroll hints ----------
          The select screen's hint design, word for word: a
          quiet circle with a chevron, centred on the list —
@@ -1545,6 +1565,60 @@
         /* the down hint floats over the band's safe-area
            padding, clear of the home indicator strip. */
         .album-hint-down { bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      }
+
+      /* ---------- phones: the character page scrolls as
+         one page (owner, 2026-12-13) ----------
+         On phones the character page is no longer a fixed
+         screen with only the album band scrolling inside
+         it: the PANEL itself is the scroller, and the
+         photograph's area and the album list are one
+         continuous column the visitor moves through with
+         a single vertical scroll. The view leaves its
+         absolute full-screen box and stands in the panel's
+         flow, wrapping into two lines: the first is the
+         name column and the photograph side by side,
+         exactly the height they had when the album band
+         was reserved out of the screen (the viewport less
+         the band's --album-h and the safe-area strip), and
+         the second is the album list at the view's full
+         width, its rows all laid out — the rows' own inner
+         scroll is gone, so the list's scroll hints (which
+         read the rows' scroll position) simply never show.
+         The panel takes vertical touches for its scroll
+         (pan-y): the return swipe keeps the horizontal
+         drag, and the script's swipe handler stands down
+         whenever the page is scrolled away from its top.
+         Wide screens are untouched: there the page is
+         still one fixed screen and the list scrolls in
+         its own box in the left column. */
+      @media (max-width: 859px) {
+        .panel-chars {
+          overflow-x: hidden; overflow-y: auto;
+          touch-action: pan-y;
+          overscroll-behavior: contain;
+        }
+        .char-stage { flex: 0 0 auto; }
+        .char-view {
+          position: relative; inset: auto;
+          flex-wrap: wrap; align-content: flex-start;
+          height: auto; padding-bottom: 0;
+        }
+        .char-visual {
+          height: calc(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        }
+        .album-list {
+          position: relative; bottom: auto;
+          /* last in the wrapped flow: the name column and
+             the photograph carry order 1 and 2 (see the
+             phone rules above), so the list's own default
+             order of 0 would put it FIRST — it is given 3
+             explicitly so it follows the photograph's area
+             down the page. */
+          order: 3;
+          flex: 0 0 100%; width: 100%; height: auto;
+        }
+        .album-rows { overflow: visible; flex: 0 0 auto; }
       }
 
       /* ---------- album contents: the grid and the single
@@ -1625,6 +1699,24 @@
         object-fit: cover; pointer-events: none;
       }
       .av-cell:active img { filter: brightness(.75); }
+      /* a video in the grid shows its poster frame, with a
+         small play marker at its centre so it reads as a
+         video before it is opened. */
+      .av-play {
+        position: absolute; left: 50%; top: 50%; z-index: 1;
+        width: 40px; height: 40px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: rgba(10, 10, 12, .55);
+        border: 1px solid rgba(236, 234, 240, .45);
+        pointer-events: none;
+      }
+      .av-play::after {
+        content: ""; position: absolute; left: 50%; top: 50%;
+        transform: translate(-38%, -50%);
+        border-style: solid; border-width: 6px 0 6px 10px;
+        border-color: transparent transparent transparent var(--ink);
+      }
       /* the single photograph: its head floats over the top
          of the photograph on a soft black gradient, in the
          Photos app's manner — a back chevron at the left and
@@ -1658,6 +1750,40 @@
         will-change: transform;
       }
       .pv-slide img.anim { transition: transform .32s cubic-bezier(.22,.8,.3,1); }
+      /* a video stands in a slide exactly as a photograph
+         does: the whole frame, contained, and the same zoom
+         transform the gestures give a photograph. The slide
+         is positioned so the play button can centre on it. */
+      .pv-slide { position: relative; }
+      .pv-slide video {
+        width: 100%; height: 100%; object-fit: contain;
+        will-change: transform;
+      }
+      .pv-slide video.anim { transition: transform .32s cubic-bezier(.22,.8,.3,1); }
+      /* the video slide's play button: a quiet circle with
+         a triangle at the frame's centre, shown while the
+         video is paused and gone while it plays. It is a
+         real button above the stage's gesture layer, so a
+         tap on it never starts a page swipe. */
+      .pv-play {
+        position: absolute; left: 50%; top: 50%; z-index: 2;
+        width: 68px; height: 68px; min-height: 68px; padding: 0;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: rgba(10, 10, 12, .55);
+        border: 1px solid rgba(236, 234, 240, .45);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--ink); cursor: pointer;
+        transition: background .25s ease, border-color .25s ease, opacity .25s ease, visibility 0s;
+      }
+      .pv-play:hover { background: rgba(10, 10, 12, .85); border-color: rgba(236, 234, 240, .65); }
+      .pv-play.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s linear .25s; }
+      .pv-play-tri {
+        display: block; width: 0; height: 0; margin-left: 5px;
+        border-style: solid; border-width: 10px 0 10px 17px;
+        border-color: transparent transparent transparent var(--ink);
+        pointer-events: none;
+      }
       /* wide screens also get quiet prev / next circles at
          the stage's edges; on touch screens the swipe is
          the way, so they stay away. */
@@ -1829,6 +1955,23 @@
         html:not(.restore-select) .hero-rule {
           animation: hero-rule-in 1s cubic-bezier(.22, .8, .24, 1) .55s backwards;
         }
+        /* the entrance is retired for good once it has run
+           (the script adds .rule-in-done on animationend,
+           and before the shared rule's first move): this
+           element is the SHARED rule — it is lifted out of
+           the hero block and re-inserted on every flight
+           to a character page and back, and a re-inserted
+           element restarts its CSS animations, whose
+           zero-width opening frame and width keyframes
+           would override the flight's own rects and leave
+           the select screen's rule re-growing from nothing
+           instead of travelling with the morph. With the
+           animation none, the rule's width is only ever
+           its stylesheet --p width and the flights' inline
+           rects. */
+        html:not(.restore-select) .hero-rule.rule-in-done {
+          animation: none;
+        }
         html:not(.restore-select) .hero-cta {
           animation: hero-cta-in 1.2s cubic-bezier(.22, .8, .24, 1) 1.15s backwards;
         }
@@ -1843,7 +1986,7 @@
            the stylesheet width so the hand-back is seamless. */
         @keyframes hero-rule-in {
           from { width: 0; opacity: 0; }
-          to { width: calc(44px - 18px * var(--p, 0)); opacity: .85; }
+          to { width: calc(64px - 26px * var(--p, 0)); opacity: .85; }
         }
         @keyframes hero-cta-in {
           from { opacity: 0; transform: translateY(12px); }
@@ -2008,7 +2151,7 @@
               <div class="char-info">
                 <h2 class="char-name" aria-label="トトリ"><span class="tx-live" aria-hidden="true">トトリ</span><svg class="tx tx-nd" viewBox="0 0 330.0 135.0" style="width:3.300em;height:1.350em" aria-hidden="true" focusable="false"><path d="M47.8 63.2Q57.9 65.2 65.4 69Q72.9 72.9 72.9 78.8Q72.9 80.7 71.9 82Q70.9 83.3 69.4 83.3Q66.4 83.3 62.1 78Q55.8 70.2 48.4 66.1Q47.8 65.8 47.4 65.8Q46.7 65.8 46.3 66.3Q45.9 66.8 45.9 67.7V82.7Q46.1 98.5 46.5 101.3Q47.5 106.5 47.5 108.5Q47.5 111.2 46 112.9Q44.6 114.6 43.2 114.6Q41.6 114.6 40.2 112.2Q38.8 109.8 38 106.7Q37.1 103.6 37.1 102.2Q37.1 101.1 37.4 99.3Q38 95.4 38.2 92.8Q38.5 89.1 38.8 79.4Q38.8 77.4 39 73.2Q39.2 66.8 39.2 54.5Q39.2 44.7 38.7 41.6Q38.4 39.3 37.4 38.2Q36.4 37.1 34.5 35.8Q34 35.5 33.7 35.3Q33.4 35.1 33.4 34.8Q33.4 33.6 36 33Q38.5 32.4 40.4 32.4Q43.9 32.4 46.4 34.9Q47.6 36.1 47.6 37.8Q47.6 38.7 47.2 40.3Q46.1 44.7 46.1 50.9L45.9 61Q45.9 62.9 47.8 63.2ZM157.8 63.2Q167.9 65.2 175.4 69Q182.9 72.9 182.9 78.8Q182.9 80.7 181.9 82Q180.9 83.3 179.4 83.3Q176.4 83.3 172.1 78Q165.8 70.2 158.4 66.1Q157.8 65.8 157.4 65.8Q156.7 65.8 156.3 66.3Q155.9 66.8 155.9 67.7V82.7Q156.1 98.5 156.5 101.3Q157.5 106.5 157.5 108.5Q157.5 111.2 156.1 112.9Q154.6 114.6 153.2 114.6Q151.6 114.6 150.2 112.2Q148.8 109.8 147.9 106.7Q147.1 103.6 147.1 102.2Q147.1 101.1 147.4 99.3Q148 95.4 148.2 92.8Q148.5 89.1 148.8 79.4Q148.8 77.4 149 73.2Q149.2 66.8 149.2 54.5Q149.2 44.7 148.7 41.6Q148.4 39.3 147.4 38.2Q146.4 37.1 144.5 35.8Q144 35.5 143.7 35.3Q143.4 35.1 143.4 34.8Q143.4 33.6 145.9 33Q148.5 32.4 150.4 32.4Q153.9 32.4 156.4 34.9Q157.6 36.1 157.6 37.8Q157.6 38.7 157.2 40.3Q156.1 44.7 156.1 50.9L155.9 61Q155.9 62.9 157.8 63.2ZM245.8 115.6Q245.8 115.2 247.5 114.3Q260.9 107 267.9 98.2Q274.9 89.5 277.4 79.1Q279.8 68.8 279.8 54.2Q279.8 50.6 279.4 44.8Q279.2 40.1 276.9 38.3Q275.7 37.4 274.8 37Q273.8 36.6 273.4 36.4Q273 36.2 273 35.7Q273 34.9 274.6 34.4Q276.3 33.9 278.3 33.9Q279.5 33.9 280.9 34.1Q283.8 34.9 286.8 37.2Q289.7 39.6 289.7 41.3Q289.7 42.2 289 43.6Q288.6 44.5 288.2 45.5Q287.9 46.6 287.9 47.6Q287.9 51.7 287.7 57.5Q287.3 73 283.9 83.6Q280.4 94.2 271.9 102.1Q263.3 110.1 247.8 115.7Q246.8 116 246.3 116Q245.8 116 245.8 115.6ZM253.9 75Q253.9 74.4 254.3 70.5Q254.7 66.6 254.7 63.4Q254.7 54 253.8 49.7Q252.9 46.1 250.3 45Q249.5 44.7 249 44.3Q248.5 44 248.5 43.6Q248.5 42.9 250.2 41.9Q252 41 254 41Q255.3 41 256.2 41.4Q259.9 42.7 261.3 44Q262.7 45.4 262.7 47.2Q262.7 47.9 262.5 48.8Q262.3 49.8 262.2 50.3Q261.8 53.1 261.8 59.8L261.9 67.7Q261.9 68.1 262.2 72.3Q262.4 75.3 262.4 76.4Q262.4 78.6 261.3 80.4Q260.2 82.2 258.4 82.2Q257 82.2 255.4 80Q253.9 77.9 253.9 75Z"/></svg><svg class="tx tx-nm" viewBox="0 0 318.0 135.0" style="width:3.180em;height:1.350em" aria-hidden="true" focusable="false"><path d="M47.8 63.2Q57.9 65.2 65.4 69Q72.9 72.9 72.9 78.8Q72.9 80.7 71.9 82Q70.9 83.3 69.4 83.3Q66.4 83.3 62.1 78Q55.8 70.2 48.4 66.1Q47.8 65.8 47.4 65.8Q46.7 65.8 46.3 66.3Q45.9 66.8 45.9 67.7V82.7Q46.1 98.5 46.5 101.3Q47.5 106.5 47.5 108.5Q47.5 111.2 46 112.9Q44.6 114.6 43.2 114.6Q41.6 114.6 40.2 112.2Q38.8 109.8 38 106.7Q37.1 103.6 37.1 102.2Q37.1 101.1 37.4 99.3Q38 95.4 38.2 92.8Q38.5 89.1 38.8 79.4Q38.8 77.4 39 73.2Q39.2 66.8 39.2 54.5Q39.2 44.7 38.7 41.6Q38.4 39.3 37.4 38.2Q36.4 37.1 34.5 35.8Q34 35.5 33.7 35.3Q33.4 35.1 33.4 34.8Q33.4 33.6 36 33Q38.5 32.4 40.4 32.4Q43.9 32.4 46.4 34.9Q47.6 36.1 47.6 37.8Q47.6 38.7 47.2 40.3Q46.1 44.7 46.1 50.9L45.9 61Q45.9 62.9 47.8 63.2ZM153.8 63.2Q163.9 65.2 171.4 69Q178.9 72.9 178.9 78.8Q178.9 80.7 177.9 82Q176.9 83.3 175.4 83.3Q172.4 83.3 168.1 78Q161.8 70.2 154.4 66.1Q153.8 65.8 153.4 65.8Q152.7 65.8 152.3 66.3Q151.9 66.8 151.9 67.7V82.7Q152.1 98.5 152.5 101.3Q153.5 106.5 153.5 108.5Q153.5 111.2 152.1 112.9Q150.6 114.6 149.2 114.6Q147.6 114.6 146.2 112.2Q144.8 109.8 143.9 106.7Q143.1 103.6 143.1 102.2Q143.1 101.1 143.4 99.3Q144 95.4 144.2 92.8Q144.5 89.1 144.8 79.4Q144.8 77.4 145 73.2Q145.2 66.8 145.2 54.5Q145.2 44.7 144.7 41.6Q144.4 39.3 143.4 38.2Q142.4 37.1 140.5 35.8Q140 35.5 139.7 35.3Q139.4 35.1 139.4 34.8Q139.4 33.6 141.9 33Q144.5 32.4 146.4 32.4Q149.9 32.4 152.4 34.9Q153.6 36.1 153.6 37.8Q153.6 38.7 153.2 40.3Q152.1 44.7 152.1 50.9L151.9 61Q151.9 62.9 153.8 63.2ZM237.8 115.6Q237.8 115.2 239.5 114.3Q252.9 107 259.9 98.2Q266.9 89.5 269.4 79.1Q271.8 68.8 271.8 54.2Q271.8 50.6 271.4 44.8Q271.2 40.1 268.9 38.3Q267.7 37.4 266.8 37Q265.8 36.6 265.4 36.4Q265 36.2 265 35.7Q265 34.9 266.6 34.4Q268.3 33.9 270.3 33.9Q271.5 33.9 272.9 34.1Q275.8 34.9 278.8 37.2Q281.7 39.6 281.7 41.3Q281.7 42.2 281 43.6Q280.6 44.5 280.2 45.5Q279.9 46.6 279.9 47.6Q279.9 51.7 279.7 57.5Q279.3 73 275.9 83.6Q272.4 94.2 263.9 102.1Q255.3 110.1 239.8 115.7Q238.8 116 238.3 116Q237.8 116 237.8 115.6ZM245.9 75Q245.9 74.4 246.3 70.5Q246.7 66.6 246.7 63.4Q246.7 54 245.8 49.7Q244.9 46.1 242.3 45Q241.5 44.7 241 44.3Q240.5 44 240.5 43.6Q240.5 42.9 242.2 41.9Q244 41 246 41Q247.3 41 248.2 41.4Q251.9 42.7 253.3 44Q254.7 45.4 254.7 47.2Q254.7 47.9 254.5 48.8Q254.3 49.8 254.2 50.3Q253.8 53.1 253.8 59.8L253.9 67.7Q253.9 68.1 254.2 72.3Q254.4 75.3 254.4 76.4Q254.4 78.6 253.3 80.4Q252.2 82.2 250.4 82.2Q249 82.2 247.4 80Q245.9 77.9 245.9 75Z"/></svg></h2>
                 <div class="char-rule" aria-hidden="true"></div>
-                <p class="char-work" style="--ww-d:11.000em" aria-label="『トトリのアトリエ』"><span class="tx-live" aria-hidden="true">『トトリのアトリエ』</span><svg class="tx tx-solo" viewBox="0 0 1100.0 170.0" style="width:11.000em;height:1.700em" aria-hidden="true" focusable="false"><path d="M64.1 99.1V44.1H94.4V54.9H74.9V99.1ZM67 96.2H72V52H91.5V47H67ZM153.2 129.4V53.4H156.8V129.4ZM187.4 97.6Q184.4 96.3 180.4 94.3Q176.5 92.3 172.3 89.9Q168.1 87.6 164.3 85.3Q160.6 83 158.1 81.2L160.3 78.3Q162.8 80.1 166.4 82.3Q170.1 84.6 174.1 86.8Q178.2 89.1 182.2 91Q186.2 93 189.5 94.2Q189.5 94.2 188.9 95Q188.4 95.9 187.9 96.7Q187.4 97.5 187.4 97.6ZM263.2 129.4V53.4H266.8V129.4ZM297.4 97.6Q294.4 96.3 290.4 94.3Q286.5 92.3 282.3 89.9Q278.1 87.6 274.4 85.3Q270.6 83 268.1 81.2L270.3 78.3Q272.8 80.1 276.5 82.3Q280.1 84.6 284.1 86.8Q288.2 89.1 292.2 91Q296.2 93 299.5 94.2Q299.5 94.2 298.9 95Q298.4 95.9 297.9 96.7Q297.4 97.5 297.4 97.6ZM363.6 129.8Q363.6 129.7 363 128.9Q362.4 128.2 361.9 127.4Q361.3 126.6 361.2 126.6Q376.9 119.7 384.6 107.3Q392.4 94.9 392.4 76.1V54.3H396V76.1Q396 95.6 388.1 108.5Q380.2 121.5 363.6 129.8ZM363.7 97.6 363.5 55H367L367.2 97.6ZM496.1 125.6Q495.8 124.8 495.1 123.7Q494.4 122.6 493.9 122.2Q502.4 120.9 508.8 116.7Q515.3 112.5 519.1 106.4Q522.9 100.3 523.2 93.4Q523.5 86.9 521.5 81.3Q519.4 75.8 515.5 71.5Q511.6 67.2 506.4 64.6Q501.1 62.1 494.9 61.8Q494.6 61.8 494 61.8Q493.5 61.8 493.1 61.7Q492.6 61.7 492.1 61.8Q491.5 72.5 489.2 82.8Q486.9 93 483.2 101.4Q479.6 109.9 474.9 115.2Q470.1 120.5 463.7 117.8Q460.8 116.6 458.2 113.4Q455.6 110.3 454.1 105.7Q452.6 101.1 452.8 95.5Q453.3 87.4 456.8 80.4Q460.2 73.4 465.9 68.3Q471.7 63.2 479.2 60.5Q486.7 57.8 495.1 58.3Q501.3 58.6 507.1 61.2Q513 63.9 517.6 68.5Q522.2 73.1 524.7 79.4Q527.2 85.8 526.8 93.6Q526.2 105.1 518.3 113.7Q510.4 122.3 496.1 125.6ZM465.1 114.5Q466.5 115.1 468.4 115Q470.4 114.9 472.3 112.8Q476.7 107.9 480.1 99.9Q483.6 91.9 485.8 82.1Q487.9 72.3 488.5 62Q479.6 63 472.5 67.8Q465.4 72.5 461.1 79.8Q456.9 87 456.4 95.7Q456.2 100.5 457.4 104.4Q458.6 108.3 460.7 110.9Q462.8 113.5 465.1 114.5ZM612.2 90Q611.2 88.4 609.6 87.3Q613.4 84.9 617.8 80.8Q622.2 76.6 626.2 71.9Q630.1 67.3 632.7 63.4Q629.5 63.5 623.8 63.6Q618.1 63.8 611 64Q603.9 64.2 596.5 64.4Q589.1 64.6 582.5 64.8Q575.9 65 571 65.1Q566.2 65.2 564.4 65.3L564.3 61.4Q566.5 61.5 571 61.4Q575.6 61.4 581.7 61.3Q587.7 61.3 594.4 61.1Q601.1 61 607.8 60.8Q614.4 60.7 620.1 60.5Q625.8 60.3 629.8 60.1Q633.9 59.9 635.4 59.8L637.6 61.6Q635.8 64.9 632.8 68.9Q629.8 72.9 626.2 76.8Q622.7 80.8 619 84.2Q615.4 87.7 612.2 90ZM575.6 129.7Q575.2 129.1 574.5 128.3Q573.8 127.5 573 126.9Q586.1 118.3 592.2 104.9Q598.2 91.6 598.2 73.4H601.8Q601.8 92.3 595.3 106.4Q588.9 120.6 575.6 129.7ZM703.2 129.4V53.4H706.8V129.4ZM737.4 97.6Q734.4 96.3 730.5 94.3Q726.5 92.3 722.3 89.9Q718.1 87.6 714.4 85.3Q710.6 83 708.1 81.2L710.3 78.3Q712.8 80.1 716.5 82.3Q720.1 84.6 724.2 86.8Q728.2 89.1 732.2 91Q736.2 93 739.5 94.2Q739.5 94.2 739 95Q738.4 95.9 737.9 96.7Q737.4 97.5 737.4 97.6ZM803.6 129.8Q803.6 129.7 803 128.9Q802.4 128.2 801.8 127.4Q801.3 126.6 801.2 126.6Q816.9 119.7 824.6 107.3Q832.4 94.9 832.4 76.1V54.3H836V76.1Q836 95.6 828.1 108.5Q820.2 121.5 803.6 129.8ZM803.7 97.6 803.5 55H807L807.2 97.6ZM892 109.5V106H928.2V72.3H901.7V68.7H959V72.3H931.8V106H967.1V109.5ZM995.6 137.1V126.3H1015.1V82.1H1025.9V137.1ZM998.5 134.2H1023V85H1018V129.2H998.5Z"/></svg></p>
+                <p class="char-work" style="--ww-d:25.400em;--ww-wm:15.500em;--ww-m:11.000em" aria-label="『トトリのアトリエ 〜アーランドの錬金術士2〜』"><span class="tx-live" aria-hidden="true">『トトリのアトリエ<wbr> 〜アーランドの<wbr>錬金術士2〜』</span><svg class="tx tx-solo" viewBox="0 0 1100.0 170.0" style="width:11.000em;height:1.700em" aria-hidden="true" focusable="false"><path d="M64.1 99.1V44.1H94.4V54.9H74.9V99.1ZM67 96.2H72V52H91.5V47H67ZM153.2 129.4V53.4H156.8V129.4ZM187.4 97.6Q184.4 96.3 180.4 94.3Q176.5 92.3 172.3 89.9Q168.1 87.6 164.3 85.3Q160.6 83 158.1 81.2L160.3 78.3Q162.8 80.1 166.4 82.3Q170.1 84.6 174.1 86.8Q178.2 89.1 182.2 91Q186.2 93 189.5 94.2Q189.5 94.2 188.9 95Q188.4 95.9 187.9 96.7Q187.4 97.5 187.4 97.6ZM263.2 129.4V53.4H266.8V129.4ZM297.4 97.6Q294.4 96.3 290.4 94.3Q286.5 92.3 282.3 89.9Q278.1 87.6 274.4 85.3Q270.6 83 268.1 81.2L270.3 78.3Q272.8 80.1 276.5 82.3Q280.1 84.6 284.1 86.8Q288.2 89.1 292.2 91Q296.2 93 299.5 94.2Q299.5 94.2 298.9 95Q298.4 95.9 297.9 96.7Q297.4 97.5 297.4 97.6ZM363.6 129.8Q363.6 129.7 363 128.9Q362.4 128.2 361.9 127.4Q361.3 126.6 361.2 126.6Q376.9 119.7 384.6 107.3Q392.4 94.9 392.4 76.1V54.3H396V76.1Q396 95.6 388.1 108.5Q380.2 121.5 363.6 129.8ZM363.7 97.6 363.5 55H367L367.2 97.6ZM496.1 125.6Q495.8 124.8 495.1 123.7Q494.4 122.6 493.9 122.2Q502.4 120.9 508.8 116.7Q515.3 112.5 519.1 106.4Q522.9 100.3 523.2 93.4Q523.5 86.9 521.5 81.3Q519.4 75.8 515.5 71.5Q511.6 67.2 506.4 64.6Q501.1 62.1 494.9 61.8Q494.6 61.8 494 61.8Q493.5 61.8 493.1 61.7Q492.6 61.7 492.1 61.8Q491.5 72.5 489.2 82.8Q486.9 93 483.2 101.4Q479.6 109.9 474.9 115.2Q470.1 120.5 463.7 117.8Q460.8 116.6 458.2 113.4Q455.6 110.3 454.1 105.7Q452.6 101.1 452.8 95.5Q453.3 87.4 456.8 80.4Q460.2 73.4 465.9 68.3Q471.7 63.2 479.2 60.5Q486.7 57.8 495.1 58.3Q501.3 58.6 507.1 61.2Q513 63.9 517.6 68.5Q522.2 73.1 524.7 79.4Q527.2 85.8 526.8 93.6Q526.2 105.1 518.3 113.7Q510.4 122.3 496.1 125.6ZM465.1 114.5Q466.5 115.1 468.4 115Q470.4 114.9 472.3 112.8Q476.7 107.9 480.1 99.9Q483.6 91.9 485.8 82.1Q487.9 72.3 488.5 62Q479.6 63 472.5 67.8Q465.4 72.5 461.1 79.8Q456.9 87 456.4 95.7Q456.2 100.5 457.4 104.4Q458.6 108.3 460.7 110.9Q462.8 113.5 465.1 114.5ZM612.2 90Q611.2 88.4 609.6 87.3Q613.4 84.9 617.8 80.8Q622.2 76.6 626.2 71.9Q630.1 67.3 632.7 63.4Q629.5 63.5 623.8 63.6Q618.1 63.8 611 64Q603.9 64.2 596.5 64.4Q589.1 64.6 582.5 64.8Q575.9 65 571 65.1Q566.2 65.2 564.4 65.3L564.3 61.4Q566.5 61.5 571 61.4Q575.6 61.4 581.7 61.3Q587.7 61.3 594.4 61.1Q601.1 61 607.8 60.8Q614.4 60.7 620.1 60.5Q625.8 60.3 629.8 60.1Q633.9 59.9 635.4 59.8L637.6 61.6Q635.8 64.9 632.8 68.9Q629.8 72.9 626.2 76.8Q622.7 80.8 619 84.2Q615.4 87.7 612.2 90ZM575.6 129.7Q575.2 129.1 574.5 128.3Q573.8 127.5 573 126.9Q586.1 118.3 592.2 104.9Q598.2 91.6 598.2 73.4H601.8Q601.8 92.3 595.3 106.4Q588.9 120.6 575.6 129.7ZM703.2 129.4V53.4H706.8V129.4ZM737.4 97.6Q734.4 96.3 730.5 94.3Q726.5 92.3 722.3 89.9Q718.1 87.6 714.4 85.3Q710.6 83 708.1 81.2L710.3 78.3Q712.8 80.1 716.5 82.3Q720.1 84.6 724.2 86.8Q728.2 89.1 732.2 91Q736.2 93 739.5 94.2Q739.5 94.2 739 95Q738.4 95.9 737.9 96.7Q737.4 97.5 737.4 97.6ZM803.6 129.8Q803.6 129.7 803 128.9Q802.4 128.2 801.8 127.4Q801.3 126.6 801.2 126.6Q816.9 119.7 824.6 107.3Q832.4 94.9 832.4 76.1V54.3H836V76.1Q836 95.6 828.1 108.5Q820.2 121.5 803.6 129.8ZM803.7 97.6 803.5 55H807L807.2 97.6ZM892 109.5V106H928.2V72.3H901.7V68.7H959V72.3H931.8V106H967.1V109.5ZM995.6 137.1V126.3H1015.1V82.1H1025.9V137.1ZM998.5 134.2H1023V85H1018V129.2H998.5Z"/></svg></p>
               </div>
             </div>
             <div class="album-list" data-album-for="totori" aria-label="アルバム"><div class="album-head"><span class="label">Album</span></div></div>
@@ -2151,6 +2294,12 @@
               panels[key].classList.toggle("active", key === name);
             }
           }
+          /* a character page always opens at its top: on
+             phones the panel itself scrolls (see the
+             stylesheet's one-page scroll), so a visit that
+             left it scrolled down must not hand that scroll
+             to the next character. */
+          if (name === "characters") { panels.characters.scrollTop = 0; }
           if (name === "top") { restoreFlow(); } else { hideFlow(); }
           window.setTimeout(function () { if (typeof updateScrollHint === "function") { updateScrollHint(); } }, 60);
         }
@@ -2211,7 +2360,12 @@
             window.setTimeout(updateScrollHint, 450);
           });
         }
-        function enterSelect() {
+        function enterSelect(noPush) {
+          /* the Enter move is the shared rule's first
+             travel: retire its entrance animation before
+             the move begins, so the rule's width is the
+             move's own --p width from the first frame. */
+          finishRuleIntro();
           /* the column rests at the document's top: wherever
              ordinary browsing left the scroll, entering the
              select screen starts from there. */
@@ -2224,11 +2378,33 @@
           homeScene.setAttribute("aria-hidden", "true");
           selectScene.setAttribute("aria-hidden", "false");
           saveStateHash();
+          /* one history entry for the select screen, so
+             the browser's back button can return from it
+             (see the select history block below); a restore
+             or a popstate-driven return passes noPush and
+             adds none. */
+          if (!noPush) { selPush(); }
           updateScrollHint();
           window.requestAnimationFrame(updateScrollHint);
           window.setTimeout(updateScrollHint, 1200);
         }
+        /* the on-screen ways back from the select screen
+           (the small title's tap, the return swipe): when
+           this visit pushed a history entry, consume it and
+           let the popstate handler run the slide home as it
+           lands on the top page's entry, so the stack and
+           the screen step down together. With no entry to
+           consume (the push was refused, or the handler is
+           already running) the slide home runs directly. */
         function backHome() {
+          if (!selHistApplying && selHistEnabled && selHistLevel >= 1 && mainEl.classList.contains("entered")) {
+            try { window.history.back(); return; }
+            catch (err) { /* fall through to the direct slide home */ }
+          }
+          backHomeDirect();
+          if (!selHistApplying && selHistLevel > 0) { selHistLevel = 0; }
+        }
+        function backHomeDirect() {
           if (scrollHint) { scrollHint.classList.remove("is-visible"); }
           if (scrollHintUp) { scrollHintUp.classList.remove("is-visible"); }
           mainEl.classList.remove("entered");
@@ -2967,24 +3143,33 @@
         };
         /* the phone fit for the character pages' photographs
            (on wider screens nothing here applies and the
-           variables are cleared — the stylesheet's inset
-           defaults give the same framed standing there):
-           the photograph stands INSIDE its area as a framed
-           print (owner, 2026-12-13) — its element box is the
-           largest window of the photograph's own aspect that
-           fits inside the area inset by a margin on every
-           side, centred in the area, so the whole photograph
-           shows within the character-colour box: head to
-           toe, the face never cut, the ground visible on
-           every side of the picture. The --fm-* variables
-           record where that window sits inside the area, so
-           the frame line (and the morph's frame flight,
-           which reads them through charFrameRect) runs a
-           fixed step outside the window, hugging the picture
-           exactly. Runs when a character page is opened or
-           restored and whenever the viewport settles at a
-           new size; while a morph is flying it stays out of
-           the way, exactly like the work-title layout. */
+           variables are cleared — the stylesheet's full-
+           bleed defaults give the same standing there):
+           the photograph stands FULL-BLEED in its area
+           (owner, 2026-12-13, superseding the same day's
+           framed-print fit) — its element box is the
+           photograph's own aspect at the area's FULL WIDTH,
+           centred vertically, so the whole photograph shows
+           within the character-colour box: head to toe, the
+           face never cut, its sides on the box's own sides
+           and the ground showing only above and below it,
+           where the stylesheet's fade mask dissolves the
+           picture's edges into that ground. (Only if that
+           box would run taller than the area itself — a
+           very short screen — is it fitted by height
+           instead and centred horizontally, its sides
+           bleeding out of the box under the area's own
+           overflow clip.) The --fm-* variables are all
+           written as zero: the frame line stands at the
+           stylesheet's fixed 10px inset from the area's
+           edges now, and the variables remain only so the
+           frame rule and the morph's frame flight (which
+           reads them through charFrameRect) keep reading
+           the inset from the one place they always read.
+           Runs when a character page is opened or restored
+           and whenever the viewport settles at a new size;
+           while a morph is flying it stays out of the way,
+           exactly like the work-title layout. */
         function fitCharPhotos() {
           if (morphBusy) { return; }
           var views = document.querySelectorAll(".char-view");
@@ -3002,32 +3187,32 @@
             if (areaW <= 0 || areaH <= 0) { continue; }
             var iw = img.naturalWidth || parseInt(img.getAttribute("width"), 10) || 1200;
             var ih = img.naturalHeight || parseInt(img.getAttribute("height"), 10) || 1800;
-            /* the framed fit: the window is the largest rect
-               of the photograph's own aspect that fits inside
-               the area inset by PHOTO_INSET on every side,
-               centred in the area — the whole photograph
-               stands inside the box, head to toe, the face
-               never cut, with the character ground showing
-               on every side of it. The frame line runs
-               FRAME_STEP outside the window: the stylesheet's
-               frame inset is the 10px base plus --fm-*, so
-               each --fm-* is the window's margin on that side
-               less the base and the step. */
-            var PHOTO_INSET = 30, FRAME_STEP = 14;
-            var s = Math.min((areaW - PHOTO_INSET * 2) / iw, (areaH - PHOTO_INSET * 2) / ih);
+            /* the full-bleed fit: the box is the photograph's
+               own aspect at the area's full width, centred
+               vertically — the whole photograph stands in
+               the box, head to toe, the face never cut, its
+               sides on the box's sides and the character
+               ground showing above and below it. Only a box
+               that would run taller than the area is fitted
+               by height instead and centred horizontally.
+               The frame line stands at the area's own edges
+               (the stylesheet's 10px base inset): every
+               --fm-* is zero, so the frame rule and
+               charFrameRect read exactly that inset. */
+            var s = areaW / iw;
             if (!(s > 0)) { continue; }
-            var pw = iw * s, ph = ih * s;
+            var pw = areaW, ph = ih * s;
+            if (ph > areaH) { ph = areaH; pw = iw * (areaH / ih); }
             var left = (areaW - pw) / 2;
             var top = (areaH - ph) / 2;
             visual.style.setProperty("--img-l", left.toFixed(1) + "px");
             visual.style.setProperty("--img-t", top.toFixed(1) + "px");
             visual.style.setProperty("--img-w", pw.toFixed(1) + "px");
             visual.style.setProperty("--img-h", ph.toFixed(1) + "px");
-            var fmOff = 10 + FRAME_STEP;
-            visual.style.setProperty("--fm-l", (left - fmOff).toFixed(1) + "px");
-            visual.style.setProperty("--fm-r", (areaW - left - pw - fmOff).toFixed(1) + "px");
-            visual.style.setProperty("--fm-t", (top - fmOff).toFixed(1) + "px");
-            visual.style.setProperty("--fm-b", (areaH - top - ph - fmOff).toFixed(1) + "px");
+            visual.style.setProperty("--fm-l", "0px");
+            visual.style.setProperty("--fm-r", "0px");
+            visual.style.setProperty("--fm-t", "0px");
+            visual.style.setProperty("--fm-b", "0px");
           }
           
         }
@@ -3125,6 +3310,26 @@
           return "linear-gradient(90deg, transparent " + a + "px, #000 " + b + "px, #000 100%)";
         }
         var MASK_NONE = "linear-gradient(90deg, transparent 0px, #000 0px, #000 100%)";
+        /* the character page's top-and-bottom fade, as mask
+           layers for the flights (owner, 2026-12-13): at rest
+           on the page the photograph's edges dissolve into
+           the photo area's ground through the stylesheet's
+           own vertical mask on .char-visual img — a single
+           180deg layer. A flight carries TWO layers at both
+           ends so the two gradients interpolate stop by stop
+           on the same clock as the rect: the horizontal layer
+           is the thumbnail's left-edge fade travelling to
+           MASK_NONE exactly as before, and the vertical layer
+           travels from VERT_NONE (fully opaque at every stop,
+           rendering exactly the thumbnail's single layer) to
+           VERT_FADE — the stylesheet's resting fade itself —
+           so the flight's last frame and the resting page
+           render the photograph identically, and the fade
+           never snaps on or off at a landing. */
+        var VERT_NONE = "linear-gradient(180deg, #000 0%, #000 15%, #000 85%, #000 100%)";
+        var VERT_FADE = "linear-gradient(180deg, transparent 0%, #000 15%, #000 85%, transparent 100%)";
+        var MASK_PAGE = MASK_NONE + ", " + VERT_FADE;
+        function maskThumbFull(r, box) { return maskAtThumb(r, box) + ", " + VERT_NONE; }
         /* the flight keyframes carry a filter value for
            their end of the journey exactly as they carry
            the mask (see imgKeyM) — since the correction of
@@ -3239,14 +3444,16 @@
         function charFrameRect(visual) {
           var r = visual.getBoundingClientRect();
           var base = phoneMq.matches ? 10 : 16;
-          /* on phones the resting frame hugs the displayed
-             photograph (see fitCharPhotos): its extra insets
-             beyond the base are the --fm-* variables the fit
-             set on the photo area, the same variables the
-             stylesheet's frame uses, so the flight lands on
-             the frame that is actually drawn. Unset (every
-             wider screen) they read as zero and this is the
-             plain inset it has always been. */
+          /* on phones the resting frame stands at the photo
+             area's own edges (see fitCharPhotos): its extra
+             insets beyond the base are the --fm-* variables
+             the fit set on the photo area — all zero since
+             the full-bleed standing, kept so this reader and
+             the stylesheet's frame keep sharing the one
+             inset — so the flight lands on the frame that is
+             actually drawn. Unset (every wider screen) they
+             read as zero and this is the plain inset it has
+             always been. */
           var cs = window.getComputedStyle(visual);
           function fm(v) { var n = parseFloat(cs.getPropertyValue(v)); return isNaN(n) ? 0 : n; }
           var il = base + fm("--fm-l"), it = base + fm("--fm-t");
@@ -3607,6 +3814,28 @@
         var heroTitle = document.querySelector(".top-copy h1");
         var ruleHomeParent = sharedRule ? sharedRule.parentNode : null;
         var rulePlaceholder = null;
+        /* the hero rule's entrance animation runs on this
+           one shared element, and the element is lifted out
+           of the hero block and re-inserted every time it
+           flies — a re-inserted element restarts its CSS
+           animations, so without this the slide-in would
+           replay over the flights and over the select
+           screen's resting rule (see the .rule-in-done rule
+           in the stylesheet). The entrance is therefore
+           retired for good the moment it has run once, and
+           retired early before any move the shared element
+           makes: takeRuleFromHome, undockRuleFromChar, the
+           two no-flight placements and enterSelect all call
+           finishRuleIntro first. */
+        function finishRuleIntro() {
+          if (sharedRule) { sharedRule.classList.add("rule-in-done"); }
+        }
+        if (sharedRule) {
+          sharedRule.addEventListener("animationend", function (e) {
+            if (e.animationName === "hero-rule-in") { finishRuleIntro(); }
+          });
+          sharedRule.addEventListener("animationcancel", finishRuleIntro);
+        }
         function makeRulePlaceholder() {
           var ph = document.createElement("div");
           ph.className = "hero-rule rule-placeholder";
@@ -3632,6 +3861,7 @@
            behind; returns its current rect, or null when it
            is not home (nothing to fly). */
         function takeRuleFromHome() {
+          finishRuleIntro();
           if (!sharedRule || sharedRule.parentNode !== ruleHomeParent) { return null; }
           var r = sharedRule.getBoundingClientRect();
           var rect = { left: r.left, top: r.top, width: r.width, height: Math.max(1, r.height) };
@@ -3646,6 +3876,7 @@
            is visiting into a fixed flight element; returns
            its current rect, or null when it is not visiting. */
         function undockRuleFromChar() {
+          finishRuleIntro();
           if (!sharedRule || !sharedRule.classList.contains("in-char")) { return null; }
           var r = sharedRule.getBoundingClientRect();
           var rect = { left: r.left, top: r.top, width: r.width, height: Math.max(1, r.height) };
@@ -3681,6 +3912,7 @@
            a page restored straight onto a character: the
            shared rule simply changes places. */
         function placeRuleInCharNow(view) {
+          finishRuleIntro();
           if (!sharedRule || !view || sharedRule.classList.contains("in-char")) { return; }
           var marker = view.querySelector(".char-rule");
           if (!marker) { return; }
@@ -3693,6 +3925,7 @@
           marker.style.display = "none";
         }
         function placeRuleHomeNow() {
+          finishRuleIntro();
           if (!sharedRule || !sharedRule.classList.contains("in-char")) { return; }
           var view = sharedRule.closest(".char-view");
           sharedRule.classList.remove("in-char");
@@ -3702,6 +3935,159 @@
           }
           dockRuleHome();
         }
+
+        /* ---------- browser history for the select screen
+           ----------
+           Opening the select screen pushes ONE history
+           entry, so the browser's own back button returns
+           to the top page with the Enter move played in
+           reverse — the slide home (backHomeDirect) — and
+           a forward press slides back in (owner,
+           2026-12-13), the same ladder the character pages
+           (below) and the album views build on top of it.
+           The entry carries the select screen's own
+           fragment (#select), so the address, and with it
+           the reload restore, never changes while the
+           screen is open; only the history state differs.
+           selHistLevel mirrors whether the current visit's
+           entry is on the stack and is kept in step by the
+           popstate handler below. A page restored straight
+           onto the select screen pushes nothing, exactly
+           as a restored character page does not. This
+           handler is registered BEFORE the character
+           pages' own, so on a press that steps a character
+           page down to this rung it only syncs its level —
+           the character handler, running after it, does the
+           stepping. */
+        var selHistLevel = 0;
+        var selHistEnabled = true;
+        var selHistApplying = false;
+        function selPush() {
+          if (!selHistEnabled || selHistApplying || selHistLevel >= 1) { return; }
+          try {
+            window.history.pushState({ ayaSelect: true }, "", "#select");
+            selHistLevel = 1;
+          } catch (err) {
+            /* history is a nicety, never a blocker: if the
+               push is refused the screen simply opens and
+               closes as it did before it existed. */
+            selHistEnabled = false;
+          }
+        }
+        window.addEventListener("popstate", function (e) {
+          var st = null;
+          try { st = e.state; } catch (err) { st = null; }
+          /* album and character states are the rungs above
+             this one: their own handlers step them, and the
+             select screen stays where it is underneath. */
+          if (st && (st.ayaAlbum || st.ayaChar)) { return; }
+          if (st && st.ayaSelect) {
+            /* a forward press returning to the select
+               entry: slide back in, without pushing a
+               second entry. */
+            selHistLevel = 1;
+            if (!mainEl.classList.contains("entered")) {
+              selHistApplying = true;
+              try { enterSelect(true); }
+              finally { selHistApplying = false; }
+            }
+            return;
+          }
+          /* any other entry is the top page's: a select
+             screen open on top of it slides home. A
+             character page open above the select screen is
+             a higher rung — its own handler steps it down
+             to this entry first — so while one is open this
+             rung does nothing. */
+          if (mainEl.classList.contains("entered") && !charPanel.classList.contains("active")) {
+            selHistApplying = true;
+            try { backHomeDirect(); }
+            finally { selHistApplying = false; }
+          }
+          selHistLevel = 0;
+        });
+
+        /* ---------- browser history for the character pages
+           ----------
+           Opening a character page pushes ONE history
+           entry, so the browser's own back button returns
+           to the select screen — with the return morph, not
+           a plain swap (owner, 2026-12-13) — exactly as the
+           album views below push their own entries above
+           this one. The entry carries the character page's
+           own fragment (#char-…), so the address, and with
+           it the reload restore, never changes while the
+           page is open; only the history state differs.
+           charHistLevel mirrors whether the current visit's
+           entry is on the stack (0 = no, 1 = yes) and is
+           kept in step by the popstate handler below. The
+           on-screen ways back (the return swipe, the click
+           off the photograph on wide screens) travel
+           through history.back() when the visit's entry is
+           there to consume — see the closeCharacters
+           wrapper — so the stack and the screen can never
+           drift apart. */
+        var charHistLevel = 0;
+        var charHistEnabled = true;
+        var charHistApplying = false;
+        var charHistName = null;
+        function charPush(name) {
+          if (!charHistEnabled || charHistApplying) { return; }
+          if (charHistLevel >= 1 && charHistName === name) { return; }
+          try {
+            window.history.pushState({ ayaChar: name }, "", "#char-" + name);
+            charHistLevel = 1;
+            charHistName = name;
+          } catch (err) {
+            /* history is a nicety, never a blocker: if the
+               push is refused the page simply opens and
+               closes as it did before it existed. */
+            charHistEnabled = false;
+          }
+        }
+        /* the browser's back (and forward) button for the
+           character rung: an album state belongs to the
+           album views above this page (their own handler
+           steps them, and the page stays open underneath);
+           a character state is this page's own entry — a
+           forward press that lands on it reopens the named
+           character from its thumbnail, as a tap would,
+           without pushing a second entry; anything else is
+           the select screen's entry, and a character page
+           open on top of it steps down with the return
+           morph (closeCharactersDirect — the wrapper would
+           only try to consume an entry this press has
+           already consumed). */
+        window.addEventListener("popstate", function (e) {
+          var st = null;
+          try { st = e.state; } catch (err) { st = null; }
+          if (st && st.ayaAlbum) { return; }
+          if (st && st.ayaChar) {
+            charHistLevel = 1;
+            charHistName = st.ayaChar;
+            if (!charPanel.classList.contains("active") || currentCharName !== st.ayaChar) {
+              var reopen = function () {
+                var btn = document.querySelector('[data-char-link="' + st.ayaChar + '"]');
+                charHistApplying = true;
+                try { openCharacters(st.ayaChar, btn); }
+                finally { charHistApplying = false; }
+              };
+              /* a flight may still be landing from the back
+                 press that brought the visitor here: wait
+                 it out, as the font-landing refresh does. */
+              if (morphBusy) { window.setTimeout(reopen, MORPH_MS + 150); }
+              else { reopen(); }
+            }
+            return;
+          }
+          if (charPanel.classList.contains("active") && avVisualLevel() === 0) {
+            charHistApplying = true;
+            try { closeCharactersDirect(); }
+            finally { charHistApplying = false; }
+          }
+          charHistLevel = 0;
+          charHistName = null;
+        });
 
         function openCharacters(name, btn) {
           if (morphBusy) { return; }
@@ -3718,6 +4104,10 @@
           if (scrollHintUpBtn) { scrollHintUpBtn.disabled = true; }
           showChar(name);
           syncWorkWidths();
+          /* one history entry for this visit, so the
+             browser's back button can return from the page
+             (see the character history block above). */
+          charPush(name);
           var view = document.getElementById("char-" + name);
           if (reduceMotion.matches || !btn || !view) { if (view) { dockSharedInChar(name); placeRuleInCharNow(view); } showPanel("characters"); var Sr = SHARED[name]; if (Sr) { planCharWork(Sr); } fitCharPhotos(); layoutAlbumLists(); saveStateHash(); return; }
           var S = SHARED[name];
@@ -3732,6 +4122,10 @@
              of it for the flight. */
           charPanel.classList.add("active");
           charPanel.classList.add("morphing");
+          /* the page opens at its top (on phones the panel
+             itself is the scroller — see showPanel, which
+             resets the same scroll on the no-flight paths). */
+          charPanel.scrollTop = 0;
           saveStateHash();
           layoutAlbumLists();
           /* the flight's starting geometry, measured from the
@@ -3835,14 +4229,16 @@
              starts on the thumbnail's box IS the element that
              lands on the page. Its clip window opens from the
              thumbnail's box to the photo area's window, and
-             its left-edge fade (the thumbnail rendering's own
-             mask) travels with it, easing to no fade at the
-             page end. The landing clip is the photo area's
-             window into the landing rect, exactly as the
-             resting page is windowed. */
+             its masks travel with it: the left-edge fade (the
+             thumbnail rendering's own mask) easing out as the
+             page's top-and-bottom fade eases in, the two
+             layers interpolating together (see MASK_PAGE).
+             The landing clip is the photo area's window into
+             the landing rect, exactly as the resting page is
+             windowed. */
           anims.push(S.img.animate(
-            [imgKeyM(geo.R0, clipFor(geo.R0, geo.box), maskAtThumb(geo.R0, geo.box), THUMB_FILTER),
-             imgKeyM(geo.R1, clipFor(geo.R1, geo.visual), MASK_NONE, PAGE_FILTER)],
+            [imgKeyM(geo.R0, clipFor(geo.R0, geo.box), maskThumbFull(geo.R0, geo.box), THUMB_FILTER),
+             imgKeyM(geo.R1, clipFor(geo.R1, geo.visual), MASK_PAGE, PAGE_FILTER)],
             { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           anims.push(S.name.animate(
             [{ transform: nameFromT }, { transform: "translate(0px, 0px) scale(1, 1)" }],
@@ -3876,7 +4272,24 @@
             layoutAlbumLists();
           });
         }
+        /* the on-screen ways back from a character page
+           (the return swipe, the click off the photograph
+           on wide screens): when this visit pushed a
+           history entry, consume it and let the popstate
+           handler run the return morph as it lands on the
+           select screen's entry, so the stack and the
+           screen step down together. With no entry to
+           consume (the push was refused, or the handler is
+           already running) the page closes directly. */
         function closeCharacters(handoff) {
+          if (!charHistApplying && charHistEnabled && charHistLevel >= 1 && charPanel.classList.contains("active")) {
+            try { window.history.back(); return; }
+            catch (err) { /* fall through to the direct close */ }
+          }
+          closeCharactersDirect(handoff);
+          if (!charHistApplying && charHistLevel > 0) { charHistLevel = 0; charHistName = null; }
+        }
+        function closeCharactersDirect(handoff) {
           if (morphBusy || !charPanel.classList.contains("active")) { return; }
           stopCharSpring(true);
           if (reduceMotion.matches) { undockSharedToThumb(currentCharName); placeRuleHomeNow(); showPanel("top"); saveStateHash(); return; }
@@ -4064,11 +4477,11 @@
           if (o0) {
             var rMid = shiftedRect(midRect(geo.R1, geo.R0, 0.45), o1);
             anims.push(S.img.animate(
-              [imgKeyM(shiftedRect(geo.R1, o0), clipFor(geo.R1, geo.visual), MASK_NONE, PAGE_FILTER), imgKeyM(rMid, clipFor(rMid, geo.box), maskAtThumb(rMid, geo.box), MID_FILTER), imgKeyM(geo.R0, clipFor(geo.R0, geo.box), maskAtThumb(geo.R0, geo.box), THUMB_FILTER)],
+              [imgKeyM(shiftedRect(geo.R1, o0), clipFor(geo.R1, geo.visual), MASK_PAGE, PAGE_FILTER), imgKeyM(rMid, clipFor(rMid, geo.box), maskThumbFull(rMid, geo.box), MID_FILTER), imgKeyM(geo.R0, clipFor(geo.R0, geo.box), maskThumbFull(geo.R0, geo.box), THUMB_FILTER)],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           } else {
             anims.push(S.img.animate(
-              [imgKeyM(geo.R1, clipFor(geo.R1, geo.visual), MASK_NONE, PAGE_FILTER), imgKeyM(geo.R0, clipFor(geo.R0, geo.box), maskAtThumb(geo.R0, geo.box), THUMB_FILTER)],
+              [imgKeyM(geo.R1, clipFor(geo.R1, geo.visual), MASK_PAGE, PAGE_FILTER), imgKeyM(geo.R0, clipFor(geo.R0, geo.box), maskThumbFull(geo.R0, geo.box), THUMB_FILTER)],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" }));
           }
           anims.push(frameFlight.anim);
@@ -4179,9 +4592,12 @@
            and velocity to a spring that glides the photo and
            texts back into place, and a finger landing
            mid-glide picks them up at the glide's own offset.
-           Downward pulls on this page belong to this
-           gesture: the page takes every touch itself
-           (touch-action: none), so the browser's own
+           Downward pulls at the page's top belong to this
+           gesture: the panel scrolls as one page now
+           (owner, 2026-12-13 — touch-action: pan-y there,
+           with the swipe armed only at the scroll's top,
+           see the touchstart below), and the panel's
+           overscroll is contained, so the browser's own
            pull-to-refresh never engages here. */
         var charSwipe = null;
         var charSpring = null;
@@ -4261,6 +4677,13 @@
         charPanel.addEventListener("touchstart", function (e) {
           if (e.touches.length !== 1 || !phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { charSwipe = null; return; }
           if (e.target && e.target.closest && e.target.closest(".album-list")) { charSwipe = null; return; }
+          /* the page itself scrolls now (owner, 2026-12-13):
+             a touch that begins while the page stands
+             scrolled away from its top belongs to that
+             scroll alone — the return swipe is armed only
+             at the page's top, where a downward or rightward
+             drag has no scroll left to serve. */
+          if (charPanel.scrollTop > 2) { charSwipe = null; return; }
           var view = charPanel.querySelector(".char-view.active");
           var els = [];
           if (view) {
@@ -4299,6 +4722,7 @@
           var dy = charSwipe.baseY + (e.touches[0].clientY - charSwipe.y);
           if (!charSwipe.active) {
             var s0 = (dx + dy) / Math.SQRT2;
+            if (charPanel.scrollTop > 2) { charSwipe = null; return; }
             if (s0 > 10 && dx > -6 && dy > -6) {
               charSwipe.active = true;
               charPanel.classList.add("swiping");
@@ -4393,7 +4817,8 @@
         }
         function saveStateHash() {
           var h = stateHash();
-          /* while an album entry (the grid's or the single
+          /* while a pushed entry (a character page's, or an
+             album entry — the grid's or the single
              photograph's, pushed by the album code below) is
              the current history entry, its state object is
              kept: replacing it with null would erase the
@@ -4403,7 +4828,7 @@
           var keep = null;
           try {
             var cur = window.history.state;
-            if (cur && cur.ayaAlbum) { keep = cur; }
+            if (cur && (cur.ayaAlbum || cur.ayaChar || cur.ayaSelect)) { keep = cur; }
           } catch (err0) { keep = null; }
           try { window.history.replaceState(keep, "", h); }
           catch (err) {
@@ -4456,9 +4881,16 @@
            shape as the albums.json ledger the gallery plan is
            built on. Event names, dates and photo counts exist
            only as data and are never shown: an album is chosen
-           by its cover alone. For now the albums are samples,
-           each cover one of the character's existing
-           photographs. */
+           by its cover alone. Tsukasa's albums are the real
+           ones (owner, 2026-12-13): one album per date, the
+           newest date first, her photographs under photos/
+           named by date with a three-digit sequence from
+           001, and each album's cover its first photograph.
+           The last item of the 2025_1202 album is a video,
+           held as an object ({ src, video, poster }) where a
+           photograph is a plain path string. The other
+           characters' albums are still samples, each cover
+           one of the character's existing photographs. */
         var ALBUMS = (function () {
           function build(covers) {
             var photos = covers.map(function (c) { return c[0]; });
@@ -4474,8 +4906,31 @@
               [charImg, "50% 42%"]
             ];
           }
+          function pad3(n) { return ("00" + n).slice(-3); }
+          function tsukasaAlbums() {
+            var spec = [
+              ["2026_0131", 12], ["2025_1202", 41], ["2025_0308", 9],
+              ["2020_0926", 8], ["2020_0822", 3], ["2019_0623", 10],
+              ["2018_1126", 2], ["2018_0804", 7], ["2018_0717", 10],
+              ["2018_0318", 3], ["2018_0211", 4], ["2017_1217", 11],
+              ["2017_1110", 21]
+            ];
+            return spec.map(function (s) {
+              var photos = [];
+              var i, base;
+              for (i = 1; i <= s[1]; i++) {
+                base = "photos/tsukasa-" + s[0] + "-" + pad3(i);
+                if (s[0] === "2025_1202" && i === 41) {
+                  photos.push({ src: base + ".mp4", video: true, poster: base + "-poster.jpg" });
+                } else {
+                  photos.push(base + ".jpg");
+                }
+              }
+              return { cover: photos[0], pos: "50% 20%", photos: photos };
+            });
+          }
           return {
-            tsukasa: build(pair("photos/612d5c2aa0937556.jpg", "photos/5dd6ec467f8286fd.jpg")),
+            tsukasa: tsukasaAlbums(),
             hifumi: build([
               ["photos/1d79a737518e0a1e.jpg", "50% 18%"], ["photos/1d79a737518e0a1e.jpg", "50% 24%"],
               ["photos/1d79a737518e0a1e.jpg", "50% 30%"], ["photos/1d79a737518e0a1e.jpg", "50% 24%"],
@@ -4499,22 +4954,28 @@
           };
         })();
         /* ---------- album list placement ----------
-           Where the list stands is the stylesheet's business
-           on phones — a full-width band at the bottom of the
+           On wide screens the list stands in the left black
+           column under the name and work title: its box is
+           measured from the resting info column itself — the
+           name's left edge and width, a gap below the work
+           title, and the rest of the column's height down to
+           the side's bottom padding — and written inline. On
+           phones the list's place is the stylesheet's
+           business — a full-width band at the bottom of the
            page, its height reserved by the view's
-           padding-bottom — so there is nothing to measure
-           there; any inline box a wide-screen layout left
-           behind is simply cleared. On wide screens the list
-           stands in the left black column under the name and
-           work title: its box is measured from the resting
-           info column itself — the name's left edge and
-           width, a gap below the work title, and the rest of
-           the column's height down to the side's bottom
-           padding — and written inline. Only the page on
-           screen is measured; a page is laid out again each
-           time it is opened, restored, or the window changes
-           size. Either way the list's scroll hints are
-           refreshed against the box it ends up with. */
+           padding-bottom — so any inline box a wide-screen
+           layout left behind is simply cleared there. Either
+           way the square grid's cell size IS measured on
+           both: one cell of the grid (see the stylesheet's
+           album rules) is a square whose side is the list's
+           content width less the two 10px column gaps, over
+           three — set as a definite height so the grid's
+           tracks take the squares' own height. Only the
+           page on screen is measured; a page is laid out
+           again each time it is opened, restored, or the
+           window changes size. Either way the list's scroll
+           hints are refreshed against the box it ends up
+           with. */
         function layoutAlbumLists() {
           document.querySelectorAll(".char-view").forEach(function (view) {
             var mount = view.querySelector(".album-list");
@@ -4528,7 +4989,16 @@
               mount.style.removeProperty("top");
               mount.style.removeProperty("height");
               mount.style.removeProperty("bottom");
-              mount.style.removeProperty("--cell");
+              /* the phone grid's cell: the band is the
+                 view's full width, the rows carry 14px of
+                 side padding at each end (see the
+                 stylesheet), so the content width is the
+                 band's width less 28px, less the two 10px
+                 column gaps, over three. */
+              var mw = mount.getBoundingClientRect().width;
+              if (mw > 0) {
+                mount.style.setProperty("--cell", Math.max(0, (mw - 28 - 20) / 3).toFixed(1) + "px");
+              }
             } else {
               var info = view.querySelector(".char-info");
               var work = view.querySelector(".char-work");
@@ -4566,15 +5036,16 @@
              2026-12-13, reversing the 2026-12-12 sharing for
              this band alone): the whole album band — rows,
              gaps and hint buttons alike — belongs to the
-             list's own scroll, so its touchstart and
-             touchmove never bubble up to the panel's swipe
-             handler, and a drag that starts here, even a
-             diagonal one, can never turn into the return
-             swipe. (The panel's handler tests for the band
-             as well, as a second fence.) The return swipe
-             keeps working from everywhere else on the page,
-             the left side and the lower-left above the band
-             included. */
+             scroll (on phones the whole page's, in the one
+             panel scroller; on wide screens the list's own),
+             so its touchstart and touchmove never bubble up
+             to the panel's swipe handler, and a drag that
+             starts here, even a diagonal one, can never turn
+             into the return swipe. (The panel's handler tests
+             for the band as well, as a second fence.) The
+             return swipe keeps working from everywhere else
+             on the page, the left side and the lower-left
+             above the band included. */
           mount.addEventListener("touchstart", function (e) { e.stopPropagation(); }, { passive: true });
           mount.addEventListener("touchmove", function (e) { e.stopPropagation(); }, { passive: true });
           albums.forEach(function (album, i) {
@@ -4583,6 +5054,7 @@
             b.className = "album-row" + (i === 0 ? " is-selected" : "");
             b.setAttribute("aria-label", "アルバム " + (i + 1) + " を選ぶ");
             var img = document.createElement("img");
+            mediaFallback(img);
             img.src = album.cover;
             img.alt = "";
             img.style.objectPosition = album.pos;
@@ -4640,10 +5112,11 @@
            photograph ----------
            The two views whose markup stands after </main>.
            openAlbum fills the grid with the tapped album's
-           photographs (the ledger's photos array — for now
-           the sample assignment of the character's existing
-           photographs) and opens it over the character page;
-           tapping a cell opens that photograph alone.
+           photographs (the ledger's photos array) and opens
+           it over the character page; tapping a cell opens
+           that photograph alone. A video entry shows its
+           poster frame in the grid and plays in the single
+           view, from its play button or a tap on the frame.
            The single view is driven by pointer events, so
            touch and mouse follow the same paths: one finger
            drags the strip of photographs sideways and the
@@ -4665,8 +5138,46 @@
         var photoCount = document.getElementById("photoCount");
         var photoPrevBtn = document.getElementById("photoPrev");
         var photoNextBtn = document.getElementById("photoNext");
-        var pv = { photos: [], index: 0, charLabel: "", imgs: [] };
+        var pv = { photos: [], index: 0, charLabel: "", imgs: [], videos: [] };
         var zoom = { s: 1, x: 0, y: 0 };
+        /* a photograph entry in a ledger's photos array is a
+           plain path string; a video entry is an object with
+           its file, its poster frame and the video flag.
+           mediaItem normalises either into the object shape,
+           so the grid and the single view handle both the
+           same way. */
+        function mediaItem(entry) {
+          if (typeof entry === "string") { return { src: entry, video: false, poster: null }; }
+          return entry;
+        }
+        /* the album media live under photos/ on the
+           published site; this page's packaged copy bundles
+           the same files under assets/photos/. mediaFallback
+           gives an element one retry under the bundled path
+           when its photos/ source cannot load, so the one
+           page serves both homes. */
+        function mediaFallback(el) {
+          el.addEventListener("error", function () {
+            if (el.dataset.fbDone) { return; }
+            el.dataset.fbDone = "1";
+            var cur = el.getAttribute("src") || "";
+            if (cur.indexOf("photos/") === 0) { el.src = "assets/" + cur; }
+          });
+        }
+        function pauseVideos() {
+          pv.videos.forEach(function (v) { try { v.pause(); } catch (err) { /* a detached video is already silent */ } });
+        }
+        function currentVideo() {
+          var el = pv.imgs[pv.index];
+          return (el && el.tagName === "VIDEO") ? el : null;
+        }
+        function toggleVideo(vid) {
+          if (!vid) { return; }
+          if (vid.paused || vid.ended) {
+            var p = vid.play();
+            if (p && p.catch) { p.catch(function () { /* playback refused: the play button stays up */ }); }
+          } else { vid.pause(); }
+        }
 
         /* ---------- browser history for the album views
            ----------
@@ -4736,16 +5247,26 @@
           pv.charLabel = nameEl ? (nameEl.getAttribute("aria-label") || "") : "";
           albumGrid.innerHTML = "";
           albumGrid.scrollTop = 0;
-          pv.photos.forEach(function (src, i) {
+          pv.photos.forEach(function (entry, i) {
+            var m = mediaItem(entry);
             var b = document.createElement("button");
             b.type = "button";
             b.className = "av-cell";
-            b.setAttribute("aria-label", (pv.charLabel ? pv.charLabel + "の写真 " : "写真 ") + (i + 1) + " を開く");
+            b.setAttribute("aria-label", (pv.charLabel ? pv.charLabel + "の" : "") + (m.video ? "動画 " : "写真 ") + (i + 1) + " を開く");
             var img = document.createElement("img");
-            img.src = src;
+            mediaFallback(img);
+            /* a video's cell shows its poster frame; the
+               video itself loads only in the single view. */
+            img.src = m.video ? (m.poster || "") : m.src;
             img.alt = "";
             if (i > 8) { img.loading = "lazy"; }
             b.appendChild(img);
+            if (m.video) {
+              var badge = document.createElement("span");
+              badge.className = "av-play";
+              badge.setAttribute("aria-hidden", "true");
+              b.appendChild(badge);
+            }
             b.addEventListener("click", function () { if (!gridSwiped) { openPhoto(i); } });
             albumGrid.appendChild(b);
           });
@@ -4872,19 +5393,61 @@
           if (!alreadyOpen) { avPush(2, i); }
         }
         function showPhoto(i) {
+          pauseVideos();
           pv.index = i;
           photoTrack.innerHTML = "";
           pv.imgs = [];
-          pv.photos.forEach(function (src, k) {
+          pv.videos = [];
+          pv.photos.forEach(function (entry, k) {
+            var m = mediaItem(entry);
             var s = document.createElement("div");
             s.className = "pv-slide";
-            var img = document.createElement("img");
-            img.src = src;
-            img.alt = (pv.charLabel ? pv.charLabel + "の写真 " : "写真 ") + (k + 1) + " / " + pv.photos.length;
-            img.draggable = false;
-            s.appendChild(img);
+            var label = (pv.charLabel ? pv.charLabel + "の" : "") + (m.video ? "動画 " : "写真 ") + (k + 1) + " / " + pv.photos.length;
+            if (m.video) {
+              var vid = document.createElement("video");
+              /* the bundled-copy retry (see mediaFallback),
+                 with the poster frame following the file. */
+              vid.addEventListener("error", function () {
+                if (vid.dataset.fbDone) { return; }
+                vid.dataset.fbDone = "1";
+                if (m.src.indexOf("photos/") === 0) {
+                  if (m.poster) { vid.poster = "assets/" + m.poster; }
+                  vid.src = "assets/" + m.src;
+                  vid.load();
+                }
+              });
+              vid.src = m.src;
+              if (m.poster) { vid.poster = m.poster; }
+              vid.setAttribute("playsinline", "");
+              vid.preload = "metadata";
+              vid.draggable = false;
+              vid.setAttribute("aria-label", label);
+              s.appendChild(vid);
+              var pb = document.createElement("button");
+              pb.type = "button";
+              pb.className = "pv-play";
+              pb.setAttribute("aria-label", "動画を再生");
+              var tri = document.createElement("span");
+              tri.className = "pv-play-tri";
+              tri.setAttribute("aria-hidden", "true");
+              pb.appendChild(tri);
+              s.appendChild(pb);
+              pb.addEventListener("click", function () { toggleVideo(vid); });
+              vid.addEventListener("play", function () { pb.classList.add("is-hidden"); pb.setAttribute("aria-label", "動画を一時停止"); });
+              vid.addEventListener("pause", function () { pb.classList.remove("is-hidden"); pb.setAttribute("aria-label", "動画を再生"); });
+              vid.addEventListener("ended", function () { pb.classList.remove("is-hidden"); });
+              pv.videos.push(vid);
+              pv.imgs.push(vid);
+            } else {
+              var img = document.createElement("img");
+              mediaFallback(img);
+              img.src = m.src;
+              img.alt = label;
+              img.draggable = false;
+              s.appendChild(img);
+              pv.imgs.push(img);
+            }
             photoTrack.appendChild(s);
-            pv.imgs.push(img);
           });
           resetZoom(false);
           photoView.classList.add("open");
@@ -4894,6 +5457,7 @@
         }
         function closePhotoDirect() {
           if (!photoView) { return; }
+          pauseVideos();
           photoView.classList.remove("open");
           photoView.setAttribute("aria-hidden", "true");
           resetZoom(false);
@@ -4962,6 +5526,7 @@
         function goPhoto(i) {
           var n = Math.min(pv.photos.length - 1, Math.max(0, i));
           if (n === pv.index) { layoutTrack(true, 0, 0); return; }
+          pauseVideos();
           pv.index = n;
           resetZoom(false);
           layoutTrack(true, 0, 0);
@@ -4990,6 +5555,9 @@
         }
         photoStage.addEventListener("pointerdown", function (e) {
           if (!photoView.classList.contains("open")) { return; }
+          /* the video slide's play button is a control of
+             its own: a tap on it never starts a page gesture. */
+          if (e.target && e.target.closest && e.target.closest(".pv-play")) { return; }
           try { photoStage.setPointerCapture(e.pointerId); } catch (err) { /* capture is a nicety */ }
           pvPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (pvPointers.size === 1) {
@@ -5097,7 +5665,14 @@
                 zoom.s = 2.5; zoom.x = -px * 1.5; zoom.y = -py * 1.5;
                 clampPan(); applyZoom(true);
               }
-            } else { pvLastTap = e.timeStamp; }
+            } else {
+              pvLastTap = e.timeStamp;
+              /* a single tap on a video slide plays or
+                 pauses it; the double tap above still owns
+                 the zoom. */
+              var tapVid = currentVideo();
+              if (tapVid) { toggleVideo(tapVid); }
+            }
             layoutTrack(true, 0, 0);
             return;
           }
@@ -5183,7 +5758,7 @@
           function liftRestoreMark() { document.documentElement.classList.remove("restore-select"); }
           if (h === "#select") {
             mainEl.style.transition = "none";
-            enterSelect();
+            enterSelect(true);
             void mainEl.offsetWidth;
             mainEl.style.removeProperty("transition");
             liftRestoreMark();
@@ -5191,7 +5766,7 @@
             var name = h.slice(6);
             if (!document.getElementById("char-" + name)) { liftRestoreMark(); return; }
             mainEl.style.transition = "none";
-            enterSelect();
+            enterSelect(true);
             void mainEl.offsetWidth;
             mainEl.style.removeProperty("transition");
             showChar(name);
