@@ -676,26 +676,33 @@
         opacity: var(--tp);
         pointer-events: none;
       }
-      /* the character's real photo fills the right 55% of the wide
-         thumbnail: its left edge sits on the 45% line of the button
-         for every character (the 50% line on phones), and the black
-         left area holds the name and work title. Each file is
-         pre-cropped to the same 1560x1200 frame with the face
-         (bangs to chin) occupying about 42% of the height — Totori
-         about 38%, her tall headdress taking the rest — so the
-         faces read at close to one size. Ayumu's crop is the one
-         exception, deliberately as tight as it can be at the
-         owner's request: her face fills about 49% of the height
-         and her whole head, side bun included and never cut,
-         about 61%. The frame's aspect (1.3)
-         sits between the phone and desktop cover windows, and a
-         per-character object-position keeps the whole face inside
-         whichever band the cover crop shows, so the browser can
-         never cut the face. Its left edge fades into the
-         thumbnail's black ground. */
+      /* the character's photograph fills the right 55% of the
+         wide thumbnail: its window's left edge sits on the 45%
+         line of the button for every character (the 50% line on
+         phones), and the black left area holds the name and work
+         title. The photograph is the character page's OWN file
+         (owner, 2026-12-12) — there is no separate thumbnail
+         crop any more: the script positions this very element
+         over the button at the rect that shows the thumbnail's
+         region of that file (see FOOTPRINTS and
+         layoutThumbPhoto), the region framed on the face
+         (bangs to chin occupying about 42% of its height —
+         Totori about 38%, her tall headdress taking the rest;
+         Ayumu's the tightest, her face about 49%), with a
+         per-character object-position choosing where the cover
+         window falls inside the region, so the browser can
+         never cut the face. Because the resting thumbnail and
+         the morph's first frame are the same element rendering
+         the same file at the same rect, the flight grows out
+         of the thumbnail with no image switch anywhere in it.
+         The stylesheet's own sizing below is only the pre-script
+         fallback; the script's inline rect and mask (the same
+         mask the flight starts from) take over at rest. Its
+         left edge fades into the thumbnail's black ground. */
       .thumb-img {
         position: absolute; top: 0; left: var(--imgleft); z-index: 1;
         height: 100%; width: calc(100% - var(--imgleft));
+        max-width: none;
         object-fit: cover; opacity: var(--tp);
         /* the fade at the photo's left edge is deliberately
            shallow: the inner frame line runs beneath the photo
@@ -730,6 +737,14 @@
       .thumb .t-name {
         font-family: "Shippori Mincho B1", serif; font-weight: 500;
         font-size: clamp(1.15rem, 2.8vw, 1.65rem); letter-spacing: .14em; line-height: 1.3;
+        /* the character's name NEVER wraps (owner,
+           2026-12-12): it is one line in the thumbnail and
+           the same one line on the character page, and the
+           size difference between the two is carried by the
+           type size alone — in the morph, by the flight's
+           one uniform scale, measured on the text itself
+           (see textRectOf in the script). */
+        white-space: nowrap;
       }
       /* press feedback: the whole thumbnail box dips slightly
          while pressed, then the morph takes over from that
@@ -1003,12 +1018,10 @@
            inside it. On phones the script's fit (see
            fitCharPhotos) drives the box itself through the
            --img-* variables on the photo area: the box takes
-           the photograph's own aspect at the largest scale
-           that never cuts the subject — the area's full
-           height where the subject allows it — centred
-           vertically, and slid sideways so the subject stays
-           whole while only background runs past the area's
-           edges. The morph's landing geometry is measured
+           the photograph's own aspect at the scale that
+           fills the area's full height, and is slid sideways
+           so the subject stays centred while the photograph's
+           sides run past the area's edges. The morph's landing geometry is measured
            from this rendering itself, so it matches it
            exactly in both worlds. */
         left: var(--img-l, 0px); top: var(--img-t, 0px);
@@ -1022,10 +1035,9 @@
            tinted ground — splits evenly on all four sides.
            On phones the fit makes the box larger than the
            area in width, and the area clips what runs past
-           its edges: by the fit's construction (see
-           fitCharPhotos and SUBJECT_X) that is only ever
-           background — the subject, face and body whole,
-           always stays inside the area's window. Either way
+           its edges: the window is centred on the subject
+           (see fitCharPhotos and SUBJECT_X), so the face
+           and body stay in the middle of the frame. Either way
            the morph's landing rect is computed on this same
            rendering, so the flight lands with no shift. */
         object-fit: contain; object-position: 50% 50%;
@@ -1128,12 +1140,17 @@
         padding-bottom: calc(36px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         background: transparent;
       }
-      .char-side .panel-back { margin: 0; padding-left: 0; }
       .char-info { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
       .char-name {
         font-family: "Shippori Mincho B1", serif; font-weight: 500;
         font-size: clamp(2.1rem, 4.6vw, 3.4rem); letter-spacing: .1em;
         margin: 0; line-height: 1.35; color: var(--ink);
+        /* one line, always — the same rule as the
+           thumbnail's name (see .t-name above): the name
+           never breaks at its space, however narrow the
+           column, so the morph between the two never has
+           a re-wrap to hide. */
+        white-space: nowrap;
       }
       .char-rule { width: 44px; height: 1px; background: var(--red); opacity: .85; margin: 26px 0 22px; }
       /* the shared red rule: ONE element (see #sharedRule in
@@ -1155,21 +1172,20 @@
       .char-work { color: var(--ink-soft); font-size: .95rem; letter-spacing: .1em; margin: 0; line-height: 1.7; word-break: keep-all; }
       @media (max-width: 859px) {
         /* phones keep the thumbnail arrangement too: a name
-           column on the left, the photo on the right, both full
-           height. The photo is no longer contained small in
-           the middle of its area: the script's fit
-           (fitCharPhotos) scales it to the area's height —
-           as tall as the frame — wherever the whole subject
-           still fits across the area, cropping only the
-           photograph's left and right background, and gives
-           a photograph whose subject is too wide for that
-           the largest scale at which nothing of the subject
-           is cut. The frame line follows the photograph's
-           displayed range exactly: the --fm-* variables are
-           the letterbox margins of the displayed photo
-           inside its area (zero where the photo fills the
-           area), so the frame hugs the picture instead of
-           the empty area around it. */
+           column on the left, the photo on the right, above
+           the album band. The photograph FILLS its area
+           (owner, 2026-12-12): the script's fit
+           (fitCharPhotos) scales it to the area's full
+           height — as tall as the frame, no letterbox bands
+           of ground above or below — and centres the subject
+           across the area; what runs past the area's left
+           and right edges is clipped by the area. The frame
+           line follows the photograph's displayed range
+           exactly: the --fm-* variables are the letterbox
+           margins of the displayed photo inside its area
+           (zero where the photo fills the area, as it now
+           does top to bottom), so the frame hugs the
+           picture instead of the empty area around it. */
         .char-view { flex-direction: row; }
         .char-visual { flex: 1.25 1 0; order: 2; }
         .char-visual::after {
@@ -1181,41 +1197,63 @@
            max-width must not shrink it back. */
         .char-visual img { max-width: none; }
         .char-side { flex: 1 1 0; order: 1; min-width: 0; padding: 18px 14px; padding-bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
-        .char-side .panel-back { padding: 8px 4px; }
         .char-info { justify-content: center; }
         .char-name { font-size: clamp(1.25rem, 5.6vw, 1.6rem); letter-spacing: .06em; }
         .char-rule { margin: 14px 0 12px; }
         .char-work { font-size: .8rem; }
       }
 
-      /* ---------- album list: a reserved strip at the bottom
-         of each character page, under the photograph ----------
+      /* ---------- album list: where it stands depends on
+         the screen (owner, 2026-12-12) ----------
          The albums are chosen by cover photograph only — no
          event name, no date, no photo count is ever shown.
-         The strip's height is reserved at the bottom of the
-         character view (see .char-view's padding-bottom), so
-         the photograph sits that much higher on the page and
-         the list never lies over it. The strip stands under
-         the photograph: the script measures the photo area's
-         own box and writes the strip's left / width inline
-         (see layoutAlbumLists), so the list's column is the
-         photo's column at any window size, on phones and on
-         wide screens alike, and the page's operations stay on
-         its right side. Inside, the albums stand in a
-         vertical list of cover-only rows that scrolls within
-         the strip; each row's divider stops short of the
-         right edge, and no arrow stands at its end. */
-      :root { --album-h: 150px; }
-      @media (max-width: 859px) { :root { --album-h: 138px; } }
-      .char-view { padding-bottom: var(--album-h); }
+         Inside, the albums stand in a vertical list of
+         cover-only rows that scrolls within the list's own
+         box; each cover is a WIDE strip (a tanzaku turned on
+         its side), each row's divider stops short of the
+         right edge, and no arrow stands at a row's end.
+         PHONES: the list is a band across the FULL width of
+         the bottom of the page — under the black name column
+         as well as under the photograph. Its height is
+         reserved at the bottom of the character view (see
+         .char-view's padding-bottom below, safe area
+         included), so the photograph occupies exactly the
+         region above the band and the two never overlap.
+         WIDE SCREENS: the list stands in the left black
+         column, in the empty space under the character's
+         name and work title (where the carousel once sat) —
+         NOT under the photograph, which keeps the stage's
+         full height. The script measures the info column's
+         resting box and writes the list's top / left /
+         width / height inline (see layoutAlbumLists); the
+         stylesheet only parks it meanwhile.
+         Both lists carry the select screen's scroll hints:
+         the same quiet circle-and-chevron buttons, centred
+         on the list, each shown only while the list can
+         still scroll its way and gone for good at its end
+         (see .album-hint below and the script). */
+      :root { --album-h: 196px; }
+      @media (max-width: 859px) {
+        /* the reserved band: the album rows' height plus
+           the safe-area strip the list itself pads for, so
+           the photo area ends exactly where the first row
+           begins — no overlap, at any safe-area size. */
+        .char-view { padding-bottom: calc(var(--album-h) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      }
       .album-list {
         position: absolute; bottom: 0; z-index: 6;
-        left: 30vw; right: 0;
+        left: 0; right: 0;
         height: calc(var(--album-h) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         transition: opacity .3s ease;
       }
-      @media (min-width: 860px) { .album-list { left: 50%; right: clamp(24px, 4vw, 80px); } }
+      @media (min-width: 860px) {
+        /* parked until the script measures the info column
+           and writes the real box inline: no height of its
+           own, and the bottom anchor gives up to the
+           script's top + height. */
+        .album-list { left: auto; right: auto; height: auto; padding-bottom: 0; }
+      }
       /* while a morph is flying (opening or returning) the
          list steps aside with the rest of the page's
          furniture: it is visible only on the resting
@@ -1228,14 +1266,14 @@
         scrollbar-width: none;
         touch-action: pan-y;
       }
+      @media (max-width: 859px) { .album-rows { padding: 0 14px; } }
       .album-rows::-webkit-scrollbar { width: 0; height: 0; }
       .album-row {
         flex: 0 0 auto; position: relative; width: 100%;
         display: flex; align-items: center;
-        height: 56px; min-height: 56px; padding: 0; margin: 0;
+        height: 66px; min-height: 66px; padding: 0; margin: 0;
         background: none; text-align: left; cursor: pointer;
       }
-      @media (max-width: 859px) { .album-row { height: 52px; min-height: 52px; } }
       /* the divider: a hairline under each row, starting at
          the row's left edge and stopping well short of its
          right edge — it never reaches the end of the row,
@@ -1246,8 +1284,12 @@
         background: rgba(236,234,240,.14);
         pointer-events: none;
       }
+      /* the cover is a wide strip: a little over four times
+         as wide as it is tall, cropped to fill, its
+         per-album object-position (set inline by the
+         script) keeping the face in the strip. */
       .album-row img {
-        width: 34px; height: 44px; flex: 0 0 auto;
+        width: 196px; height: 48px; flex: 0 0 auto;
         object-fit: cover; object-position: 50% 18%;
         border: 1px solid rgba(236,234,240,.22);
         filter: brightness(.72);
@@ -1255,6 +1297,48 @@
         pointer-events: none;
       }
       .album-row.is-selected img { filter: brightness(1); border-color: rgba(236,234,240,.65); }
+      /* ---------- album list scroll hints ----------
+         The select screen's hint design, word for word: a
+         quiet circle with a chevron, centred on the list —
+         the down hint at the list's bottom edge, the up
+         hint at its top. Each is shown only while the list
+         can still scroll in its direction (the script
+         toggles .is-visible from the rows' scroll
+         position): scrolled to an end, that end's hint
+         fades out and stays out. Tapping one scrolls the
+         list on. */
+      .album-hint {
+        position: absolute; z-index: 7; left: 50%;
+        transform: translateX(-50%);
+        width: 42px; height: 42px; min-height: 42px; padding: 0;
+        border-radius: 50%;
+        background: rgba(10, 10, 12, .66);
+        border: 1px solid rgba(236, 234, 240, .28);
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer;
+        opacity: 0; visibility: hidden;
+        transition: opacity .35s ease, visibility 0s linear .35s, background .25s ease, border-color .25s ease;
+      }
+      .album-hint.is-visible { opacity: 1; visibility: visible; transition: opacity .35s ease, visibility 0s, background .25s ease, border-color .25s ease; }
+      .album-hint:hover { background: rgba(10, 10, 12, .88); border-color: rgba(236, 234, 240, .5); }
+      .album-hint-down { bottom: 8px; }
+      .album-hint-up { top: 8px; }
+      .album-hint-chevron {
+        display: block; width: 11px; height: 11px;
+        border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink);
+        transform: rotate(45deg); margin-top: -5px;
+      }
+      .album-hint-chevron-up { transform: rotate(225deg); margin-top: 5px; }
+      @media (prefers-reduced-motion: no-preference) {
+        .album-hint-chevron { animation: hint-bob 2.2s ease-in-out infinite; }
+        .album-hint-chevron-up { animation: hint-bob-up 2.2s ease-in-out infinite; }
+      }
+      @media (max-width: 859px) {
+        .album-hint { width: 38px; height: 38px; min-height: 38px; }
+        /* the down hint floats over the band's safe-area
+           padding, clear of the home indicator strip. */
+        .album-hint-down { bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      }
 
       /* ---------- gallery panel ---------- */
       .panel-gallery { flex-direction: column; gap: 22px;
@@ -1413,12 +1497,12 @@
            area, the small title and the CHARACTERS head. -->
       <div class="thumb-layer flowpiece">
               <ul class="thumb-list">
-                <li><button class="thumb t1" type="button" data-char-link="tsukasa" aria-label="絢辻詞の紹介へ"><span class="thumb-ground g1" aria-hidden="true"></span><img class="thumb-img" src="photos/5dd6ec467f8286fd.webp" alt="" width="1560" height="1200" style="object-position: 50% 50%" /><span class="t-name">絢辻 詞</span><span class="t-work">『アマガミ』</span></button></li>
-                <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><span class="thumb-ground g2" aria-hidden="true"></span><img class="thumb-img" src="photos/aa1185c08b262264.webp" alt="" width="1560" height="1200" style="object-position: 50% 50%" /><span class="t-name">滝本 ひふみ</span><span class="t-work">『NEW GAME!』</span></button></li>
-                <li><button class="thumb t3" type="button" data-char-link="yoshiko" aria-label="津島善子の紹介へ"><span class="thumb-ground g3" aria-hidden="true"></span><img class="thumb-img" src="photos/4cef28a95b18aedc.webp" alt="" width="1560" height="1200" style="object-position: 50% 50%" /><span class="t-name">津島 善子</span><span class="t-work">『ラブライブ！<wbr>サンシャイン!!』</span></button></li>
-                <li><button class="thumb t4" type="button" data-char-link="koyane" aria-label="月岡恋鐘の紹介へ"><span class="thumb-ground g4" aria-hidden="true"></span><img class="thumb-img" src="photos/2c6eaa67e0252cc8.webp" alt="" width="1560" height="1200" style="object-position: 50% 25%" /><span class="t-name">月岡 恋鐘</span><span class="t-work">『アイドルマスター　<wbr>シャイニーカラーズ』</span></button></li>
-                <li><button class="thumb t5" type="button" data-char-link="totori" aria-label="トトリの紹介へ"><span class="thumb-ground g5" aria-hidden="true"></span><img class="thumb-img" src="photos/db0a0bdeab7db6b6.webp" alt="" width="1560" height="1200" style="object-position: 50% 15%" /><span class="t-name">トトリ</span><span class="t-work">『トトリの<wbr>アトリエ』</span></button></li>
-                <li><button class="thumb t6" type="button" data-char-link="ayumu" aria-label="上原歩夢の紹介へ"><span class="thumb-ground g6" aria-hidden="true"></span><img class="thumb-img" src="photos/f0f491c08e591ada.webp" alt="" width="1560" height="1200" style="object-position: 50% 24%" /><span class="t-name">上原 歩夢</span><span class="t-work">『ラブライブ！<wbr>虹ヶ咲学園<wbr>スクール<wbr>アイドル<wbr>同好会』</span></button></li>
+                <li><button class="thumb t1" type="button" data-char-link="tsukasa" aria-label="絢辻詞の紹介へ"><span class="thumb-ground g1" aria-hidden="true"></span><img class="thumb-img" src="photos/612d5c2aa0937556.webp" alt="" width="1400" height="2100" style="object-position: 50% 50%" /><span class="t-name">絢辻 詞</span><span class="t-work">『アマガミ』</span></button></li>
+                <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><span class="thumb-ground g2" aria-hidden="true"></span><img class="thumb-img" src="photos/af087459cf58954f.webp" alt="" width="1560" height="1200" style="object-position: 50% 15%" /><span class="t-name">滝本 ひふみ</span><span class="t-work">『NEW GAME!』</span></button></li>
+                <li><button class="thumb t3" type="button" data-char-link="yoshiko" aria-label="津島善子の紹介へ"><span class="thumb-ground g3" aria-hidden="true"></span><img class="thumb-img" src="photos/4e407769776a05d2.webp" alt="" width="1400" height="2100" style="object-position: 50% 50%" /><span class="t-name">津島 善子</span><span class="t-work">『ラブライブ！<wbr>サンシャイン!!』</span></button></li>
+                <li><button class="thumb t4" type="button" data-char-link="koyane" aria-label="月岡恋鐘の紹介へ"><span class="thumb-ground g4" aria-hidden="true"></span><img class="thumb-img" src="photos/e507bdd838cacf13.webp" alt="" width="1200" height="1800" style="object-position: 50% 20%" /><span class="t-name">月岡 恋鐘</span><span class="t-work">『アイドルマスター　<wbr>シャイニーカラーズ』</span></button></li>
+                <li><button class="thumb t5" type="button" data-char-link="totori" aria-label="トトリの紹介へ"><span class="thumb-ground g5" aria-hidden="true"></span><img class="thumb-img" src="photos/806ccad836537338.webp" alt="" width="1200" height="1800" style="object-position: 50% 15%" /><span class="t-name">トトリ</span><span class="t-work">『トトリの<wbr>アトリエ』</span></button></li>
+                <li><button class="thumb t6" type="button" data-char-link="ayumu" aria-label="上原歩夢の紹介へ"><span class="thumb-ground g6" aria-hidden="true"></span><img class="thumb-img" src="photos/1b271dc689e35b33.webp" alt="" width="1200" height="1800" style="object-position: 50% 24%" /><span class="t-name">上原 歩夢</span><span class="t-work">『ラブライブ！<wbr>虹ヶ咲学園<wbr>スクール<wbr>アイドル<wbr>同好会』</span></button></li>
               </ul>
       </div>
       <div class="flow-bottom flowpiece" aria-hidden="true"></div>
@@ -1427,16 +1511,18 @@
            the thumbnails — name and work title on the left, the
            large photo on the right, on that character's own base
            colour. No catch copy, no number, no index of the
-           others — the only way back is the ← CHARACTERS link
-           (or a return swipe on phones). Opening one flies this
-           page's own photo and headings out of the clicked
-           thumbnail, and back into it on return. No header. -->
+           others, and no back link (owner, 2026-12-12): the way
+           back is a return swipe on phones (right, down, or
+           diagonal) and, on wide screens, a click anywhere
+           that is neither the photograph nor the album list.
+           Opening one flies this page's own photo and headings
+           out of the clicked thumbnail, and back into it on
+           return. No header. -->
       <section class="panel panel-chars" id="panel-characters" aria-label="キャラクター">
         <div class="char-stage">
           <article class="char-view active" id="char-tsukasa">
             <div class="char-visual c1"><img src="photos/612d5c2aa0937556.webp" alt="黒い制服を着た絢辻詞の着ぐるみ（『アマガミ』）" width="1400" height="2100" /></div>
             <div class="char-side">
-              <button class="text-btn panel-back" type="button" data-back><span class="arrow" aria-hidden="true">←</span>CHARACTERS</button>
               <div class="char-info">
                 <h2 class="char-name">絢辻 詞</h2>
                 <div class="char-rule" aria-hidden="true"></div>
@@ -1449,7 +1535,6 @@
           <article class="char-view" id="char-hifumi">
             <div class="char-visual c2"><img src="photos/1b362c416b934234.webp" alt="赤い大きなリボンを付けた滝本ひふみの着ぐるみ（『NEW GAME!』）" width="1200" height="1524" /></div>
             <div class="char-side">
-              <button class="text-btn panel-back" type="button" data-back><span class="arrow" aria-hidden="true">←</span>CHARACTERS</button>
               <div class="char-info">
                 <h2 class="char-name">滝本 ひふみ</h2>
                 <div class="char-rule" aria-hidden="true"></div>
@@ -1462,7 +1547,6 @@
           <article class="char-view" id="char-yoshiko">
             <div class="char-visual c3"><img src="photos/4e407769776a05d2.webp" alt="青い髪に黄色いスカーフのセーラー服を着た津島善子の着ぐるみ（『ラブライブ！サンシャイン!!』）" width="1400" height="2100" /></div>
             <div class="char-side">
-              <button class="text-btn panel-back" type="button" data-back><span class="arrow" aria-hidden="true">←</span>CHARACTERS</button>
               <div class="char-info">
                 <h2 class="char-name">津島 善子</h2>
                 <div class="char-rule" aria-hidden="true"></div>
@@ -1473,9 +1557,8 @@
           </article>
 
           <article class="char-view" id="char-koyane">
-            <div class="char-visual c4"><img src="photos/f1a607271db45e93.webp" alt="青と白のアイドル衣装を着た月岡恋鐘の着ぐるみ（『アイドルマスター シャイニーカラーズ』）" width="1200" height="1800" /></div>
+            <div class="char-visual c4"><img src="photos/e507bdd838cacf13.webp" alt="青と白のアイドル衣装を着た月岡恋鐘の着ぐるみ（『アイドルマスター シャイニーカラーズ』）" width="1200" height="1800" /></div>
             <div class="char-side">
-              <button class="text-btn panel-back" type="button" data-back><span class="arrow" aria-hidden="true">←</span>CHARACTERS</button>
               <div class="char-info">
                 <h2 class="char-name">月岡 恋鐘</h2>
                 <div class="char-rule" aria-hidden="true"></div>
@@ -1488,7 +1571,6 @@
           <article class="char-view" id="char-totori">
             <div class="char-visual c5"><img src="photos/806ccad836537338.webp" alt="階段で杖を持つトトリの着ぐるみ（『トトリのアトリエ』）" width="1200" height="1800" /></div>
             <div class="char-side">
-              <button class="text-btn panel-back" type="button" data-back><span class="arrow" aria-hidden="true">←</span>CHARACTERS</button>
               <div class="char-info">
                 <h2 class="char-name">トトリ</h2>
                 <div class="char-rule" aria-hidden="true"></div>
@@ -1500,7 +1582,6 @@
           <article class="char-view" id="char-ayumu">
             <div class="char-visual c6"><img src="photos/1b271dc689e35b33.webp" alt="ピンクの背景の前に立つ制服姿の上原歩夢の着ぐるみ（『ラブライブ！虹ヶ咲学園スクールアイドル同好会』）" width="1200" height="1800" /></div>
             <div class="char-side">
-              <button class="text-btn panel-back" type="button" data-back><span class="arrow" aria-hidden="true">←</span>CHARACTERS</button>
               <div class="char-info">
                 <h2 class="char-name">上原 歩夢</h2>
                 <div class="char-rule" aria-hidden="true"></div>
@@ -1964,10 +2045,13 @@
            name and the work title inside the thumbnail button.
            Those very nodes are what a character page shows —
            opening a character MOVES them out of the button
-           into the page (the photograph's file and classes
-           change in place, the texts take the page's classes),
-           and closing the page moves the same nodes back into
-           the button. There is no second photograph, ground or
+           into the page (the photograph's classes and
+           rendering change in place — its file does not: the
+           thumbnail and the page share one photograph, Hifumi
+           alone excepted, whose thumbnail is a different
+           photograph by the owner's choice — and the texts
+           take the page's classes), and closing the page
+           moves the same nodes back into the button. There is no second photograph, ground or
            heading anywhere to align with the first: the
            character view's own photograph element is removed
            here at startup (its file, alt text and dimensions
@@ -2009,7 +2093,14 @@
               name: b.querySelector(".t-name"),
               work: b.querySelector(".t-work"),
               thumbSrc: img ? img.getAttribute("src") : "",
-              thumbOp: img ? (img.style.objectPosition || "50% 50%") : "50% 50%"
+              thumbOp: img ? (img.style.objectPosition || "50% 50%") : "50% 50%",
+              /* the thumbnail and the page share ONE photo
+                 file for every character but Hifumi, whose
+                 thumbnail is a different photograph by the
+                 owner's choice (2026-12-12) while her page
+                 photo stays as it was: hers alone still
+                 changes file as the shared element travels. */
+              twoFile: !!(img && CHAR_PHOTO[nm] && img.getAttribute("src") !== CHAR_PHOTO[nm].src)
             };
           });
         })();
@@ -2046,29 +2137,85 @@
           });
         }
         /* move the shared photograph into the photo area and
-           make it the page's photograph in place: the page
-           file, the page's alt text, centred rendering. The
-           node is the thumbnail's own <img>; only its file
-           and classes change. */
+           make it the page's photograph in place: the page's
+           alt text, centred rendering, and the thumbnail's
+           windowed rendering (its inline rect and fade mask,
+           see layoutThumbPhoto) cleared, so the photo area's
+           own rules render it. The node is the thumbnail's
+           own <img> and — Hifumi excepted — already carries
+           the page's one file: nothing about the image itself
+           changes as it travels. */
         function photoIntoVisual(S, name) {
           var ph = CHAR_PHOTO[name];
           S.visual.appendChild(S.img);
           S.img.classList.remove("thumb-img");
+          ["left", "top", "width", "height", "-webkit-mask-image", "mask-image"].forEach(function (pr) {
+            S.img.style.removeProperty(pr);
+          });
           if (ph) {
-            S.img.setAttribute("src", ph.src);
+            if (S.twoFile) { S.img.setAttribute("src", ph.src); }
             S.img.setAttribute("alt", ph.alt);
           }
           S.img.style.objectPosition = "50% 50%";
         }
         /* move the shared photograph back into its thumbnail
            button and make it the thumbnail's photograph again,
-           in place: thumbnail file, thumbnail rendering. */
+           in place: the thumbnail's rendering restored (see
+           layoutThumbPhoto), and for Hifumi her own thumbnail
+           file back in place of the page's. */
         function photoIntoThumb(S) {
           S.btn.appendChild(S.img);
           S.img.classList.add("thumb-img");
-          S.img.setAttribute("src", S.thumbSrc);
+          if (S.twoFile) { S.img.setAttribute("src", S.thumbSrc); }
           S.img.setAttribute("alt", "");
           S.img.style.objectPosition = S.thumbOp;
+          if (!S.twoFile) { layoutThumbPhoto(S); }
+        }
+        /* the resting thumbnail rendering of the shared
+           photograph (the one-file characters): the element
+           is laid over its button at the rect that renders
+           the thumbnail's region of the page photo into the
+           button's photo box — exactly the rect the morph's
+           first frame uses (see thumbRegion) — with the
+           thumbnail's own left-edge fade expressed on that
+           rect (see maskAtThumb). The button's overflow clips
+           the rest of the photograph, so what rests in the
+           button IS the flight's first frame, continued: no
+           image switch can appear at either end of a flight.
+           Hifumi's own thumbnail file needs none of this: it
+           simply fills its box under the stylesheet's rules,
+           as the separate thumbnail crops always did. */
+        function layoutThumbPhoto(S) {
+          if (!S || !S.img || S.twoFile || S.img.parentNode !== S.btn) { return; }
+          var btnRect = S.btn.getBoundingClientRect();
+          if (btnRect.width <= 0) { return; }
+          var box = thumbBoxFor(S.btn);
+          var r0 = thumbRegion(S.btn.getAttribute("data-char-link"), box, parseObjPos(S.thumbOp));
+          S.img.style.left = (r0.left - btnRect.left) + "px";
+          S.img.style.top = (r0.top - btnRect.top) + "px";
+          S.img.style.width = r0.width + "px";
+          S.img.style.height = r0.height + "px";
+          var mask = maskAtThumb(
+            { left: r0.left - btnRect.left, top: r0.top - btnRect.top, width: r0.width, height: r0.height },
+            { left: box.left - btnRect.left, top: box.top - btnRect.top, width: box.width, height: box.height });
+          S.img.style.webkitMaskImage = mask;
+          S.img.style.maskImage = mask;
+        }
+        function layoutThumbPhotos() {
+          if (morphBusy) { return; }
+          Object.keys(SHARED).forEach(function (k) { layoutThumbPhoto(SHARED[k]); });
+        }
+        /* the width of a thumbnail's text column — from the
+           button's left padding to where its photo begins,
+           less a small breathing gap: the measure both
+           directions plan the shared work title against when
+           it sits in its button. */
+        function thumbAvail(btn) {
+          var btnCs = window.getComputedStyle(btn);
+          var padL = parseFloat(btnCs.paddingLeft) || 0;
+          var frac = parseFloat(btnCs.getPropertyValue("--imgleft")) / 100;
+          if (isNaN(frac)) { frac = 0.45; }
+          return btn.clientWidth * frac - padL - 8;
         }
         /* move the shared name / work into the info column,
            docked in front of the view's hidden placeholders,
@@ -2093,14 +2240,85 @@
           if (S.origWork) { S.origWork.style.removeProperty("display"); }
         }
         /* re-plan the shared work title's line breaks for the
-           column it currently lives in (thumbnail or info
-           column), using the same planner as every title. */
+           column it currently lives in — under one rule above
+           all (owner, 2026-12-12): the CHARACTER PAGE's breaks
+           are canonical. In the page's column the title is
+           planned with the planner as always, and the plan is
+           remembered on S; in the thumbnail the remembered
+           breaks are applied unchanged — only the box width
+           is re-measured, in the thumbnail's own type — so
+           the work title wraps at exactly the same positions
+           on both sides, and a morph between them only ever
+           scales the text like a shape, never re-wraps it.
+           (Before the first visit nothing is remembered yet
+           and the thumbnail falls back to planning its own
+           breaks; the first opening re-plans from the page
+           before it measures anything, so even that flight
+           starts from the unified breaks.) */
         function replanSharedWork(S, availW) {
+          if (S.work.classList.contains("char-work")) {
+            var range = document.createRange();
+            range.selectNodeContents(S.name);
+            var nameW = range.getBoundingClientRect().width;
+            var plan = planWorkTitle(S.work, nameW, availW);
+            if (plan) {
+              S.charSegs = plan.segs;
+              S.charGroups = plan.groups;
+              applyWorkTitle(S.work, plan);
+            }
+          } else if (!applySharedGroups(S)) {
+            var range2 = document.createRange();
+            range2.selectNodeContents(S.name);
+            var nameW2 = range2.getBoundingClientRect().width;
+            var plan2 = planWorkTitle(S.work, nameW2, availW);
+            if (plan2) { applyWorkTitle(S.work, plan2); }
+          }
+        }
+        /* write the remembered page breaks into the shared
+           work title where it currently sits (its thumbnail),
+           measuring only the box width in the current type.
+           Returns false when no page plan has been remembered
+           yet. */
+        function applySharedGroups(S) {
+          if (!S.charGroups || !S.charSegs) { return false; }
+          var plan = localPlanForGroups(S.work, S.name, S.charSegs, S.charGroups);
+          if (!plan) { return false; }
+          applyWorkTitle(S.work, plan);
+          return true;
+        }
+        /* a plan that keeps the given breaks exactly and only
+           sizes the box for the element's current type: the
+           widest kept line, or the name's rendered width,
+           whichever is wider — the planner's own box rule, at
+           this column's scale. */
+        function localPlanForGroups(workEl, nameEl, segs, groups) {
+          var cs = window.getComputedStyle(workEl);
+          widthMeasurer.style.fontFamily = cs.fontFamily;
+          widthMeasurer.style.fontSize = cs.fontSize;
+          widthMeasurer.style.fontWeight = cs.fontWeight;
+          widthMeasurer.style.letterSpacing = cs.letterSpacing;
+          var maxLine = 0, gi, si;
+          for (gi = 0; gi < groups.length; gi++) {
+            var t = "";
+            for (si = groups[gi][0]; si < groups[gi][1]; si++) { t += segs[si]; }
+            widthMeasurer.textContent = t;
+            var w = widthMeasurer.offsetWidth;
+            if (w > maxLine) { maxLine = w; }
+          }
           var range = document.createRange();
-          range.selectNodeContents(S.name);
+          range.selectNodeContents(nameEl);
           var nameW = range.getBoundingClientRect().width;
-          var plan = planWorkTitle(S.work, nameW, availW);
-          if (plan) { applyWorkTitle(S.work, plan); }
+          if (nameW <= 0 && maxLine <= 0) { return null; }
+          return { segs: segs, groups: groups, boxW: Math.max(nameW, maxLine) };
+        }
+        /* the SHARED entry a work-title element belongs to,
+           or null for the views' own placeholder titles. */
+        function sharedForEl(el) {
+          var found = null;
+          Object.keys(SHARED).forEach(function (k) {
+            if (SHARED[k].work === el) { found = SHARED[k]; }
+          });
+          return found;
         }
         /* move every shared element back into its thumbnail
            button with no flight — the reduced-motion way
@@ -2151,21 +2369,30 @@
         var morphToken = 0;
         var MORPH_MS = 780;
         var MORPH_EASE = "cubic-bezier(.72,0,.18,1)";
-        /* where each thumbnail file sits inside its character
-           page photo — [left, top, right, bottom] as fractions of
-           the page photo — measured from the two files (for
-           Totori and Ayumu the thumbnail was cropped out of the
-           page photo, so theirs are exact). The morph renders the
-           page photo itself, framed at the start on the region
-           the thumbnail displays, so one image grows continuously
-           out of the thumbnail and lands on the page's own
-           rendering pixel for pixel: no jump, and no moment where
-           a small thumbnail file is blown up to fill the page. */
+        /* the region of her page photograph that each
+           thumbnail displays — [left, top, right, bottom] as
+           fractions of the page photo itself. The thumbnail
+           and the character page use the SAME file (owner,
+           2026-12-12): the resting thumbnail renders this
+           region of it into its box (see layoutThumbPhoto),
+           and the morph starts from exactly that rendering
+           and animates the displayed region's change — the
+           rect, the clip window and the fade all travelling
+           together — so one image grows continuously out of
+           the thumbnail and lands on the page's own rendering
+           pixel for pixel: no jump, no image switch, and no
+           moment where a small thumbnail file is blown up to
+           fill the page. (Two regions were measured against
+           the old separate thumbnail crops and reached past
+           the page photo's edge — Hifumi's right edge at
+           1.079, Yoshiko's at 1.03; with one file they are
+           held inside it, Hifumi's window shifted left at the
+           same size, Yoshiko's widened to the edge.) */
         var FOOTPRINTS = {
           tsukasa: [0.055, 0.013, 0.835, 0.413],
-          hifumi: [0.351, 0.132, 1.079, 0.573],
-          yoshiko: [0.0, 0.0, 1.03, 0.527],
-          koyane: [0.0, 0.0, 0.949, 0.487],
+          hifumi: [0.272, 0.132, 1.0, 0.573],
+          yoshiko: [0.0, 0.0, 1.0, 0.527],
+          koyane: [0.0, 0.096, 0.952, 0.584],
           totori: [0.152, 0.072, 0.874, 0.442],
           ayumu: [0.252, 0.099, 0.727, 0.343]
         };
@@ -2174,33 +2401,31 @@
            across her page photograph: [left, right] as
            fractions of the photo's width, read off the
            photographs themselves with a small margin. The
-           phone fit below is built on these: a photograph
-           may be enlarged and cropped sideways ONLY into
-           the background outside this span. */
+           phone fit below is built on these: the photograph
+           fills its area's height, and the visible window
+           across its width is centred on this span, so the
+           subject stays in the middle of the frame. */
         var SUBJECT_X = {
           tsukasa: [0.00, 0.98],
           hifumi: [0.10, 1.00],
           yoshiko: [0.00, 0.95],
-          koyane: [0.03, 0.97],
+          koyane: [0.05, 0.95],
           totori: [0.02, 0.98],
           ayumu: [0.28, 0.72]
         };
         /* the phone fit for the character pages' photographs
            (on wider screens nothing here applies and the
-           variables are cleared): each photo's element box
-           becomes the photograph's own rendered rect, at the
-           largest scale that NEVER cuts the subject —
-           the scale that fills the photo area's height,
-           unless the subject, scaled by it, would run wider
-           than the area, in which case the scale is the one
-           at which the subject exactly spans the area: the
-           photo is then as large as it can be with nothing
-           cut, instead of floating small in the area's
-           middle. The rect is centred vertically; sideways
-           it is placed so the subject is centred in the
-           area, clamped so a wider-than-area photo never
-           leaves a gap at either edge — what runs past the
-           edges is background only, by construction. The
+           variables are cleared): the photograph FILLS its
+           area (owner, 2026-12-12) — each photo's element
+           box becomes the photograph's own rendered rect at
+           the scale that fills the photo area's HEIGHT
+           exactly, so no band of the character ground is
+           left above or below the picture: the photo is as
+           tall as the frame, every time. Sideways the rect
+           is placed so the subject (see SUBJECT_X) is
+           centred in the area, clamped so a wider-than-area
+           photo never leaves a gap at either edge; what
+           runs past the edges is clipped by the area. The
            --fm-* variables record where the DISPLAYED part
            of the photo sits inside the area, so the frame
            line (and the morph's frame flight, which reads
@@ -2227,7 +2452,10 @@
             var iw = img.naturalWidth || parseInt(img.getAttribute("width"), 10) || 1200;
             var ih = img.naturalHeight || parseInt(img.getAttribute("height"), 10) || 1800;
             var sub = SUBJECT_X[views[i].id.replace(/^char-/, "")] || [0, 1];
-            var s = Math.min(areaH / ih, areaW / ((sub[1] - sub[0]) * iw));
+            /* fill the area's height exactly: the photo is
+               as tall as its frame, with no ground showing
+               above or below it. */
+            var s = areaH / ih;
             var pw = iw * s, ph = ih * s;
             var left;
             if (pw > areaW) {
@@ -2276,23 +2504,36 @@
            it, so a flight that ends on R1 ends exactly on the
            resting page, whatever the resting rules made of
            the box. */
-        function photoGeo(name, box, op, imgEl, visual) {
+        /* the rect that renders the page photograph so that
+           the region the thumbnail displays fills the
+           thumbnail's photo box exactly: the thumbnail's
+           region (FOOTPRINTS) is cover-cropped by the box,
+           the crop window placed inside the region by the
+           thumbnail's object-position. The resting thumbnail
+           is laid out with this very computation (see
+           layoutThumbPhoto), so the flight's first frame and
+           the resting thumbnail are one and the same
+           rendering of one and the same file. */
+        function thumbRegion(name, box, op) {
           var foot = FOOTPRINTS[name] || [0, 0, 1, 1];
           var ph = CHAR_PHOTO[name] || { w: 1200, h: 1800 };
           var iw = ph.w, ih = ph.h;
-          /* the slice of the thumbnail file its box displays
-             (object-fit: cover with the image's object-position) */
-          var fileAsp = 1560 / 1200;
+          var regAsp = (foot[2] - foot[0]) * iw / ((foot[3] - foot[1]) * ih);
           var boxAsp = box.width / box.height;
           var visX = 0, visY = 0, visW = 1, visH = 1;
-          if (boxAsp >= fileAsp) { visH = fileAsp / boxAsp; visY = (1 - visH) * op.y; }
-          else { visW = boxAsp / fileAsp; visX = (1 - visW) * op.x; }
+          if (boxAsp >= regAsp) { visH = regAsp / boxAsp; visY = (1 - visH) * op.y; }
+          else { visW = boxAsp / regAsp; visX = (1 - visW) * op.x; }
           var regX = foot[0] + visX * (foot[2] - foot[0]);
           var regY = foot[1] + visY * (foot[3] - foot[1]);
           var regW = visW * (foot[2] - foot[0]);
           var r0w = box.width / regW;
           var r0h = r0w * ih / iw;
-          var R0 = { left: box.left - regX * r0w, top: box.top - regY * r0h, width: r0w, height: r0h };
+          return { left: box.left - regX * r0w, top: box.top - regY * r0h, width: r0w, height: r0h };
+        }
+        function photoGeo(name, box, op, imgEl, visual) {
+          var ph = CHAR_PHOTO[name] || { w: 1200, h: 1800 };
+          var iw = ph.w, ih = ph.h;
+          var R0 = thumbRegion(name, box, op);
           var vb = visual.getBoundingClientRect();
           var elr = imgEl.getBoundingClientRect();
           var s = Math.min(elr.width / iw, elr.height / ih);
@@ -2353,6 +2594,29 @@
           img.style.removeProperty("left"); img.style.removeProperty("top");
           img.style.removeProperty("width"); img.style.removeProperty("height");
           img.style.removeProperty("clip-path"); img.style.removeProperty("opacity");
+        }
+        /* the rect of an element's TEXT itself, measured
+           through a range over its contents — not the
+           element's box. The shared name is measured this
+           way at both ends of a morph (owner, 2026-12-12):
+           in its thumbnail the name is a shrink-to-fit span
+           whose box IS its text, but on the character page
+           it is a block heading whose box is the whole info
+           column, so a flight measured on the boxes scales
+           the name by two widths that have nothing to do
+           with the type — the glyphs start and land at the
+           wrong size and jump when the resting rendering
+           takes over. Measured on the text at both ends,
+           flipFrom's one uniform scale is exactly the
+           change in the name's type size, and the name —
+           which never wraps (see .t-name / .char-name) —
+           is the same single line at both ends and at every
+           point between: only its size ever changes. */
+        function textRectOf(el) {
+          var range = document.createRange();
+          range.selectNodeContents(el);
+          var r = range.getBoundingClientRect();
+          return { left: r.left, top: r.top, width: r.width, height: Math.max(1, r.height) };
         }
         /* hold a heading (or the rule) at an explicit place in
            the info column while the morph runs: absolutely
@@ -2690,6 +2954,17 @@
             var nameEl = scopes[i].querySelector(".t-name, .char-name");
             var workEl = scopes[i].querySelector(".t-work, .char-work");
             if (!nameEl || !workEl) { continue; }
+            var isThumb = scopes[i].classList.contains("thumb");
+            var S = sharedForEl(workEl);
+            if (S && isThumb && S.charGroups && S.charSegs) {
+              /* a shared title resting in its thumbnail
+                 keeps its page's remembered breaks (see
+                 replanSharedWork): only the box width is
+                 planned here, in the thumbnail's own type. */
+              var lp = localPlanForGroups(workEl, nameEl, S.charSegs, S.charGroups);
+              if (lp) { plans.push({ el: workEl, plan: lp }); }
+              continue;
+            }
             var range = document.createRange();
             range.selectNodeContents(nameEl);
             var nameW = range.getBoundingClientRect().width;
@@ -2700,21 +2975,32 @@
                with a small breathing gap; on a character
                page, the info column's full width. */
             var availW = 0;
-            if (scopes[i].classList.contains("thumb")) {
-              var btnCs = window.getComputedStyle(scopes[i]);
-              var frac = parseFloat(btnCs.getPropertyValue("--imgleft")) / 100;
-              if (isNaN(frac)) { frac = 0.45; }
-              availW = scopes[i].clientWidth * frac - (parseFloat(btnCs.paddingLeft) || 0) - 8;
+            if (isThumb) {
+              availW = thumbAvail(scopes[i]);
             } else {
               var info = scopes[i].querySelector(".char-info");
               availW = info ? info.clientWidth : 0;
             }
             var plan = planWorkTitle(workEl, nameW, availW);
-            if (plan) { plans.push({ el: workEl, plan: plan }); }
+            if (plan) {
+              var entry = { el: workEl, plan: plan };
+              /* a shared title planned in its page column:
+                 its breaks become the remembered canonical
+                 ones when the plan is written (phase two). */
+              if (S && !isThumb) { entry.cacheFor = S; }
+              plans.push(entry);
+            }
           }
-          for (i = 0; i < plans.length; i++) { applyWorkTitle(plans[i].el, plans[i].plan); }
+          for (i = 0; i < plans.length; i++) {
+            applyWorkTitle(plans[i].el, plans[i].plan);
+            if (plans[i].cacheFor) {
+              plans[i].cacheFor.charSegs = plans[i].plan.segs;
+              plans[i].cacheFor.charGroups = plans[i].plan.groups;
+            }
+          }
         }
         syncWorkWidths();
+        layoutThumbPhotos();
         if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { syncWorkWidths(); }); }
         /* a resize is acted on only once the viewport size
            has settled — the same size read on two frames in
@@ -2734,7 +3020,7 @@
           var step = function () {
             syncRaf = 0;
             var w = window.innerWidth, h = window.innerHeight;
-            if (w === syncW && h === syncH) { syncWorkWidths(); fitCharPhotos(); return; }
+            if (w === syncW && h === syncH) { syncWorkWidths(); fitCharPhotos(); layoutThumbPhotos(); return; }
             syncW = w; syncH = h;
             syncRaf = window.requestAnimationFrame(step);
           };
@@ -2883,35 +3169,53 @@
           showChar(name);
           syncWorkWidths();
           var view = document.getElementById("char-" + name);
-          if (reduceMotion.matches || !btn || !view) { if (view) { dockSharedInChar(name); placeRuleInCharNow(view); } showPanel("characters"); fitCharPhotos(); layoutAlbumLists(); saveStateHash(); return; }
+          if (reduceMotion.matches || !btn || !view) { if (view) { dockSharedInChar(name); placeRuleInCharNow(view); } showPanel("characters"); var Sr = SHARED[name]; if (Sr && Sr.info) { replanSharedWork(Sr, Sr.info.clientWidth); } fitCharPhotos(); layoutAlbumLists(); saveStateHash(); return; }
           var S = SHARED[name];
           if (!S || !S.img) { showPanel("characters"); fitCharPhotos(); layoutAlbumLists(); saveStateHash(); return; }
+          var visual = S.visual;
+          var info = S.info;
+          var rule = view.querySelector(".char-rule");
+          /* reveal the character panel — which also makes the
+             page's own layout measurable — and measure the
+             album list's place now, while the page rests in
+             its own layout, before any element is lifted out
+             of it for the flight. */
+          charPanel.classList.add("active");
+          charPanel.classList.add("morphing");
+          saveStateHash();
+          layoutAlbumLists();
+          /* the line breaks are unified BEFORE anything is
+             measured (owner, 2026-12-12): the shared texts
+             visit the page's column first, where the work
+             title's breaks are planned — the canonical plan,
+             remembered by replanSharedWork — and are then put
+             back in the button wearing those same breaks, so
+             the thumbnail rendering the flight starts from
+             already wraps exactly where the page wraps. The
+             flight itself then only ever scales the texts
+             like shapes: no re-wrap can appear at either end
+             of it, on any visit, including the first. */
+          textsIntoChar(S);
+          replanSharedWork(S, info.clientWidth);
+          textsIntoThumb(S);
+          replanSharedWork(S, thumbAvail(btn));
           /* the flight's starting geometry, measured from the
              shared elements themselves where they rest in the
              thumbnail — the ground's box (the button's box),
-             the photograph's box, and the two texts' boxes.
+             the photograph's box, the work title's box, and
+             the name's own text rect (see textRectOf: the
+             name is measured on its glyphs, never on its
+             box, so the flight's scale is the type-size
+             change and nothing else).
              Everything below starts from exactly these rects:
              the elements are moved, never copied, so the
              first painted frame of the flight is the
              thumbnail's own rendering. */
           var btnRect = btn.getBoundingClientRect();
-          var box = S.img.getBoundingClientRect();
-          var fromName = S.name.getBoundingClientRect();
+          var box = thumbBoxFor(btn);
+          var fromName = textRectOf(S.name);
           var fromWork = S.work.getBoundingClientRect();
           var op = parseObjPos(S.thumbOp);
-          /* reveal the character panel and measure the final
-             layout: where the photo and headings rest */
-          charPanel.classList.add("active");
-          charPanel.classList.add("morphing");
-          saveStateHash();
-          /* the album list's place under the photograph is
-             measured now, while the page rests in its own
-             layout, before any element is lifted out of it
-             for the flight. */
-          layoutAlbumLists();
-          var visual = S.visual;
-          var info = S.info;
-          var rule = view.querySelector(".char-rule");
           /* the shared ground leaves the button first, as a
              fixed flight element at the button's measured
              box; the shared photograph moves into the photo
@@ -2928,11 +3232,9 @@
              re-planned for this column before their resting
              rects are measured. */
           textsIntoChar(S);
-          var btnCs = window.getComputedStyle(btn);
-          var frac = parseFloat(btnCs.getPropertyValue("--imgleft")) / 100;
           replanSharedWork(S, info.clientWidth);
           var infoRect = info.getBoundingClientRect();
-          var toName = S.name.getBoundingClientRect();
+          var toName = textRectOf(S.name);
           var toWork = S.work.getBoundingClientRect();
           var toRule = rule.getBoundingClientRect();
           /* hold the texts at their destination rects and
@@ -3074,10 +3376,11 @@
           /* the flight home's geometry, measured from the
              shared elements themselves: where they rest on
              the page (the photograph's own rendered box, the
-             texts' boxes, the photo area's box the ground
+             work title's box and the name's text rect — see
+             textRectOf — and the photo area's box the ground
              fills), and where they will rest in the thumbnail
              — the photograph's box from the button's measured
-             rect and its --imgleft line, the texts' boxes by
+             rect and its --imgleft line, the texts' rects by
              moving the SAME elements into the button for one
              measurement (below) and back. The flight lands on
              exactly the rects the resting thumbnail will
@@ -3086,7 +3389,7 @@
           var btnRect = btn.getBoundingClientRect();
           var box = thumbBoxFor(btn);
           var op = parseObjPos(S.thumbOp);
-          var fromName = S.name.getBoundingClientRect();
+          var fromName = textRectOf(S.name);
           var fromWork = S.work.getBoundingClientRect();
           /* while the shared rule is visiting, IT is this
              page's rule — the marker is display:none and has
@@ -3104,18 +3407,14 @@
              frozen at the page rects measured above. No other
              element is ever measured in their place. */
           textsIntoThumb(S);
-          var btnCs = window.getComputedStyle(btn);
-          var padL = parseFloat(btnCs.paddingLeft) || 0;
-          var frac = parseFloat(btnCs.getPropertyValue("--imgleft")) / 100;
-          if (isNaN(frac)) { frac = 0.45; }
-          replanSharedWork(S, btn.clientWidth * frac - padL - 8);
-          var toName = S.name.getBoundingClientRect();
+          replanSharedWork(S, thumbAvail(btn));
+          var toName = textRectOf(S.name);
           var toWork = S.work.getBoundingClientRect();
           textsIntoChar(S);
           replanSharedWork(S, info.clientWidth);
           var infoRect = info.getBoundingClientRect();
           /* a return swipe hands over its drag offset and the
-             finger's velocity (the back button passes nothing
+             finger's velocity (a desktop click passes nothing
              and flies from rest, exactly as before): every
              flying element's start geometry is shifted by the
              offset, and a mid keyframe — the offset mostly
@@ -3188,7 +3487,7 @@
           charPanel.style.background = "transparent";
           view.style.background = "transparent";
           visual.classList.add("morph-noframe");
-          backBtn.style.visibility = "hidden";
+          if (backBtn) { backBtn.style.visibility = "hidden"; }
           rule.style.visibility = "hidden";
           /* the small title goes out NOW, in this same
              synchronous setup, before any frame of the
@@ -3291,13 +3590,16 @@
             if (ruleAnim) { dockRuleHome(); }
             syncWorkWidths(true);
             /* the way home's own un-hiding, kept here rather
-               than in the shared teardown: the marker rule and
-               the back link step back in, and the panel's own
-               background — stepped aside only on this
-               direction — returns with the panel switch. */
+               than in the shared teardown: the marker rule
+               steps back in, and the panel's own background
+               — stepped aside only on this direction —
+               returns with the panel switch. (The character
+               pages have no back link to un-hide: the
+               backBtn guards above and here are kept only
+               so a view that ever regains one stays safe.) */
             rule.style.removeProperty("visibility");
             rule.style.removeProperty("display");
-            backBtn.style.removeProperty("visibility");
+            if (backBtn) { backBtn.style.removeProperty("visibility"); }
             charPanel.style.removeProperty("background");
             /* the small title's inline hold comes off with
                the rest of the way home's un-hiding: its fade
@@ -3493,12 +3795,13 @@
         }, true);
         /* Wide screens: a click anywhere on a character page
            that is neither the photograph nor the album list
-           returns to the character selection — the same trip
-           the ← CHARACTERS link makes. Buttons and links keep
-           their own behaviour (the back link above all, whose
-           own handler makes the trip), a click on the photo or
-           on the list stays with them, and phones are untouched:
-           there the return is the link or the swipe, as before. */
+           returns to the character selection — there is no
+           back link on the page (owner, 2026-12-12), so this
+           click, and on phones the return swipe, are the ways
+           back. Buttons and links keep their own behaviour, a
+           click on the photo or on the list stays with them,
+           and phones are untouched: there the return is the
+           swipe alone. */
         charPanel.addEventListener("click", function (e) {
           if (phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { return; }
           var t = e.target;
@@ -3537,10 +3840,13 @@
             openCharacters(b.getAttribute("data-char-link"), b);
           });
         });
-        /* Back buttons: the character pages return with the
-           reverse slide; the other sub-panels return to the top
-           panel, which still shows the selection scene, so the
-           flow lands back on the thumbnails. */
+        /* Back buttons: only the other sub-panels (gallery,
+           profile) still carry one — the character pages have
+           none; their return is the swipe, or on wide screens
+           the click anywhere off the photo and the list. A
+           sub-panel's button returns to the top panel, which
+           still shows the selection scene, so the flow lands
+           back on the thumbnails. */
         document.querySelectorAll("[data-back]").forEach(function (b) {
           b.addEventListener("click", function () {
             if (charPanel.contains(b)) { closeCharacters(); } else { showPanel("top"); saveStateHash(); }
@@ -3589,9 +3895,19 @@
           }
           return {
             tsukasa: build(pair("photos/612d5c2aa0937556.webp", "photos/5dd6ec467f8286fd.webp")),
-            hifumi: build(pair("photos/1b362c416b934234.webp", "photos/aa1185c08b262264.webp")),
+            hifumi: build([
+              ["photos/1b362c416b934234.webp", "50% 18%"], ["photos/af087459cf58954f.webp", "50% 30%"],
+              ["photos/1b362c416b934234.webp", "50% 30%"], ["photos/af087459cf58954f.webp", "50% 30%"],
+              ["photos/1b362c416b934234.webp", "50% 18%"], ["photos/af087459cf58954f.webp", "50% 30%"],
+              ["photos/1b362c416b934234.webp", "50% 42%"]
+            ]),
             yoshiko: build(pair("photos/4e407769776a05d2.webp", "photos/4cef28a95b18aedc.webp")),
-            koyane: build(pair("photos/f1a607271db45e93.webp", "photos/2c6eaa67e0252cc8.webp")),
+            koyane: build([
+              ["photos/e507bdd838cacf13.webp", "50% 20%"], ["photos/e507bdd838cacf13.webp", "50% 24%"],
+              ["photos/e507bdd838cacf13.webp", "50% 20%"], ["photos/e507bdd838cacf13.webp", "50% 28%"],
+              ["photos/e507bdd838cacf13.webp", "50% 20%"], ["photos/e507bdd838cacf13.webp", "50% 24%"],
+              ["photos/e507bdd838cacf13.webp", "50% 20%"]
+            ]),
             totori: build([
               ["photos/806ccad836537338.webp", "50% 18%"], ["photos/9c0b83310e673f3f.webp", "50% 22%"],
               ["photos/db0a0bdeab7db6b6.webp", "50% 50%"], ["photos/e43f139373d54eab.webp", "50% 12%"],
@@ -3602,25 +3918,50 @@
           };
         })();
         /* ---------- album list placement ----------
-           The list strip stands under the photograph: its left
-           edge and width are the photo area's own, measured
-           from the resting page, so the list's column is the
-           photo's column at any window size, on phones and on
-           wide screens alike. Only the page on screen is
-           measured; a page is laid out again each time it is
-           opened, restored, or the window changes size. */
+           Where the list stands is the stylesheet's business
+           on phones — a full-width band at the bottom of the
+           page, its height reserved by the view's
+           padding-bottom — so there is nothing to measure
+           there; any inline box a wide-screen layout left
+           behind is simply cleared. On wide screens the list
+           stands in the left black column under the name and
+           work title: its box is measured from the resting
+           info column itself — the name's left edge and
+           width, a gap below the work title, and the rest of
+           the column's height down to the side's bottom
+           padding — and written inline. Only the page on
+           screen is measured; a page is laid out again each
+           time it is opened, restored, or the window changes
+           size. Either way the list's scroll hints are
+           refreshed against the box it ends up with. */
         function layoutAlbumLists() {
           document.querySelectorAll(".char-view").forEach(function (view) {
             var mount = view.querySelector(".album-list");
             if (!mount) { return; }
             if (!view.classList.contains("active") || !charPanel.classList.contains("active")) { return; }
-            var visual = view.querySelector(".char-visual");
-            if (!visual) { return; }
             var vr = view.getBoundingClientRect();
-            var pr = visual.getBoundingClientRect();
-            if (vr.width <= 0 || pr.width <= 0) { return; }
-            mount.style.left = Math.round(pr.left - vr.left) + "px";
-            mount.style.width = Math.round(pr.width) + "px";
+            if (vr.width <= 0) { return; }
+            if (phoneMq.matches) {
+              mount.style.removeProperty("left");
+              mount.style.removeProperty("width");
+              mount.style.removeProperty("top");
+              mount.style.removeProperty("height");
+              mount.style.removeProperty("bottom");
+            } else {
+              var info = view.querySelector(".char-info");
+              var work = view.querySelector(".char-work");
+              if (!info || !work) { return; }
+              var ir = info.getBoundingClientRect();
+              var wr = work.getBoundingClientRect();
+              if (ir.width <= 0) { return; }
+              var top = Math.round(wr.bottom - vr.top) + 34;
+              mount.style.left = Math.round(ir.left - vr.left) + "px";
+              mount.style.width = Math.round(ir.width) + "px";
+              mount.style.top = top + "px";
+              mount.style.height = Math.max(120, Math.round(vr.height - top - 36)) + "px";
+              mount.style.bottom = "auto";
+            }
+            if (mount._updateHints) { mount._updateHints(); }
           });
         }
         document.querySelectorAll(".album-list").forEach(function (mount) {
@@ -3651,6 +3992,42 @@
             rows.appendChild(b);
           });
           mount.appendChild(rows);
+          /* the list's scroll hints: the select screen's
+             circle-and-chevron buttons, one at each end of
+             the list, centred on it. Each shows only while
+             the list can still scroll its way — the down
+             hint until the last row is reached, the up hint
+             once the list has left its top — and tapping one
+             scrolls the list on by most of its window. The
+             state is refreshed on every scroll of the rows
+             and on every layout (see layoutAlbumLists, which
+             calls mount._updateHints). */
+          function makeHint(dir) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "album-hint album-hint-" + dir;
+            b.setAttribute("aria-label", dir === "down" ? "アルバムを下へスクロール" : "アルバムを上へスクロール");
+            var s = document.createElement("span");
+            s.className = "album-hint-chevron" + (dir === "up" ? " album-hint-chevron-up" : "");
+            s.setAttribute("aria-hidden", "true");
+            b.appendChild(s);
+            b.addEventListener("click", function () {
+              var step = Math.max(120, Math.round(rows.clientHeight * 0.8));
+              rows.scrollBy({ top: dir === "down" ? step : -step, behavior: "smooth" });
+            });
+            mount.appendChild(b);
+            return b;
+          }
+          var hintUp = makeHint("up");
+          var hintDown = makeHint("down");
+          function updateHints() {
+            var max = rows.scrollHeight - rows.clientHeight;
+            hintDown.classList.toggle("is-visible", max > 2 && rows.scrollTop < max - 2);
+            hintUp.classList.toggle("is-visible", rows.scrollTop > 2);
+          }
+          rows.addEventListener("scroll", updateHints, { passive: true });
+          mount._updateHints = updateHints;
+          updateHints();
         });
         window.addEventListener("resize", function () { layoutAlbumLists(); });
         /* the photo area's resting box settles only once the
