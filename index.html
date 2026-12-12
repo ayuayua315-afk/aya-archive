@@ -757,13 +757,21 @@
          value per character, so the single ground element that
          flies between them in a morph (see .morph-frame-el)
          carries exactly the ground it lands on — no seam, no
-         step between two different grounds. */
-      .thumb-ground.g1 { background: #1e1e23; }
-      .thumb-ground.g2 { background: #20161b; }
-      .thumb-ground.g3 { background: #171c26; }
-      .thumb-ground.g4 { background: #1e1828; }
-      .thumb-ground.g5 { background: #1f1a17; }
-      .thumb-ground.g6 { background: #23161c; }
+         step between two different grounds. That shared value
+         is no longer a flat colour (owner, 2026-12-13): each
+         ground is a quiet vertical gradient in the character's
+         own colour — a faint band of light across the top,
+         the ground's resting colour through the middle, and a
+         shade deeper at the bottom. The change is deliberately
+         slight, a depth rather than a decoration, and because
+         both grounds and the flying element share the one
+         value, the morph still lands without a step. */
+      .thumb-ground.g1 { background: linear-gradient(180deg, #2c2c33 0%, #1e1e23 38%, #131317 100%); }
+      .thumb-ground.g2 { background: linear-gradient(180deg, #2e2126 0%, #20161b 38%, #150f13 100%); }
+      .thumb-ground.g3 { background: linear-gradient(180deg, #232b3a 0%, #171c26 38%, #0f1219 100%); }
+      .thumb-ground.g4 { background: linear-gradient(180deg, #2c243c 0%, #1e1828 38%, #130f1b 100%); }
+      .thumb-ground.g5 { background: linear-gradient(180deg, #2e2723 0%, #1f1a17 38%, #141110 100%); }
+      .thumb-ground.g6 { background: linear-gradient(180deg, #312027 0%, #23161c 38%, #170e12 100%); }
       /* the character's name NEVER wraps (owner,
          2026-12-12): it is one line on the character page,
          and that same one line is what the thumbnail shows —
@@ -1118,20 +1126,27 @@
         }
       }
       /* the photo area's ground tint matches each character's
-         thumbnail colour (t1–t6). Each ground is ONE flat
-         colour — the mid tone of the tint it replaces — so
-         the ground showing on the photo's left and on its
-         right is the same brightness on every character
-         page. The earlier radial highlight at the top-left
-         plus the diagonal falloff made the left of the
-         photo read as a grey panel while the right fell to
-         near-black; a flat ground cannot do that. */
-      .char-visual.c1 { background: #1e1e23; }
-      .char-visual.c2 { background: #20161b; }
-      .char-visual.c3 { background: #171c26; }
-      .char-visual.c4 { background: #1e1828; }
-      .char-visual.c5 { background: #1f1a17; }
-      .char-visual.c6 { background: #23161c; }
+         thumbnail colour (t1–t6) — the very same background
+         value as the thumbnail ground above (g1–g6), so the
+         ground that flies in a morph lands on itself. Each
+         ground was ONE flat colour — the mid tone of the tint
+         it replaces — so the ground showing on the photo's
+         left and on its right was the same brightness on
+         every character page; the earlier radial highlight at
+         the top-left plus the diagonal falloff made the left
+         of the photo read as a grey panel while the right
+         fell to near-black. The gradient the grounds carry
+         now (owner, 2026-12-13) runs straight down only —
+         a faint light at the top deepening to the bottom —
+         so at any given height the left and the right of the
+         photo still share one brightness, and that old fault
+         cannot return. */
+      .char-visual.c1 { background: linear-gradient(180deg, #2c2c33 0%, #1e1e23 38%, #131317 100%); }
+      .char-visual.c2 { background: linear-gradient(180deg, #2e2126 0%, #20161b 38%, #150f13 100%); }
+      .char-visual.c3 { background: linear-gradient(180deg, #232b3a 0%, #171c26 38%, #0f1219 100%); }
+      .char-visual.c4 { background: linear-gradient(180deg, #2c243c 0%, #1e1828 38%, #130f1b 100%); }
+      .char-visual.c5 { background: linear-gradient(180deg, #2e2723 0%, #1f1a17 38%, #141110 100%); }
+      .char-visual.c6 { background: linear-gradient(180deg, #312027 0%, #23161c 38%, #170e12 100%); }
       /* while a morph runs, the photo area's own ground steps
          aside entirely (this rule follows the c1–c6 rules so
          it wins over them): the ONE ground element flying
@@ -1468,6 +1483,137 @@
         .album-hint-down { bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       }
 
+      /* ---------- album contents: the grid and the single
+         photograph ----------
+         Tapping an album's cover on a character page opens
+         the album itself, in the manner of the phone's own
+         Photos app: first the album's photographs as a grid
+         of squares with hairline gaps, then — on a tap — one
+         photograph alone on black, a sideways swipe or drag
+         moving to its neighbours, a pinch (or a double tap,
+         or the wheel) spreading it larger, one finger then
+         panning the enlarged photograph. The way back steps
+         down the same ladder: photograph to grid, grid to
+         the character page — by the back button at the top
+         left of each view, by a rightward swipe on the grid,
+         by a downward flick on the photograph, or by the
+         Escape key. Neither view shows an album name or a
+         date: the grid carries only its back button, and the
+         single view only the photograph's own place in its
+         album. Both views are fixed full-screen layers above
+         the character page, in the page's own black. */
+      .album-view, .photo-view {
+        position: fixed; inset: 0; z-index: 40;
+        display: none; flex-direction: column;
+        background: var(--bg); color: var(--ink);
+        overscroll-behavior: contain;
+      }
+      .photo-view { background: #000; }
+      .album-view.open, .photo-view.open { display: flex; }
+      @media (prefers-reduced-motion: no-preference) {
+        .album-view.open { animation: fadein .35s cubic-bezier(.22,.8,.3,1) both; }
+        .photo-view.open { animation: fadein .3s ease both; }
+      }
+      .av-head {
+        flex: 0 0 auto;
+        display: flex; align-items: center;
+        min-height: 52px; padding: 6px 10px;
+        padding-top: calc(6px + env(safe-area-inset-top, 0px));
+      }
+      .av-back, .pv-back {
+        width: 44px; height: 44px; min-height: 44px; padding: 0;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--ink); border-radius: 50%; cursor: pointer;
+        transition: background .25s ease;
+      }
+      .av-back:hover, .pv-back:hover { background: rgba(236,234,240,.08); }
+      /* the back chevron: the scroll hints' chevron, turned
+         to point left. */
+      .av-back-chev, .pv-back-chev, .pv-nav-chev {
+        display: block; width: 12px; height: 12px;
+        border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+        transform: rotate(135deg); margin-left: 4px;
+        pointer-events: none;
+      }
+      .av-grid {
+        flex: 1 1 auto; min-height: 0;
+        overflow-y: auto; overflow-x: hidden;
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+        align-content: start;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        scrollbar-width: none; touch-action: pan-y;
+        overscroll-behavior: contain;
+      }
+      .av-grid::-webkit-scrollbar { width: 0; height: 0; }
+      @media (min-width: 860px) {
+        .av-grid {
+          grid-template-columns: repeat(5, 1fr); gap: 4px;
+          width: 100%; max-width: 1120px; margin: 0 auto;
+        }
+      }
+      .av-cell {
+        position: relative; aspect-ratio: 1 / 1;
+        padding: 0; min-height: 0; overflow: hidden;
+        background: var(--mist); cursor: pointer;
+      }
+      .av-cell img {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        object-fit: cover; pointer-events: none;
+      }
+      .av-cell:active img { filter: brightness(.75); }
+      /* the single photograph: its head floats over the top
+         of the photograph on a soft black gradient, in the
+         Photos app's manner — a back chevron at the left and
+         the photograph's place in its album at the centre. */
+      .pv-head {
+        position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+        display: flex; align-items: center;
+        min-height: 52px; padding: 6px 10px;
+        padding-top: calc(6px + env(safe-area-inset-top, 0px));
+        background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 100%);
+        pointer-events: none;
+      }
+      .pv-head .pv-back { pointer-events: auto; }
+      .pv-count {
+        position: absolute; left: 50%; transform: translateX(-50%);
+        font-size: .8rem; letter-spacing: .22em; color: var(--ink-soft);
+        white-space: nowrap;
+      }
+      .pv-stage {
+        flex: 1 1 auto; min-height: 0; position: relative;
+        overflow: hidden; touch-action: none;
+      }
+      .pv-track { position: absolute; inset: 0; display: flex; will-change: transform; }
+      .pv-track.anim { transition: transform .38s cubic-bezier(.22,.8,.3,1); }
+      .pv-slide {
+        flex: 0 0 100%; height: 100%; overflow: hidden;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .pv-slide img {
+        width: 100%; height: 100%; object-fit: contain;
+        will-change: transform;
+      }
+      .pv-slide img.anim { transition: transform .32s cubic-bezier(.22,.8,.3,1); }
+      /* wide screens also get quiet prev / next circles at
+         the stage's edges; on touch screens the swipe is
+         the way, so they stay away. */
+      .pv-nav {
+        position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
+        width: 48px; height: 48px; min-height: 48px; padding: 0;
+        border-radius: 50%;
+        background: rgba(10, 10, 12, .55);
+        border: 1px solid rgba(236, 234, 240, .25);
+        display: none; align-items: center; justify-content: center;
+        color: var(--ink); cursor: pointer;
+        transition: background .25s ease, border-color .25s ease, opacity .25s ease;
+      }
+      .pv-nav:hover { background: rgba(10, 10, 12, .88); border-color: rgba(236, 234, 240, .5); }
+      .pv-nav.is-off { opacity: .25; pointer-events: none; }
+      .pv-nav-prev { left: 16px; }
+      .pv-nav-next { right: 16px; }
+      .pv-nav-next .pv-nav-chev { transform: rotate(-45deg); margin-left: 0; margin-right: 4px; }
+      @media (min-width: 860px) and (hover: hover) { .pv-nav { display: flex; } }
+
       /* ---------- gallery panel ---------- */
       .panel-gallery { flex-direction: column; gap: 22px;
         background: linear-gradient(180deg, #0c0c0f 0%, var(--mist) 100%);
@@ -1776,6 +1922,30 @@
       </section>
     </main>
 
+    <!-- ALBUM CONTENTS: two full-screen layers above the
+         character page, filled by the script. The first is
+         the opened album's grid of photographs; the second
+         is one photograph alone, with its place in the album
+         at the top. Neither is a panel: they open over the
+         character page and close back onto it, step by step
+         (photograph to grid, grid to character page). -->
+    <div class="album-view" id="albumView" aria-hidden="true" role="dialog" aria-label="アルバムの写真一覧">
+      <div class="av-head">
+        <button class="av-back" id="albumViewBack" type="button" aria-label="キャラクターページへ戻る"><span class="av-back-chev" aria-hidden="true"></span></button>
+      </div>
+      <div class="av-grid" id="albumGrid"></div>
+    </div>
+    <div class="photo-view" id="photoView" aria-hidden="true" role="dialog" aria-label="写真">
+      <div class="pv-stage" id="photoStage">
+        <div class="pv-track" id="photoTrack"></div>
+      </div>
+      <div class="pv-head">
+        <button class="pv-back" id="photoViewBack" type="button" aria-label="アルバムの写真一覧へ戻る"><span class="pv-back-chev" aria-hidden="true"></span></button>
+        <span class="pv-count" id="photoCount"></span>
+      </div>
+      <button class="pv-nav pv-nav-prev" id="photoPrev" type="button" aria-label="前の写真"><span class="pv-nav-chev" aria-hidden="true"></span></button>
+      <button class="pv-nav pv-nav-next" id="photoNext" type="button" aria-label="次の写真"><span class="pv-nav-chev" aria-hidden="true"></span></button>
+    </div>
 
     <script>
       (function () {
@@ -1811,6 +1981,10 @@
           if (savedScrollY !== null) { window.scrollTo(0, savedScrollY); savedScrollY = null; }
         }
         function showPanel(name) {
+          /* the album's grid and single-photograph views live
+             over the character page alone: leaving that page
+             for any other screen closes them first. */
+          if (name !== "characters" && typeof closeAlbumViews === "function") { closeAlbumViews(); }
           var key;
           for (key in panels) {
             if (panels.hasOwnProperty(key)) {
@@ -4235,6 +4409,10 @@
               var sib = rows.children;
               var k;
               for (k = 0; k < sib.length; k++) { sib[k].classList.toggle("is-selected", sib[k] === b); }
+              /* the tap also opens the album itself: its
+                 photographs as a grid (see the album
+                 contents views below). */
+              openAlbum(mount.getAttribute("data-album-for"), album);
             });
             rows.appendChild(b);
           });
@@ -4276,6 +4454,357 @@
           mount._updateHints = updateHints;
           updateHints();
         });
+        /* ---------- album contents: grid and single
+           photograph ----------
+           The two views whose markup stands after </main>.
+           openAlbum fills the grid with the tapped album's
+           photographs (the ledger's photos array — for now
+           the sample assignment of the character's existing
+           photographs) and opens it over the character page;
+           tapping a cell opens that photograph alone.
+           The single view is driven by pointer events, so
+           touch and mouse follow the same paths: one finger
+           drags the strip of photographs sideways and the
+           strip settles on the nearest one, a flick carrying
+           it over; two fingers pinch the current photograph
+           larger (a double tap toggles the same zoom, the
+           wheel rolls it on wide screens), and while it is
+           enlarged one finger pans it instead of paging. A
+           downward flick on an unzoomed photograph steps
+           back to the grid, as the Photos app dismisses.
+           closeAlbumViews is declared as a function so the
+           panel switcher above can call it before this part
+           of the script has run. */
+        var albumView = document.getElementById("albumView");
+        var albumGrid = document.getElementById("albumGrid");
+        var photoView = document.getElementById("photoView");
+        var photoStage = document.getElementById("photoStage");
+        var photoTrack = document.getElementById("photoTrack");
+        var photoCount = document.getElementById("photoCount");
+        var photoPrevBtn = document.getElementById("photoPrev");
+        var photoNextBtn = document.getElementById("photoNext");
+        var pv = { photos: [], index: 0, charLabel: "", imgs: [] };
+        var zoom = { s: 1, x: 0, y: 0 };
+
+        function openAlbum(charName, album) {
+          if (!albumView || !album) { return; }
+          pv.photos = (album.photos && album.photos.length) ? album.photos.slice() : [album.cover];
+          var view = document.getElementById("char-" + charName);
+          var nameEl = view ? view.querySelector(".char-name") : null;
+          pv.charLabel = nameEl ? (nameEl.getAttribute("aria-label") || "") : "";
+          albumGrid.innerHTML = "";
+          albumGrid.scrollTop = 0;
+          pv.photos.forEach(function (src, i) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "av-cell";
+            b.setAttribute("aria-label", (pv.charLabel ? pv.charLabel + "の写真 " : "写真 ") + (i + 1) + " を開く");
+            var img = document.createElement("img");
+            img.src = src;
+            img.alt = "";
+            if (i > 8) { img.loading = "lazy"; }
+            b.appendChild(img);
+            b.addEventListener("click", function () { if (!gridSwiped) { openPhoto(i); } });
+            albumGrid.appendChild(b);
+          });
+          albumView.classList.add("open");
+          albumView.setAttribute("aria-hidden", "false");
+        }
+        function closeAlbum() {
+          closePhoto();
+          if (!albumView) { return; }
+          albumView.classList.remove("open");
+          albumView.setAttribute("aria-hidden", "true");
+        }
+        function closeAlbumViews() {
+          if (!albumView) { return; }
+          closeAlbum();
+        }
+        document.getElementById("albumViewBack").addEventListener("click", closeAlbum);
+        /* a rightward swipe across the grid is the grid's
+           own way back, beside the back button: a drag that
+           runs clearly more sideways than down, and far
+           enough, closes the grid — and swallows the click
+           the same touch would otherwise land on a cell. */
+        var gridSwipe = null;
+        var gridSwiped = false;
+        albumView.addEventListener("pointerdown", function (e) {
+          gridSwipe = { x: e.clientX, y: e.clientY };
+        });
+        albumView.addEventListener("pointermove", function (e) {
+          if (!gridSwipe) { return; }
+          var dx = e.clientX - gridSwipe.x;
+          var dy = e.clientY - gridSwipe.y;
+          if (dx > 72 && Math.abs(dx) > Math.abs(dy) * 1.7) {
+            gridSwipe = null;
+            gridSwiped = true;
+            window.setTimeout(function () { gridSwiped = false; }, 350);
+            closeAlbum();
+          }
+        });
+        function gridSwipeEnd() { gridSwipe = null; }
+        albumView.addEventListener("pointerup", gridSwipeEnd);
+        albumView.addEventListener("pointercancel", gridSwipeEnd);
+
+        function openPhoto(i) {
+          pv.index = i;
+          photoTrack.innerHTML = "";
+          pv.imgs = [];
+          pv.photos.forEach(function (src, k) {
+            var s = document.createElement("div");
+            s.className = "pv-slide";
+            var img = document.createElement("img");
+            img.src = src;
+            img.alt = (pv.charLabel ? pv.charLabel + "の写真 " : "写真 ") + (k + 1) + " / " + pv.photos.length;
+            img.draggable = false;
+            s.appendChild(img);
+            photoTrack.appendChild(s);
+            pv.imgs.push(img);
+          });
+          resetZoom(false);
+          photoView.classList.add("open");
+          photoView.setAttribute("aria-hidden", "false");
+          layoutTrack(false, 0, 0);
+          updatePhotoChrome();
+        }
+        function closePhoto() {
+          if (!photoView) { return; }
+          photoView.classList.remove("open");
+          photoView.setAttribute("aria-hidden", "true");
+          resetZoom(false);
+        }
+        document.getElementById("photoViewBack").addEventListener("click", closePhoto);
+        function updatePhotoChrome() {
+          photoCount.textContent = (pv.index + 1) + " / " + pv.photos.length;
+          photoPrevBtn.classList.toggle("is-off", pv.index <= 0);
+          photoNextBtn.classList.toggle("is-off", pv.index >= pv.photos.length - 1);
+        }
+        function layoutTrack(animate, extraX, extraY) {
+          var w = photoStage.clientWidth || window.innerWidth;
+          photoTrack.classList.toggle("anim", !!animate);
+          photoTrack.style.transform = "translate(" + (-pv.index * w + (extraX || 0)) + "px, " + (extraY || 0) + "px)";
+        }
+        function applyZoom(animate) {
+          var img = pv.imgs[pv.index];
+          if (!img) { return; }
+          img.classList.toggle("anim", !!animate);
+          img.style.transform = "translate(" + zoom.x + "px, " + zoom.y + "px) scale(" + zoom.s + ")";
+        }
+        function clampPan() {
+          var w = photoStage.clientWidth || window.innerWidth;
+          var h = photoStage.clientHeight || window.innerHeight;
+          var mx = Math.max(0, w * (zoom.s - 1) / 2);
+          var my = Math.max(0, h * (zoom.s - 1) / 2);
+          zoom.x = Math.min(mx, Math.max(-mx, zoom.x));
+          zoom.y = Math.min(my, Math.max(-my, zoom.y));
+        }
+        function resetZoom(animate) {
+          zoom = { s: 1, x: 0, y: 0 };
+          pv.imgs.forEach(function (img, k) {
+            if (k === pv.index) { applyZoom(animate); }
+            else { img.classList.remove("anim"); img.style.transform = ""; }
+          });
+        }
+        /* set the zoom to s, keeping the content point under
+           (cx, cy) — stage-centre-relative — where it is. */
+        function setZoom(s, cx, cy) {
+          s = Math.min(4, Math.max(1, s));
+          var px = cx || 0, py = cy || 0;
+          var cX = (px - zoom.x) / zoom.s;
+          var cY = (py - zoom.y) / zoom.s;
+          zoom.s = s;
+          zoom.x = px - cX * s;
+          zoom.y = py - cY * s;
+          if (s <= 1.01) { zoom.s = 1; zoom.x = 0; zoom.y = 0; }
+          clampPan();
+          applyZoom(false);
+        }
+        function goPhoto(i) {
+          var n = Math.min(pv.photos.length - 1, Math.max(0, i));
+          if (n === pv.index) { layoutTrack(true, 0, 0); return; }
+          pv.index = n;
+          resetZoom(false);
+          layoutTrack(true, 0, 0);
+          updatePhotoChrome();
+        }
+        photoPrevBtn.addEventListener("click", function () { goPhoto(pv.index - 1); });
+        photoNextBtn.addEventListener("click", function () { goPhoto(pv.index + 1); });
+
+        /* the single view's gestures, on pointer events so
+           a mouse drag pages and zooms exactly as a finger
+           does. One pointer pages (or pans, while zoomed, or
+           pulls down toward the grid); a second pointer turns
+           the gesture into a pinch around the fingers'
+           midpoint. */
+        var pvPointers = new Map();
+        var pvGesture = null;
+        var pvLastTap = 0;
+        function pvMidDist() {
+          var pts = [];
+          pvPointers.forEach(function (p) { pts.push(p); });
+          if (pts.length < 2) { return null; }
+          return {
+            mx: (pts[0].x + pts[1].x) / 2, my: (pts[0].y + pts[1].y) / 2,
+            d: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
+          };
+        }
+        photoStage.addEventListener("pointerdown", function (e) {
+          if (!photoView.classList.contains("open")) { return; }
+          try { photoStage.setPointerCapture(e.pointerId); } catch (err) { /* capture is a nicety */ }
+          pvPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pvPointers.size === 1) {
+            pvGesture = {
+              mode: zoom.s > 1.01 ? "pan" : "page",
+              x: e.clientX, y: e.clientY, dx: 0, dy: 0,
+              zx: zoom.x, zy: zoom.y, t: e.timeStamp,
+              hist: [{ x: e.clientX, t: e.timeStamp }]
+            };
+            photoTrack.classList.remove("anim");
+            var img = pv.imgs[pv.index];
+            if (img) { img.classList.remove("anim"); }
+          } else if (pvPointers.size === 2) {
+            var md = pvMidDist();
+            if (md) {
+              pvGesture = { mode: "pinch", d: md.d, s: zoom.s, mx: md.mx, my: md.my, zx: zoom.x, zy: zoom.y };
+              layoutTrack(true, 0, 0);
+            }
+          }
+        });
+        photoStage.addEventListener("pointermove", function (e) {
+          if (!pvPointers.has(e.pointerId) || !pvGesture) { return; }
+          pvPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          var rect = photoStage.getBoundingClientRect();
+          if (pvGesture.mode === "pinch") {
+            var md = pvMidDist();
+            if (!md || !pvGesture.d) { return; }
+            var cx = md.mx - (rect.left + rect.width / 2);
+            var cy = md.my - (rect.top + rect.height / 2);
+            var s0 = Math.min(4, Math.max(1, pvGesture.s * md.d / pvGesture.d));
+            /* keep the content under the gesture's starting
+               midpoint fixed, then let the midpoint's own
+               travel pan the photograph. */
+            var startCx = pvGesture.mx - (rect.left + rect.width / 2);
+            var startCy = pvGesture.my - (rect.top + rect.height / 2);
+            var cX = (startCx - pvGesture.zx) / pvGesture.s;
+            var cY = (startCy - pvGesture.zy) / pvGesture.s;
+            zoom.s = s0;
+            zoom.x = cx - cX * s0;
+            zoom.y = cy - cY * s0;
+            if (zoom.s <= 1.01) { zoom.s = 1; zoom.x = 0; zoom.y = 0; }
+            clampPan();
+            applyZoom(false);
+            return;
+          }
+          var dx = e.clientX - pvGesture.x;
+          var dy = e.clientY - pvGesture.y;
+          pvGesture.dx = dx; pvGesture.dy = dy;
+          pvGesture.hist.push({ x: e.clientX, t: e.timeStamp });
+          while (pvGesture.hist.length > 2 && e.timeStamp - pvGesture.hist[0].t > 120) { pvGesture.hist.shift(); }
+          if (pvGesture.mode === "pan") {
+            zoom.x = pvGesture.zx + dx;
+            zoom.y = pvGesture.zy + dy;
+            clampPan();
+            applyZoom(false);
+          } else {
+            /* the strip follows the finger; a downward pull
+               is damped once it is clearly a dismissal, so
+               the photograph trails the finger on its way
+               back to the grid. */
+            var pull = (Math.abs(dy) > Math.abs(dx) * 1.2) ? dy * 0.6 : 0;
+            layoutTrack(false, dx, pull);
+          }
+        });
+        function pvPointerEnd(e) {
+          var wasGesture = pvGesture;
+          pvPointers.delete(e.pointerId);
+          if (pvPointers.size > 0) {
+            /* one finger of a pinch lifts: the remaining
+               finger starts a fresh pan/page gesture from
+               where it rests. */
+            if (wasGesture && wasGesture.mode === "pinch") {
+              var rest = null;
+              pvPointers.forEach(function (p) { rest = p; });
+              if (rest) {
+                pvGesture = {
+                  mode: zoom.s > 1.01 ? "pan" : "page",
+                  x: rest.x, y: rest.y, dx: 0, dy: 0,
+                  zx: zoom.x, zy: zoom.y, t: e.timeStamp,
+                  hist: [{ x: rest.x, t: e.timeStamp }]
+                };
+              }
+            }
+            return;
+          }
+          pvGesture = null;
+          if (!wasGesture) { return; }
+          if (wasGesture.mode === "pinch") {
+            if (zoom.s <= 1.01) { resetZoom(true); }
+            return;
+          }
+          if (wasGesture.mode === "pan") { return; }
+          /* a tap: a second tap inside the Photos app's own
+             interval toggles the zoom, in to 2.5 around the
+             tapped point, out to the whole photograph. */
+          var adx = Math.abs(wasGesture.dx), ady = Math.abs(wasGesture.dy);
+          if (adx < 8 && ady < 8 && e.timeStamp - wasGesture.t < 300) {
+            if (e.timeStamp - pvLastTap < 320) {
+              pvLastTap = 0;
+              var rect = photoStage.getBoundingClientRect();
+              if (zoom.s > 1.01) { resetZoom(true); }
+              else {
+                var px = e.clientX - (rect.left + rect.width / 2);
+                var py = e.clientY - (rect.top + rect.height / 2);
+                zoom.s = 2.5; zoom.x = -px * 1.5; zoom.y = -py * 1.5;
+                clampPan(); applyZoom(true);
+              }
+            } else { pvLastTap = e.timeStamp; }
+            layoutTrack(true, 0, 0);
+            return;
+          }
+          var w = photoStage.clientWidth || window.innerWidth;
+          var vx = 0;
+          if (wasGesture.hist.length > 1) {
+            var h0 = wasGesture.hist[0];
+            var h1 = wasGesture.hist[wasGesture.hist.length - 1];
+            if (h1.t > h0.t && performance.now() - h1.t <= 70) { vx = (h1.x - h0.x) / (h1.t - h0.t); }
+          }
+          if (wasGesture.dy > 110 && Math.abs(wasGesture.dy) > adx * 1.2) {
+            layoutTrack(true, 0, 0);
+            closePhoto();
+            return;
+          }
+          if (wasGesture.dx < -w * 0.22 || (wasGesture.dx < -30 && vx < -0.45)) { goPhoto(pv.index + 1); }
+          else if (wasGesture.dx > w * 0.22 || (wasGesture.dx > 30 && vx > 0.45)) { goPhoto(pv.index - 1); }
+          else { layoutTrack(true, 0, 0); }
+        }
+        photoStage.addEventListener("pointerup", pvPointerEnd);
+        photoStage.addEventListener("pointercancel", pvPointerEnd);
+        /* the wheel zooms the current photograph around the
+           pointer, on the screens that have one. */
+        photoStage.addEventListener("wheel", function (e) {
+          if (!photoView.classList.contains("open")) { return; }
+          e.preventDefault();
+          var rect = photoStage.getBoundingClientRect();
+          var px = e.clientX - (rect.left + rect.width / 2);
+          var py = e.clientY - (rect.top + rect.height / 2);
+          setZoom(zoom.s * (e.deltaY < 0 ? 1.16 : 1 / 1.16), px, py);
+        }, { passive: false });
+        /* keys step through the same ladder: arrows move
+           between photographs, Escape steps back one rung —
+           photograph to grid, grid to character page. */
+        document.addEventListener("keydown", function (e) {
+          if (photoView.classList.contains("open")) {
+            if (e.key === "Escape") { closePhoto(); }
+            else if (e.key === "ArrowRight") { goPhoto(pv.index + 1); }
+            else if (e.key === "ArrowLeft") { goPhoto(pv.index - 1); }
+          } else if (albumView.classList.contains("open")) {
+            if (e.key === "Escape") { closeAlbum(); }
+          }
+        });
+        window.addEventListener("resize", function () {
+          if (photoView.classList.contains("open")) { layoutTrack(false, 0, 0); clampPan(); applyZoom(false); }
+        });
+
         window.addEventListener("resize", function () { layoutAlbumLists(); });
         /* the photo area's resting box settles only once the
            page's fonts have arrived; lay the list out again
