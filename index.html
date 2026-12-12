@@ -64,9 +64,12 @@
            viewport's height still starts and ends inside those
            bands and the photograph never reaches the physical
            edges. The combined height of the two bands is, by
-           definition, the large viewport minus the small one;
-           half of it at each end is the smallest extension
-           that carries the photograph's own top edge (the
+           definition, the large viewport minus the small one.
+           The first trial used half of that difference at each
+           end; on the device the photograph widened a little
+           but the bands still showed, so each end now takes
+           the FULL difference — about twice the trial bleed —
+           which carries the photograph's own top edge (the
            window arch) behind the status bar and its bottom
            edge (the floor) behind the bottom bar, with the
            safe-area insets as a floor where a device reports
@@ -75,8 +78,8 @@
            and nothing changes. Only the top photograph's box
            uses these; the select page and the character pages
            never see them. */
-        --bleed-top: max(env(safe-area-inset-top, 0px), calc((var(--full-h) - var(--stable-h)) / 2));
-        --bleed-bottom: max(env(safe-area-inset-bottom, 0px), calc((var(--full-h) - var(--stable-h)) / 2));
+        --bleed-top: max(env(safe-area-inset-top, 0px), calc(var(--full-h) - var(--stable-h)));
+        --bleed-bottom: max(env(safe-area-inset-bottom, 0px), calc(var(--full-h) - var(--stable-h)));
         --pw: min(calc(100lvh * 1400 / 2100), 100vw);
         /* width of the select page: at least the photo layer's
            width, so the photo always slides fully off the left
@@ -1322,10 +1325,60 @@
       (function () {
         var topPanel = document.getElementById("panel-top");
         var mainEl = document.querySelector("main");
+        var topPhotoDoc = document.querySelector(".top-photo-doc");
         /* the document's resting scroll offset, read from the
            CSS var of the same name so the two never drift. */
         var SCROLL_OFFSET = parseInt(window.getComputedStyle(document.documentElement).getPropertyValue("--scroll-offset"), 10) || 64;
         if ("scrollRestoration" in window.history) { window.history.scrollRestoration = "manual"; }
+        /* The top photograph's box (.top-photo-doc) is sized
+           and placed by viewport-relative values — the large
+           and small viewport heights and the safe-area insets
+           behind --bleed-top / --bleed-bottom — and on the
+           device those resolved values are NOT guaranteed to
+           come back the same after a visit to the select
+           screen: the first load establishes the extended box
+           (the photograph reaching behind both of Safari's
+           bands), but after a swipe home the same stylesheet
+           values could resolve to the unextended box, and the
+           top screen stayed that way, black bands above and
+           below the photograph. So the box's resolved geometry
+           is CAPTURED in the state the initial load established
+           — once at load, and again each time the visitor
+           leaves for the select screen, when the top screen is
+           by definition still in that state — and RE-APPLIED,
+           as explicit pixel values on the box itself, when the
+           way home completes (see runDocCleanup below): after
+           the return, the box's size and position are the
+           captured ones by construction, whatever the viewport
+           units have done in between. Only the box's own three
+           placement properties are ever written; its width,
+           its rendering and everything else on the page are
+           untouched. A rotation invalidates the capture (the
+           values belong to the old orientation), so it is
+           dropped and the box returns to the stylesheet's own
+           derivation until the next departure captures it
+           again. */
+        var topBoxHome = null;
+        function captureTopBox() {
+          if (!topPhotoDoc) { return; }
+          var cs = window.getComputedStyle(topPhotoDoc);
+          topBoxHome = { marginTop: cs.marginTop, height: cs.height, marginBottom: cs.marginBottom };
+        }
+        function restoreTopBox() {
+          if (!topPhotoDoc || !topBoxHome) { return; }
+          topPhotoDoc.style.marginTop = topBoxHome.marginTop;
+          topPhotoDoc.style.height = topBoxHome.height;
+          topPhotoDoc.style.marginBottom = topBoxHome.marginBottom;
+        }
+        function releaseTopBox() {
+          topBoxHome = null;
+          if (!topPhotoDoc) { return; }
+          topPhotoDoc.style.removeProperty("margin-top");
+          topPhotoDoc.style.removeProperty("height");
+          topPhotoDoc.style.removeProperty("margin-bottom");
+        }
+        window.addEventListener("load", captureTopBox);
+        window.addEventListener("orientationchange", releaseTopBox);
         var homeScene = document.getElementById("scene-home");
         var selectScene = document.getElementById("scene-select");
         var panels = {
@@ -1374,6 +1427,12 @@
         var titleBtn = document.getElementById("titleBtn");
         var docTimer = null;
         function enterSelect() {
+          /* leaving the top screen: capture the photograph
+             box's geometry in the resting state it is in right
+             now — the state the initial load established — so
+             the way home can put exactly this box back (see
+             captureTopBox above and runDocCleanup below). */
+          captureTopBox();
           if (docTimer !== null) { window.clearTimeout(docTimer); docTimer = null; }
           mainEl.classList.add("entered");
           mainEl.classList.add("entered-doc");
@@ -1423,6 +1482,20 @@
           window.scrollTo(0, SCROLL_OFFSET);
           mainEl.classList.remove("entered-doc");
           document.documentElement.classList.remove("doc-scroll");
+          /* the way home is truly over: put the top
+             photograph's box back to exactly the size and
+             position the initial load established (the
+             geometry captured on the way out — see
+             captureTopBox), and re-run the opening pin, so
+             the resting scroll position is re-established by
+             the same frame-by-frame holding that established
+             it at load, not by this one scrollTo alone. The
+             pin's guards and its first-touch ending are
+             unchanged, so it can never fight a gesture; the
+             title, the transition and everything else are
+             untouched. */
+          restoreTopBox();
+          startOpeningPin();
         }
         enterBtn.addEventListener("click", function () { if (!morphBusy) { enterSelect(); } });
         titleBtn.addEventListener("click", function () { if (!morphBusy) { backHome(); } });
@@ -2885,11 +2958,19 @@
              own return swipe (right / down / diagonal), never a
              pull-to-refresh */
           if (charPanel.classList.contains("active") && t && charPanel.contains(t)) { ptrState = null; return; }
-          /* on the top screen there is no pull-to-refresh at
-             all: that screen takes no vertical scrolling (see
-             the top-screen scroll lock below) — its position
-             is set by the page, never by the visitor. */
-          if (topPanel.classList.contains("active") && !mainEl.classList.contains("entered")) { ptrState = null; return; }
+          /* the top screen takes this gesture too: it is the
+             one vertical input that screen accepts (see the
+             top-screen scroll lock below) — ordinary vertical
+             scrolling stays refused there, but a downward pull
+             from the resting offset is a pull-to-refresh, and
+             the reload it fires reopens on this same screen.
+             The one moment it is refused is the slide home's
+             tail, while the select screen's document settings
+             (entered-doc) are still standing down: a pull
+             starting there would fight the band's glide home
+             and the cleanup that follows it. */
+          if (topPanel.classList.contains("active") && !mainEl.classList.contains("entered") &&
+              mainEl.classList.contains("entered-doc")) { ptrState = null; return; }
           if (window.scrollY > SCROLL_OFFSET + 2) { ptrState = null; return; }
           var col = (t && t.closest) ? t.closest(".two-col") : null;
           if (col && col.scrollTop > 0) { ptrState = null; return; }
@@ -2976,15 +3057,21 @@
            the visitor's own vertical input is simply not
            accepted while that screen is showing: a
            vertical-dominant touch drag is stopped before it
-           can move the document, a wheel turn likewise, and
-           pull-to-refresh never engages there (see the gate
-           in the pull-to-refresh touchstart above). The
-           horizontal swipe is untouched: it is recognised by
-           the same direction test the swipe handler itself
-           uses, and anything horizontal-dominant is left
-           entirely to it. The moment the select screen is
-           entered this lock is off — that screen's vertical
-           scroll is the browser's own, spring included. */
+           can move the document, and a wheel turn likewise.
+           The one exception is the downward pull-to-refresh
+           above: its motion is a transform on <main>, not a
+           scroll of the document, so this lock stopping the
+           document itself is exactly what that gesture needs
+           and the two never fight — the pull is the only way
+           a vertical gesture moves anything on this screen,
+           and it ends in a reload, never in a scrolled
+           position. The horizontal swipe is untouched: it is
+           recognised by the same direction test the swipe
+           handler itself uses, and anything
+           horizontal-dominant is left entirely to it. The
+           moment the select screen is entered this lock is
+           off — that screen's vertical scroll is the
+           browser's own, spring included. */
         var topLockStart = null;
         document.addEventListener("touchstart", function (e) {
           if (e.touches.length !== 1 || subActive || !topPanel.classList.contains("active") ||
