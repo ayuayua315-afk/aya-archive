@@ -4239,7 +4239,19 @@
         }
         function saveStateHash() {
           var h = stateHash();
-          try { window.history.replaceState(null, "", h); }
+          /* while an album entry (the grid's or the single
+             photograph's, pushed by the album code below) is
+             the current history entry, its state object is
+             kept: replacing it with null would erase the
+             rung the browser's back button is meant to land
+             on. Everywhere else the state stays null, exactly
+             as before. */
+          var keep = null;
+          try {
+            var cur = window.history.state;
+            if (cur && cur.ayaAlbum) { keep = cur; }
+          } catch (err0) { keep = null; }
+          try { window.history.replaceState(keep, "", h); }
           catch (err) {
             try { window.location.hash = h; } catch (err2) { /* a nicety, never a blocker */ }
           }
@@ -4502,7 +4514,67 @@
         var pv = { photos: [], index: 0, charLabel: "", imgs: [] };
         var zoom = { s: 1, x: 0, y: 0 };
 
+        /* ---------- browser history for the album views
+           ----------
+           Opening the grid pushes ONE history entry, and
+           opening a single photograph pushes ONE more, so
+           the browser's own back button steps down the same
+           ladder the on-screen controls use: photograph to
+           grid, grid to character page (owner, 2026-12-13).
+           The entries carry the character page's own
+           fragment (#char-…), so the address — and with it
+           the reload restore — never changes while the
+           album is open; only the history state differs.
+           avHistLevel mirrors how many of those entries the
+           current album visit has pushed (0 = character
+           page, 1 = grid, 2 = photograph) and is kept in
+           step by the popstate handler below. The on-screen
+           ways back (the back buttons, the grid's rightward
+           swipe, the photograph's downward flick, Escape)
+           keep doing exactly what they always did on screen
+           — they now travel through history.back() when a
+           pushed entry is there to consume, so the stack
+           and the screen can never drift apart: a view the
+           visitor already closed by hand leaves no stale
+           entry behind for the browser's back to swallow. */
+        var avHistLevel = 0;
+        var avHistEnabled = true;
+        var avHistApplying = false;
+        var avChar = null;
+        var avAlbum = null;
+        var avAlbumIndex = -1;
+        function avVisualLevel() {
+          if (photoView && photoView.classList.contains("open")) { return 2; }
+          if (albumView && albumView.classList.contains("open")) { return 1; }
+          return 0;
+        }
+        function avPush(level, index) {
+          if (!avHistEnabled) { return; }
+          try {
+            window.history.pushState(
+              { ayaAlbum: level === 2 ? "photo" : "album", char: avChar, album: avAlbumIndex, index: index || 0 },
+              "",
+              "#char-" + avChar
+            );
+            avHistLevel = level;
+          } catch (err) {
+            /* history is a nicety, never a blocker: if the
+               push is refused the views simply open and
+               close as they did before it existed. */
+            avHistEnabled = false;
+          }
+        }
         function openAlbum(charName, album) {
+          if (!albumView || !album) { return; }
+          var alreadyOpen = albumView.classList.contains("open");
+          avChar = charName;
+          avAlbum = album;
+          var list = ALBUMS[charName] || [];
+          avAlbumIndex = list.indexOf(album);
+          showAlbumGrid(charName, album);
+          if (!alreadyOpen) { avPush(1, 0); }
+        }
+        function showAlbumGrid(charName, album) {
           if (!albumView || !album) { return; }
           pv.photos = (album.photos && album.photos.length) ? album.photos.slice() : [album.cover];
           var view = document.getElementById("char-" + charName);
@@ -4526,16 +4598,90 @@
           albumView.classList.add("open");
           albumView.setAttribute("aria-hidden", "false");
         }
-        function closeAlbum() {
-          closePhoto();
+        function closeAlbumDirect() {
+          closePhotoDirect();
           if (!albumView) { return; }
           albumView.classList.remove("open");
           albumView.setAttribute("aria-hidden", "true");
         }
+        function closeAlbum() {
+          if (!albumView) { return; }
+          /* an on-screen way back: consume this visit's
+             pushed entries and let the popstate handler
+             close the views as it lands on the character
+             page's entry, so screen and stack step down
+             together. With no pushed entry to consume (the
+             push was refused, or the handler is already
+             running) the views close directly, as before. */
+          if (!avHistApplying && avHistEnabled && avHistLevel >= 1 && albumView.classList.contains("open")) {
+            try { window.history.go(-avHistLevel); return; }
+            catch (err) { /* fall through to the direct close */ }
+          }
+          closeAlbumDirect();
+          if (avHistLevel > 0 && !avHistApplying) { avHistLevel = 0; }
+        }
         function closeAlbumViews() {
           if (!albumView) { return; }
-          closeAlbum();
+          /* a forced close (the panel switcher leaving the
+             character page): close at once, and step the
+             history back over this visit's entries too, so
+             no stale album entry is left on the stack; the
+             popstate handler finds the views already closed
+             and only resyncs its level. */
+          if (!avHistApplying && avHistEnabled && avHistLevel >= 1) {
+            try { window.history.go(-avHistLevel); }
+            catch (err) { /* the direct close below still applies */ }
+          }
+          closeAlbumDirect();
+          if (!avHistApplying) { avHistLevel = 0; }
         }
+        /* the browser's back (and forward) button: the
+           entry landed on names the rung the visitor should
+           see — a "photo" state is the single photograph, an
+           "album" state is the grid, and anything else (the
+           character page's own entry carries no album
+           state) is the character page itself. Step the
+           views to that rung without pushing anything: this
+           handler IS the move the push made possible. A
+           forward press that returns to an album entry
+           reopens the visit's grid (and photograph) from
+           the album the visit was opened with. */
+        window.addEventListener("popstate", function (e) {
+          if (!albumView) { return; }
+          var st = null;
+          try { st = e.state; } catch (err) { st = null; }
+          var target = 0;
+          if (st && st.ayaAlbum === "photo") { target = 2; }
+          else if (st && st.ayaAlbum === "album") { target = 1; }
+          var visual = avVisualLevel();
+          if (target === visual) { avHistLevel = target; return; }
+          /* after a reload the views start closed and the
+             visit's album is forgotten, though its history
+             entries survive: rebuild the visit from the
+             entry's own record (character + album position
+             in that character's ledger) when it names the
+             character page currently on screen, so a back
+             press after a reload still lands on the grid
+             it names instead of nowhere. */
+          if (target > visual && !avAlbum && st && st.char && typeof st.album === "number"
+              && charPanel.classList.contains("active") && currentCharName === st.char) {
+            var rebuilt = (ALBUMS[st.char] || [])[st.album];
+            if (rebuilt) { avChar = st.char; avAlbum = rebuilt; avAlbumIndex = st.album; }
+          }
+          avHistApplying = true;
+          try {
+            if (target < visual) {
+              if (target === 0) { closeAlbumDirect(); }
+              else { closePhotoDirect(); }
+            } else if (avAlbum && avChar) {
+              if (visual < 1) { showAlbumGrid(avChar, avAlbum); }
+              if (target === 2) { showPhoto(typeof st.index === "number" ? st.index : pv.index); }
+            }
+          } finally {
+            avHistApplying = false;
+          }
+          avHistLevel = target;
+        });
         document.getElementById("albumViewBack").addEventListener("click", closeAlbum);
         /* a rightward swipe across the grid is the grid's
            own way back, beside the back button: a drag that
@@ -4563,6 +4709,15 @@
         albumView.addEventListener("pointercancel", gridSwipeEnd);
 
         function openPhoto(i) {
+          var alreadyOpen = photoView && photoView.classList.contains("open");
+          showPhoto(i);
+          /* opening the single photograph is the second
+             rung: one more history entry, so one press of
+             the browser's back returns to the grid (see the
+             history note at openAlbum). */
+          if (!alreadyOpen) { avPush(2, i); }
+        }
+        function showPhoto(i) {
           pv.index = i;
           photoTrack.innerHTML = "";
           pv.imgs = [];
@@ -4583,11 +4738,26 @@
           layoutTrack(false, 0, 0);
           updatePhotoChrome();
         }
-        function closePhoto() {
+        function closePhotoDirect() {
           if (!photoView) { return; }
           photoView.classList.remove("open");
           photoView.setAttribute("aria-hidden", "true");
           resetZoom(false);
+        }
+        function closePhoto() {
+          if (!photoView) { return; }
+          /* an on-screen way back (the back button, the
+             downward flick, Escape): consume the
+             photograph's pushed entry and let the popstate
+             handler close the view as it lands back on the
+             grid's entry. With no entry to consume, close
+             directly, as before. */
+          if (!avHistApplying && avHistEnabled && avHistLevel >= 2 && photoView.classList.contains("open")) {
+            try { window.history.back(); return; }
+            catch (err) { /* fall through to the direct close */ }
+          }
+          closePhotoDirect();
+          if (avHistLevel > 1 && !avHistApplying) { avHistLevel = 1; }
         }
         document.getElementById("photoViewBack").addEventListener("click", closePhoto);
         function updatePhotoChrome() {
