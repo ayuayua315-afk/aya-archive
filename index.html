@@ -1797,34 +1797,53 @@
 
       /* ================= TOP TITLE ANIMATION (owner, 2026-12-13) =================
          Only the top page's Latin lettering moves: on first
-         load the title "AYA'S ARCHIVE" resolves slowly out
-         of a soft blur as it settles down a few pixels, and
-         the Enter button follows a breath later, fading up
-         into place — a quiet, slow reveal in the register
-         of a luxury brand's opening frame, with no loop and
-         no bounce. Nothing else animates: no Japanese text,
-         no photograph, no other page.
-         Both animations fill BACKWARDS only: while they run
-         (and during the button's delay) the opening frames
-         hold, and the moment each ends the element returns
-         to its stylesheet state — the title's --p-driven
-         size and the button's --p-driven fade on the Enter
-         move are exactly as they were, and the morph's
-         inline hold on the title is never overridden. A
-         page restored straight onto the select screen
+         load the title "AYA'S ARCHIVE" resolves out of a
+         soft blur as it settles down a few pixels, the red
+         rule under it then draws itself in from the left
+         while fading up, and the Enter button follows last,
+         fading up into place — a quiet reveal in the
+         register of a luxury brand's opening frame, with no
+         loop and no bounce. Nothing else animates: no
+         Japanese text, no photograph, no other page.
+         The order is deliberate (owner, 2026-12-13): the
+         title resolves FIRST and is fully legible before
+         the Enter button becomes clear — the title's reveal
+         was quickened and the button's start pushed later
+         so the button never reads clearly while the title
+         is still blurred.
+         All three animations fill BACKWARDS only: while
+         they run (and during their delays) the opening
+         frames hold, and the moment each ends the element
+         returns to its stylesheet state — the title's
+         --p-driven size, the rule's --p-driven width and
+         the button's --p-driven fade on the Enter move are
+         exactly as they were, and the morph's inline hold
+         on the title is never overridden. A page restored
+         straight onto the select screen
          (html.restore-select) skips the reveal entirely,
          and reduced-motion visitors get none of it. */
       @media (prefers-reduced-motion: no-preference) {
         html:not(.restore-select) .top-copy h1 {
-          animation: hero-title-in 1.9s cubic-bezier(.22, .8, .24, 1) backwards;
+          animation: hero-title-in 1.25s cubic-bezier(.22, .8, .24, 1) backwards;
+        }
+        html:not(.restore-select) .hero-rule {
+          animation: hero-rule-in 1s cubic-bezier(.22, .8, .24, 1) .55s backwards;
         }
         html:not(.restore-select) .hero-cta {
-          animation: hero-cta-in 1.5s cubic-bezier(.22, .8, .24, 1) .8s backwards;
+          animation: hero-cta-in 1.2s cubic-bezier(.22, .8, .24, 1) 1.15s backwards;
         }
         @keyframes hero-title-in {
           from { opacity: 0; filter: blur(14px); transform: translateY(16px); }
           55% { filter: blur(3px); }
           to { opacity: 1; filter: blur(0); transform: translateY(0); }
+        }
+        /* the rule slides in by growing from zero width at
+           its left edge while its opacity rises to the
+           stylesheet's resting .85; the end frame restates
+           the stylesheet width so the hand-back is seamless. */
+        @keyframes hero-rule-in {
+          from { width: 0; opacity: 0; }
+          to { width: calc(44px - 18px * var(--p, 0)); opacity: .85; }
         }
         @keyframes hero-cta-in {
           from { opacity: 0; transform: translateY(12px); }
