@@ -630,11 +630,10 @@
          the photo and the texts never take the pointer themselves,
          so the cursor and the click land on the button uniformly
          wherever they fall — no flicker between child elements.
-         There is no frame line on the button's own edge; instead
-         a thin inner frame sits a few pixels inside the button's
-         edges and runs the thumbnail's full width, passing under
-         the photo layer, so no line ever crosses the photo and
-         no vertical line stands at the text/photo boundary.
+         There is no frame line anywhere on the thumbnail
+         (owner, 2026-12-13): neither on the button's own edge
+         nor inset inside it — the box is its flat ground, the
+         photograph and the texts alone.
          Feedback is a slight lift of the photo's brightness on
          hover, and on press — tap included — the whole box
          dips for a moment (see .thumb:active below); the name
@@ -686,16 +685,17 @@
         opacity: var(--tp); pointer-events: none;
       }
       .thumb-img, .thumb .char-name, .thumb .char-work { pointer-events: none; }
-      /* the inner frame spans the thumbnail's full width, inset
-         9px on every side, and sits UNDER the photo layer: where
-         the photo covers it, the frame disappears beneath the
-         picture (its top and bottom edges dive under the photo's
-         fade and are gone), so no vertical line ever stands at
-         the text/photo boundary or crosses the photo. */
+      /* no inner frame on the thumbnails (owner, 2026-12-13):
+         the frame line that used to sit inset inside the
+         button is removed — the thumbnail is the flat
+         character-colour ground, the photograph and the
+         texts, with no line around them. The pseudo-element
+         itself stays only as an entrance-fade carrier and
+         draws nothing. */
       .thumb::after {
         content: ""; position: absolute; z-index: 0;
         top: 9px; bottom: 9px; left: 9px; right: 9px;
-        border: 1px solid rgba(236,234,240,.15);
+        border: none;
         opacity: var(--tp);
         pointer-events: none;
       }
@@ -769,20 +769,17 @@
          flies between them in a morph (see .morph-frame-el)
          carries exactly the ground it lands on — no seam, no
          step between two different grounds. That shared value
-         is no longer a flat colour (owner, 2026-12-13): each
-         ground is a quiet vertical gradient in the character's
-         own colour — a faint band of light across the top,
-         the ground's resting colour through the middle, and a
-         shade deeper at the bottom. The change is deliberately
-         slight, a depth rather than a decoration, and because
-         both grounds and the flying element share the one
-         value, the morph still lands without a step. */
-      .thumb-ground.g1 { background: linear-gradient(180deg, #2c2c33 0%, #1e1e23 38%, #131317 100%); }
-      .thumb-ground.g2 { background: linear-gradient(180deg, #2e2126 0%, #20161b 38%, #150f13 100%); }
-      .thumb-ground.g3 { background: linear-gradient(180deg, #232b3a 0%, #171c26 38%, #0f1219 100%); }
-      .thumb-ground.g4 { background: linear-gradient(180deg, #2c243c 0%, #1e1828 38%, #130f1b 100%); }
-      .thumb-ground.g5 { background: linear-gradient(180deg, #2e2723 0%, #1f1a17 38%, #141110 100%); }
-      .thumb-ground.g6 { background: linear-gradient(180deg, #312027 0%, #23161c 38%, #170e12 100%); }
+         is a single flat colour per character (owner,
+         2026-12-13): the vertical gradient the grounds
+         briefly carried is removed, and each box is the one
+         solid tone — the former gradient's resting mid
+         colour — across its whole area. */
+      .thumb-ground.g1 { background: #1e1e23; }
+      .thumb-ground.g2 { background: #20161b; }
+      .thumb-ground.g3 { background: #171c26; }
+      .thumb-ground.g4 { background: #1e1828; }
+      .thumb-ground.g5 { background: #1f1a17; }
+      .thumb-ground.g6 { background: #23161c; }
       /* the character's name NEVER wraps (owner,
          2026-12-12): it is one line on the character page,
          and that same one line is what the thumbnail shows —
@@ -1153,24 +1150,17 @@
          thumbnail colour (t1–t6) — the very same background
          value as the thumbnail ground above (g1–g6), so the
          ground that flies in a morph lands on itself. Each
-         ground was ONE flat colour — the mid tone of the tint
-         it replaces — so the ground showing on the photo's
-         left and on its right was the same brightness on
-         every character page; the earlier radial highlight at
-         the top-left plus the diagonal falloff made the left
-         of the photo read as a grey panel while the right
-         fell to near-black. The gradient the grounds carry
-         now (owner, 2026-12-13) runs straight down only —
-         a faint light at the top deepening to the bottom —
-         so at any given height the left and the right of the
-         photo still share one brightness, and that old fault
-         cannot return. */
-      .char-visual.c1 { background: linear-gradient(180deg, #2c2c33 0%, #1e1e23 38%, #131317 100%); }
-      .char-visual.c2 { background: linear-gradient(180deg, #2e2126 0%, #20161b 38%, #150f13 100%); }
-      .char-visual.c3 { background: linear-gradient(180deg, #232b3a 0%, #171c26 38%, #0f1219 100%); }
-      .char-visual.c4 { background: linear-gradient(180deg, #2c243c 0%, #1e1828 38%, #130f1b 100%); }
-      .char-visual.c5 { background: linear-gradient(180deg, #2e2723 0%, #1f1a17 38%, #141110 100%); }
-      .char-visual.c6 { background: linear-gradient(180deg, #312027 0%, #23161c 38%, #170e12 100%); }
+         ground is ONE flat colour (owner, 2026-12-13: the
+         gradient is removed), so the ground showing on the
+         photo's left and on its right — and at its top and
+         bottom — is the same brightness on every character
+         page. */
+      .char-visual.c1 { background: #1e1e23; }
+      .char-visual.c2 { background: #20161b; }
+      .char-visual.c3 { background: #171c26; }
+      .char-visual.c4 { background: #1e1828; }
+      .char-visual.c5 { background: #1f1a17; }
+      .char-visual.c6 { background: #23161c; }
       /* while a morph runs, the photo area's own ground steps
          aside entirely (this rule follows the c1–c6 rules so
          it wins over them): the ONE ground element flying
