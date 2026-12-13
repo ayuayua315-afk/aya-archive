@@ -5962,16 +5962,19 @@
            shape as the albums.json ledger the gallery plan is
            built on. Event names, dates and photo counts exist
            only as data and are never shown: an album is chosen
-           by its cover alone. Tsukasa's albums are the real
-           ones (owner, 2026-12-13): one album per date, the
-           newest date first, her photographs under photos/
-           named by date with a three-digit sequence from
-           001, and each album's cover its first photograph.
-           The last item of the 2025_1202 album is a video,
-           held as an object ({ src, video, poster }) where a
-           photograph is a plain path string. The other
-           characters' albums are still samples, each cover
-           one of the character's existing photographs. */
+           by its cover alone. Tsukasa's and Hifumi's albums
+           are the real ones (owner, 2026-12-13): one album
+           per date, the newest date first, their photographs
+           under photos/ named by date with a three-digit
+           sequence from 001, and each album's cover its
+           first photograph. A video is held as an object
+           ({ src, video, poster }) where a photograph is a
+           plain path string — Tsukasa's is the last item of
+           her 2025_1202 album; Hifumi's are items 062–064
+           of 2025_1109 and items 021 and 027 of 2024_1117.
+           The other characters' albums are still samples,
+           each cover one of the character's existing
+           photographs. */
         var ALBUMS = (function () {
           function build(covers) {
             var photos = covers.map(function (c) { return c[0]; });
@@ -6032,14 +6035,38 @@
               return { cover: photos[0], pos: "50% 20%", photos: photos };
             });
           }
+          function hifumiAlbums() {
+            /* Hifumi's real albums (owner, 2026-12-13):
+               one album per date, the newest date first,
+               the same file layout as Tsukasa's. The third
+               element of each row lists the sequence
+               numbers that are videos, held as objects
+               exactly as Tsukasa's video is. */
+            var spec = [
+              ["2025_1109", 64, [62, 63, 64]],
+              ["2024_1117", 27, [21, 27]],
+              ["2021_1127", 69, []],
+              ["2020_0926", 6, []],
+              ["2020_0822", 3, []],
+              ["2019_0623", 9, []]
+            ];
+            return spec.map(function (s) {
+              var photos = [];
+              var i, base;
+              for (i = 1; i <= s[1]; i++) {
+                base = "photos/hifumi-" + s[0] + "-" + pad3(i);
+                if (s[2].indexOf(i) !== -1) {
+                  photos.push({ src: base + ".mp4", video: true, poster: base + "-poster.jpg" });
+                } else {
+                  photos.push(base + ".jpg");
+                }
+              }
+              return { cover: photos[0], pos: "50% 20%", photos: photos };
+            });
+          }
           return {
             tsukasa: tsukasaAlbums(),
-            hifumi: build([
-              ["photos/01789780ca9d9bb8.jpg", "50% 18%"], ["photos/01789780ca9d9bb8.jpg", "50% 24%"],
-              ["photos/01789780ca9d9bb8.jpg", "50% 30%"], ["photos/01789780ca9d9bb8.jpg", "50% 24%"],
-              ["photos/01789780ca9d9bb8.jpg", "50% 18%"], ["photos/01789780ca9d9bb8.jpg", "50% 24%"],
-              ["photos/01789780ca9d9bb8.jpg", "50% 42%"]
-            ]),
+            hifumi: hifumiAlbums(),
             yoshiko: build(pair("photos/4e407769776a05d2.jpg", "photos/4cef28a95b18aedc.jpg")),
             koyane: build([
               ["photos/e507bdd838cacf13.jpg", "50% 20%"], ["photos/e507bdd838cacf13.jpg", "50% 24%"],
