@@ -169,14 +169,28 @@
          are not clipped by this. */
       /* the Enter move's length (owner, 2026-12-13): at
          .48s the move from the top screen to the select
-         screen read as too fast, so it now takes .9s.
-         Everything that moves derives from --p, so this
-         one duration slows the whole choreography
-         together; the visibility delays on the select
-         layers below track it at .88s, and the slide
-         home's document cleanup in the script waits
-         1000ms for the same reason. */
-      main { --p: 0; transition: --p .9s cubic-bezier(.22, .8, .3, 1); overflow-x: clip; }
+         screen read as too fast, and at .9s it still read
+         as too fast and cheap, so it now takes 1.6s on a
+         luxury easing — cubic-bezier(.65, 0, .15, 1):
+         the move does not jump at the start, it gathers
+         speed gently, travels, and then decelerates
+         long and smoothly into its rest, with no abrupt
+         stop. Everything that moves derives from --p —
+         the photo and shade sliding out to the left, the
+         thumbnail column and CHARACTERS head flowing in
+         from the right, and the shared title "AYA'S
+         ARCHIVE" gliding and changing size — so this one
+         duration and easing slows and smooths the whole
+         choreography together, the title included, at
+         exactly the same speed. The reverse move home is
+         the same transition run backwards, so it carries
+         the same length and easing. The visibility delays
+         on the select layers below track it at 1.55s, and
+         the slide home's document cleanup in the script
+         waits 1750ms for the same reason. (The select →
+         character-page move does NOT use --p and keeps
+         its own, unchanged timing.) */
+      main { --p: 0; transition: --p 1.6s cubic-bezier(.65, 0, .15, 1); overflow-x: clip; }
       .panel {
         position: fixed; inset: 0;
         display: none;
@@ -495,7 +509,7 @@
         display: flex; flex-direction: column;
         padding: 28px 24px;
         padding-bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        visibility: hidden; transition: visibility 0s linear .88s;
+        visibility: hidden; transition: visibility 0s linear 1.55s;
         /* thumbnails start fading in earlier in the move: on the
            way back they have fully faded out before the halfway point,
            before the returning title can reach them. */
@@ -526,7 +540,7 @@
         padding: 28px 24px 12px;
         background: linear-gradient(180deg, var(--bg) calc(100% - 16px), rgba(10, 10, 12, 0));
         opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1);
-        visibility: hidden; transition: visibility 0s linear .88s;
+        visibility: hidden; transition: visibility 0s linear 1.55s;
       }
       main.entered .select-head-fixed { visibility: visible; transition-delay: 0s; }
       main.dragging .select-head-fixed { visibility: visible; transition: none; }
@@ -680,7 +694,7 @@
            scroll geometry is untouched. */
         transform: translateX(calc((1 - var(--p, 0)) * var(--sw)));
         opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1);
-        visibility: hidden; transition: visibility 0s linear .88s;
+        visibility: hidden; transition: visibility 0s linear 1.55s;
       }
       main.entered .thumb-layer { visibility: visible; transition-delay: 0s; }
       main.dragging .thumb-layer { visibility: visible; transition: none; }
@@ -964,7 +978,7 @@
           /* the phone panel shifts by exactly one viewport
              width (see the track rule below), not by --sw. */
           transform: translateX(calc((1 - var(--p, 0)) * 100vw));
-          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear .88s;
+          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear 1.55s;
         }
         .thumb { gap: 7px; padding: 8px 16px; --tname-fs: 1.12rem; --twork-fs: .66rem; }
       }
@@ -1063,14 +1077,14 @@
         .scene-select {
           flex: 0 0 100vw; opacity: 1;
           padding: 28px 18px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 20vw;
-          transition: visibility 0s linear .88s;
+          transition: visibility 0s linear 1.55s;
         }
         main.entered .scene-select { transition-delay: 0s; }
         .select-head-fixed {
           left: 0; width: 100vw;
           transform: translateX(calc((1 - var(--p, 0)) * 100vw));
           padding: 28px 18px 12px 20vw;
-          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear .88s;
+          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear 1.55s;
         }
         main.entered .select-head-fixed { transition-delay: 0s; }
         /* the heading's line spans the phone thumbnail
@@ -2731,7 +2745,9 @@
           if (!noPush) { selPush(); }
           updateScrollHint();
           window.requestAnimationFrame(updateScrollHint);
-          window.setTimeout(updateScrollHint, 1200);
+          /* after the (now 1.6s) Enter move has fully
+             settled, so the hint reflects the landed list. */
+          window.setTimeout(updateScrollHint, 1750);
         }
         /* the on-screen ways back from the select screen
            (the small title's tap, the return swipe): when
@@ -2763,10 +2779,10 @@
              scroll position while it leaves; only then does the
              page settle back to the document's top and its
              short top-screen document. The wait outlasts the
-             Enter move's own length (.9s, see the main rule
+             Enter move's own length (1.6s, see the main rule
              in the stylesheet). */
           if (docTimer !== null) { window.clearTimeout(docTimer); }
-          docTimer = window.setTimeout(runDocCleanup, 1000);
+          docTimer = window.setTimeout(runDocCleanup, 1750);
         }
         /* the slide home's cleanup, as a named step of its own:
            it must run exactly once the way home is truly over,
@@ -2806,9 +2822,10 @@
            never pauses at zero speed — it glides on with inertia and
            decelerates naturally toward the target (critically damped
            spring, so it settles without overshoot or a second start),
-           and in the last stretch the spring firms up noticeably, so
-           the page clicks into place with a firm snap instead of
-           drifting the final few percent.
+           and in the last stretch the spring firms up only gently, so
+           the page decelerates long and smoothly into place — the
+           same slow, luxurious settle as the button-driven move —
+           instead of snapping the final few percent in.
            The target is chosen from the momentum-projected landing
            point, so a flick carries the switch even from a short
            drag, and a slow drag of about a quarter of the screen is
@@ -2846,7 +2863,15 @@
           }
           var p = currentP;
           var v = vp;
-          var K = 110;                    /* spring stiffness (firms up near the target — see the snap below) */
+          /* a softer spring than the move used to have
+             (owner, 2026-12-13): the button-driven move now
+             takes 1.6s, so a swipe released into this glide
+             must not snap home in a fraction of that — the
+             stiffness is halved, stretching the glide out
+             so it, too, gathers and settles slowly and
+             smoothly, still critically damped throughout,
+             so it never overshoots or bounces. */
+          var K = 55;                     /* spring stiffness (firms up gently near the target — see below) */
           var last = performance.now();
           function frame(now) {
             var dt = Math.min((now - last) / 1000, 0.05);
@@ -2855,17 +2880,17 @@
             var h = dt / steps;
             var i;
             for (i = 0; i < steps; i++) {
-              /* Snap: in the last stretch before the target the
-                 spring firms up (up to about 3.6x at contact), so
-                 instead of drifting the final few percent in, the
-                 page pulls itself into place with a firm click.
-                 The pull starts early enough — at 22% out — that
-                 the snap is unmistakable, and damping stays
-                 critical for whatever stiffness is in force, so
-                 it never overshoots or bounces — it just settles
-                 with a definite snap at the very end. */
+              /* Landing: in the last stretch before the target
+                 the spring firms up only gently (up to about
+                 2.6x at contact, softened from the old 3.6x
+                 snap), so the page decelerates long and
+                 smoothly into place instead of clicking in
+                 with a firm snap. Damping stays critical for
+                 whatever stiffness is in force, so it never
+                 overshoots or bounces — it just settles,
+                 slowly, at the very end. */
               var dist = Math.abs(p - target);
-              var snap = dist < 0.22 ? 1 + (1 - dist / 0.22) * 2.6 : 1;
+              var snap = dist < 0.22 ? 1 + (1 - dist / 0.22) * 1.6 : 1;
               var Ke = K * snap;
               var Ce = 2 * Math.sqrt(Ke);
               var a = -Ke * (p - target) - Ce * v;
@@ -5755,20 +5780,31 @@
            dismissed). Until the media's own size is known
            there is no margin to speak of, so the tap counts
            as landing on the photograph. */
-        function pvTapInMargin(clientX, clientY) {
-          if (zoom.s > 1.01) { return false; }
-          var media = pv.imgs[pv.index];
-          if (!media) { return false; }
+        /* the rect the photograph itself occupies on
+           screen: its media element fills the slide and
+           the photograph is contain-fitted inside it, so
+           the rendered photograph is the element's box
+           shrunk to the media's own aspect and centred.
+           Null until the media's own size is known. The
+           margin judgement below is made against it, and
+           the margin tap's flight home (see
+           closePhotoToGrid) starts from it. */
+        function pvRenderedRect(media) {
+          if (!media) { return null; }
           var nw = media.naturalWidth || media.videoWidth || 0;
           var nh = media.naturalHeight || media.videoHeight || 0;
-          if (!nw || !nh) { return false; }
+          if (!nw || !nh) { return null; }
           var r = media.getBoundingClientRect();
-          if (!r.width || !r.height) { return false; }
+          if (!r.width || !r.height) { return null; }
           var sc = Math.min(r.width / nw, r.height / nh);
           var cw = nw * sc, ch = nh * sc;
-          var cx = r.left + (r.width - cw) / 2;
-          var cy = r.top + (r.height - ch) / 2;
-          return !(clientX >= cx && clientX <= cx + cw && clientY >= cy && clientY <= cy + ch);
+          return { left: r.left + (r.width - cw) / 2, top: r.top + (r.height - ch) / 2, width: cw, height: ch };
+        }
+        function pvTapInMargin(clientX, clientY) {
+          if (zoom.s > 1.01) { return false; }
+          var pr = pvRenderedRect(pv.imgs[pv.index]);
+          if (!pr) { return false; }
+          return !(clientX >= pr.left && clientX <= pr.left + pr.width && clientY >= pr.top && clientY <= pr.top + pr.height);
         }
 
         /* ---------- browser history for the album views
@@ -5833,6 +5869,7 @@
         }
         function showAlbumGrid(charName, album) {
           if (!albumView || !album) { return; }
+          avCloseCleanup();
           pv.photos = (album.photos && album.photos.length) ? album.photos.slice() : [album.cover];
           var view = document.getElementById("char-" + charName);
           var nameEl = view ? view.querySelector(".char-name") : null;
@@ -5879,7 +5916,35 @@
              .av-dimmed in the stylesheet). */
           if (charPanel) { charPanel.classList.add("av-dimmed"); }
         }
+        /* the margin tap's fade on the grid (see
+           closeAlbumAnimated below) works through inline
+           styles on the view, its head and its grid; this
+           takes every trace of it away again. It runs on
+           every direct close, whichever way the close
+           came — the fade's own landing, the back button,
+           the browser's back — and once more as a grid
+           opens, so no close can leave the next opening
+           faded, and a stale fade can never close a grid
+           that has since reopened (the token sees to
+           that). */
+        var avFadeToken = 0;
+        var avFading = false;
+        function avCloseCleanup() {
+          avFadeToken++;
+          avFading = false;
+          if (!albumView) { return; }
+          albumView.style.removeProperty("background-color");
+          albumView.style.removeProperty("transition");
+          albumView.style.removeProperty("pointer-events");
+          if (albumGrid) {
+            albumGrid.style.removeProperty("opacity");
+            albumGrid.style.removeProperty("transition");
+          }
+          var head = albumView.querySelector(".av-head");
+          if (head) { head.style.removeProperty("opacity"); head.style.removeProperty("transition"); }
+        }
         function closeAlbumDirect() {
+          avCloseCleanup();
           closePhotoDirect();
           if (charPanel) { charPanel.classList.remove("av-dimmed"); }
           if (!albumView) { return; }
@@ -5901,6 +5966,42 @@
           }
           closeAlbumDirect();
           if (avHistLevel > 0 && !avHistApplying) { avHistLevel = 0; }
+        }
+        /* the grid's margin tap steps back with a fade
+           (owner, 2026-12-13): the grid and its head fade
+           out while the view's translucent ground fades to
+           clear, and the character page beneath — its
+           dimming lifted at the same moment — brightens
+           back through its own filter transition, so the
+           page is revealed rather than switched to. When
+           the fade has run, the ordinary way back runs
+           (see closeAlbum), history and all, and its
+           direct close clears the fade's traces. A
+           browser back pressed mid-fade lands on that
+           same direct close and simply cuts the fade
+           short; the grid's other ways back (its back
+           button, its rightward swipe, Escape) keep
+           their immediate close, unchanged. */
+        function closeAlbumAnimated() {
+          if (!albumView || !albumView.classList.contains("open")) { return; }
+          if (avFading) { return; }
+          var reduce = false;
+          try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reduce = false; }
+          if (reduce) { closeAlbum(); return; }
+          avFading = true;
+          var token = ++avFadeToken;
+          if (charPanel) { charPanel.classList.remove("av-dimmed"); }
+          albumView.style.pointerEvents = "none";
+          albumView.style.transition = "background-color .48s ease";
+          albumView.style.backgroundColor = "rgba(10, 10, 12, 0)";
+          albumGrid.style.transition = "opacity .42s ease";
+          albumGrid.style.opacity = "0";
+          var head = albumView.querySelector(".av-head");
+          if (head) { head.style.transition = "opacity .42s ease"; head.style.opacity = "0"; }
+          window.setTimeout(function () {
+            if (!avFading || token !== avFadeToken) { return; }
+            closeAlbum();
+          }, 490);
         }
         function closeAlbumViews() {
           if (!albumView) { return; }
@@ -6030,7 +6131,7 @@
           var t = e.target;
           if (!t || !t.closest) { return; }
           if (t.closest(".av-cell") || t.closest("#albumViewBack")) { return; }
-          if (t === albumView || t === albumGrid || t.closest(".av-head")) { closeAlbum(); }
+          if (t === albumView || t === albumGrid || t.closest(".av-head")) { closeAlbumAnimated(); }
         });
 
         /* preload the photographs either side of the
@@ -6136,6 +6237,7 @@
         }
         function closePhotoDirect() {
           if (!photoView) { return; }
+          pvReturnCleanup();
           pauseVideos();
           photoView.classList.remove("open");
           photoView.setAttribute("aria-hidden", "true");
@@ -6265,6 +6367,10 @@
         }
         photoStage.addEventListener("pointerdown", function (e) {
           if (!photoView.classList.contains("open")) { return; }
+          /* while the margin tap's flight home is running
+             the stage takes no new gesture: the flight
+             lands, or another close clears it, first. */
+          if (pvReturnAnim) { return; }
           /* the video slide's play button is a control of
              its own: a tap on it never starts a page gesture. */
           if (e.target && e.target.closest && e.target.closest(".pv-play")) { return; }
@@ -6478,6 +6584,99 @@
             window.setTimeout(pvDismissCleanup, 300);
           }, 190);
         }
+        /* ---------- the margin tap's flight home ----------
+           A tap on the black margin around the photograph
+           steps back to the grid with a flight (owner,
+           2026-12-13): a stand-in for the photograph — the
+           flyer — starts exactly over the photograph's
+           rendered rect and glides to the photograph's own
+           cell in the grid, its frame travelling from the
+           photograph's shape to the cell's while the image
+           cover-crops as it goes, exactly as the cell itself
+           shows it, and the view's black ground and chrome
+           fade away over the grid beneath, in the
+           dismissal's own manner. The photograph's cell is
+           scrolled into the grid's view first (the photo
+           view covers the grid, so the jump is never seen),
+           so the flight always has its landing in sight.
+           When the flight lands, the ordinary way back runs
+           (see closePhoto), history and all; any other close
+           mid-flight — the back button, Escape, the
+           browser's back — lands on closePhotoDirect, whose
+           cleanup below cancels the flight and clears its
+           traces, and the down-swipe dismissal above is
+           untouched. */
+        var pvFlyer = null;
+        var pvReturnAnim = null;
+        function pvReturnCleanup() {
+          if (pvReturnAnim) { try { pvReturnAnim.cancel(); } catch (err) { /* already gone */ } pvReturnAnim = null; }
+          if (pvFlyer) { pvFlyer.remove(); pvFlyer = null; }
+          pvDismissCleanup();
+          var media = pv.imgs[pv.index];
+          if (media) { media.style.removeProperty("opacity"); }
+        }
+        function closePhotoToGrid() {
+          if (!photoView || !photoView.classList.contains("open")) { return; }
+          if (pvReturnAnim) { return; }
+          var reduce = false;
+          try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reduce = false; }
+          var media = pv.imgs[pv.index];
+          var cell = albumGrid ? albumGrid.children[pv.index] : null;
+          var pr = (!reduce && media && cell && albumView && albumView.classList.contains("open")) ? pvRenderedRect(media) : null;
+          if (!pr) { closePhoto(); return; }
+          var gr = albumGrid.getBoundingClientRect();
+          var cr = cell.getBoundingClientRect();
+          if (cr.top < gr.top || cr.bottom > gr.bottom) {
+            albumGrid.scrollTop += (cr.top - gr.top) - (gr.height - cr.height) / 2;
+            cr = cell.getBoundingClientRect();
+          }
+          if (!cr.width || !cr.height) { closePhoto(); return; }
+          var entry = mediaItem(pv.photos[pv.index]);
+          var src = "";
+          if (media.tagName === "VIDEO") { src = media.poster || entry.poster || ""; }
+          else { src = media.currentSrc || media.src || entry.src || ""; }
+          if (!src) { closePhoto(); return; }
+          var flyer = document.createElement("img");
+          flyer.src = src;
+          flyer.alt = "";
+          flyer.draggable = false;
+          flyer.style.cssText = "position:fixed;z-index:80;pointer-events:none;object-fit:cover;margin:0;left:" + pr.left + "px;top:" + pr.top + "px;width:" + pr.width + "px;height:" + pr.height + "px;";
+          document.body.appendChild(flyer);
+          pvFlyer = flyer;
+          /* the photograph itself steps aside — the flyer
+             stands exactly where it stood — a video stills,
+             and the ground and chrome fade over the flight. */
+          if (media.tagName === "VIDEO") { try { media.pause(); } catch (err) { /* a detached video is already silent */ } }
+          media.style.opacity = "0";
+          var pb = pvPlayBtn(media);
+          if (pb) { pb.style.transition = "opacity .3s ease"; pb.style.opacity = "0"; }
+          photoView.style.transition = "background-color .45s ease";
+          photoView.style.backgroundColor = "rgba(0, 0, 0, 0)";
+          var head = photoView.querySelector(".pv-head");
+          if (head) { head.style.transition = "opacity .3s ease"; head.style.opacity = "0"; }
+          photoPrevBtn.style.transition = "opacity .3s ease";
+          photoNextBtn.style.transition = "opacity .3s ease";
+          photoPrevBtn.style.opacity = "0";
+          photoNextBtn.style.opacity = "0";
+          try {
+            pvReturnAnim = flyer.animate([
+              { left: pr.left + "px", top: pr.top + "px", width: pr.width + "px", height: pr.height + "px" },
+              { left: cr.left + "px", top: cr.top + "px", width: cr.width + "px", height: cr.height + "px" }
+            ], { duration: 460, easing: "cubic-bezier(.22,.8,.3,1)", fill: "forwards" });
+          } catch (err) { pvReturnAnim = null; }
+          if (!pvReturnAnim) { pvReturnCleanup(); closePhoto(); return; }
+          var settled = false;
+          var finish = function () {
+            if (settled) { return; }
+            settled = true;
+            if (!pvReturnAnim) { return; } /* a direct close already landed */
+            pvReturnAnim = null;
+            if (pvFlyer) { pvFlyer.remove(); pvFlyer = null; }
+            closePhoto();
+          };
+          if (pvReturnAnim.finished) { pvReturnAnim.finished.then(finish, finish); }
+          window.setTimeout(finish, 580);
+        }
         function pvPointerEnd(e) {
           var wasGesture = pvGesture;
           pvPointers.delete(e.pointerId);
@@ -6523,7 +6722,7 @@
             if (pvTapInMargin(e.clientX, e.clientY)) {
               pvLastTap = 0;
               layoutTrack(true, 0, 0);
-              closePhoto();
+              closePhotoToGrid();
               return;
             }
             if (e.timeStamp - pvLastTap < 320) {
@@ -6612,6 +6811,7 @@
            itself held the listener. */
         photoView.addEventListener("wheel", function (e) {
           if (!photoView.classList.contains("open")) { return; }
+          if (pvReturnAnim) { return; }
           e.preventDefault();
           var rect = photoStage.getBoundingClientRect();
           var px = e.clientX - (rect.left + rect.width / 2);
@@ -6623,6 +6823,10 @@
            photograph to grid, grid to character page. */
         document.addEventListener("keydown", function (e) {
           if (photoView.classList.contains("open")) {
+            /* mid-flight home, only Escape still answers:
+               it takes the ordinary close, whose cleanup
+               cancels the flight. */
+            if (pvReturnAnim && e.key !== "Escape") { return; }
             if (e.key === "Escape") { closePhoto(); }
             else if (e.key === "ArrowRight") { goPhoto(pv.index + 1); }
             else if (e.key === "ArrowLeft") { goPhoto(pv.index - 1); }
