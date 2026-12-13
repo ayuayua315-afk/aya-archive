@@ -170,7 +170,7 @@
       /* the Enter move's length (owner, 2026-12-13): at
          .48s the move from the top screen to the select
          screen read as too fast, and at .9s it still read
-         as too fast and cheap, so it now takes 1.6s on a
+         as too fast and cheap, so it now takes 1.4s on a
          luxury easing — cubic-bezier(.65, 0, .15, 1):
          the move does not jump at the start, it gathers
          speed gently, travels, and then decelerates
@@ -185,12 +185,12 @@
          exactly the same speed. The reverse move home is
          the same transition run backwards, so it carries
          the same length and easing. The visibility delays
-         on the select layers below track it at 1.55s, and
+         on the select layers below track it at 1.35s, and
          the slide home's document cleanup in the script
-         waits 1750ms for the same reason. (The select →
+         waits 1550ms for the same reason. (The select →
          character-page move does NOT use --p and keeps
          its own, unchanged timing.) */
-      main { --p: 0; transition: --p 1.6s cubic-bezier(.65, 0, .15, 1); overflow-x: clip; }
+      main { --p: 0; transition: --p 1.4s cubic-bezier(.65, 0, .15, 1); overflow-x: clip; }
       .panel {
         position: fixed; inset: 0;
         display: none;
@@ -509,7 +509,7 @@
         display: flex; flex-direction: column;
         padding: 28px 24px;
         padding-bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        visibility: hidden; transition: visibility 0s linear 1.55s;
+        visibility: hidden; transition: visibility 0s linear 1.35s;
         /* thumbnails start fading in earlier in the move: on the
            way back they have fully faded out before the halfway point,
            before the returning title can reach them. */
@@ -540,7 +540,7 @@
         padding: 28px 24px 12px;
         background: linear-gradient(180deg, var(--bg) calc(100% - 16px), rgba(10, 10, 12, 0));
         opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1);
-        visibility: hidden; transition: visibility 0s linear 1.55s;
+        visibility: hidden; transition: visibility 0s linear 1.35s;
       }
       main.entered .select-head-fixed { visibility: visible; transition-delay: 0s; }
       main.dragging .select-head-fixed { visibility: visible; transition: none; }
@@ -694,7 +694,7 @@
            scroll geometry is untouched. */
         transform: translateX(calc((1 - var(--p, 0)) * var(--sw)));
         opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1);
-        visibility: hidden; transition: visibility 0s linear 1.55s;
+        visibility: hidden; transition: visibility 0s linear 1.35s;
       }
       main.entered .thumb-layer { visibility: visible; transition-delay: 0s; }
       main.dragging .thumb-layer { visibility: visible; transition: none; }
@@ -978,7 +978,7 @@
           /* the phone panel shifts by exactly one viewport
              width (see the track rule below), not by --sw. */
           transform: translateX(calc((1 - var(--p, 0)) * 100vw));
-          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear 1.55s;
+          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear 1.35s;
         }
         .thumb { gap: 7px; padding: 8px 16px; --tname-fs: 1.12rem; --twork-fs: .66rem; }
       }
@@ -1077,14 +1077,14 @@
         .scene-select {
           flex: 0 0 100vw; opacity: 1;
           padding: 28px 18px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 20vw;
-          transition: visibility 0s linear 1.55s;
+          transition: visibility 0s linear 1.35s;
         }
         main.entered .scene-select { transition-delay: 0s; }
         .select-head-fixed {
           left: 0; width: 100vw;
           transform: translateX(calc((1 - var(--p, 0)) * 100vw));
           padding: 28px 18px 12px 20vw;
-          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear 1.55s;
+          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear 1.35s;
         }
         main.entered .select-head-fixed { transition-delay: 0s; }
         /* the heading's line spans the phone thumbnail
@@ -2745,9 +2745,9 @@
           if (!noPush) { selPush(); }
           updateScrollHint();
           window.requestAnimationFrame(updateScrollHint);
-          /* after the (now 1.6s) Enter move has fully
+          /* after the (now 1.4s) Enter move has fully
              settled, so the hint reflects the landed list. */
-          window.setTimeout(updateScrollHint, 1750);
+          window.setTimeout(updateScrollHint, 1550);
         }
         /* the on-screen ways back from the select screen
            (the small title's tap, the return swipe): when
@@ -2779,10 +2779,10 @@
              scroll position while it leaves; only then does the
              page settle back to the document's top and its
              short top-screen document. The wait outlasts the
-             Enter move's own length (1.6s, see the main rule
+             Enter move's own length (1.4s, see the main rule
              in the stylesheet). */
           if (docTimer !== null) { window.clearTimeout(docTimer); }
-          docTimer = window.setTimeout(runDocCleanup, 1750);
+          docTimer = window.setTimeout(runDocCleanup, 1550);
         }
         /* the slide home's cleanup, as a named step of its own:
            it must run exactly once the way home is truly over,
@@ -2865,7 +2865,7 @@
           var v = vp;
           /* a softer spring than the move used to have
              (owner, 2026-12-13): the button-driven move now
-             takes 1.6s, so a swipe released into this glide
+             takes 1.4s, so a swipe released into this glide
              must not snap home in a fraction of that — the
              stiffness is halved, stretching the glide out
              so it, too, gathers and settles slowly and
