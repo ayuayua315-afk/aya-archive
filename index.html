@@ -978,8 +978,9 @@
          the resting page are the same elements at the same
          geometry by construction, and nothing is ever doubled.
          While a morph runs, the panel takes no clicks. On phones
-         a return swipe (right, down, or diagonal) drags the
-         panel with the finger, then hands over to the same
+         a horizontal return swipe (rightward only — vertical
+         drags are the page's scroll) drags the photo and
+         texts with the finger, then hands over to the same
          morph the back button runs. */
       /* a held finger on a character page does nothing: no
          callout, no selection, and on wide screens the page
@@ -1337,16 +1338,17 @@
       @media (max-width: 859px) {
         /* phones keep the thumbnail arrangement too: a name
            column on the left, the photo on the right, above
-           the album band. The photograph stands FULL-BLEED
-           in its area (owner, 2026-12-13, superseding the
-           same day's framed-print standing): the script's
-           fit (fitCharPhotos) gives the photo's box the
-           photograph's own aspect at the area's full width,
-           centred vertically, so the whole photograph —
-           head to toe, the face never cut — shows within
-           the character-colour box with its sides on the
-           box's own sides, sharp to its top and bottom
-           edges (no fade mask — owner, 2026-12-13). The
+           the album band. The photograph stands in the
+           tall portrait region the owner marked out
+           (owner, 2026-12-13): the script's fit
+           (fitCharPhotos) gives the photo's element box
+           the area's own full width and full height — the
+           region itself, black margins above and below
+           the picture included — and inside that box the
+           whole photograph shows contained and centred:
+           head to toe, the face never cut, sharp to its
+           top and bottom edges (no fade mask — owner,
+           2026-12-13). The
            --fm-* variables the fit writes are all zero now
            and feed only this empty ::after's inset: the
            pseudo-element draws nothing (its border is
@@ -1354,7 +1356,20 @@
            album band below is untouched: the fit lives
            entirely inside this area. */
         .char-view { flex-direction: row; }
-        .char-visual { flex: 1.25 1 0; order: 2; }
+        /* the tall portrait region (owner, 2026-12-13):
+           this area — the full height of the page's first
+           screenful (see the one-page scroll block below)
+           at the photograph's side of the row, black
+           margins above and below the picture included —
+           is the photograph's display region and the return
+           swipe's hit area. Its touch-action is pan-y, so
+           vertical drags stay the page's own scroll and
+           only horizontal drags are delivered to the
+           script's swipe judgement, which is horizontal-
+           only for the same reason. The photograph's
+           element box fills this whole region (see
+           fitCharPhotos in the script). */
+        .char-visual { flex: 1.25 1 0; order: 2; touch-action: pan-y; }
         .char-visual::after {
           inset: calc(10px + var(--fm-t, 0px)) calc(10px + var(--fm-r, 0px)) calc(10px + var(--fm-b, 0px)) calc(10px + var(--fm-l, 0px));
         }
@@ -2203,8 +2218,9 @@
            large photo on the right, on that character's own base
            colour. No catch copy, no number, no index of the
            others, and no back link (owner, 2026-12-12): the way
-           back is a return swipe on phones (right, down, or
-           diagonal) and, on wide screens, a click anywhere
+           back is a return swipe on phones (rightward and
+           horizontal only — the tall portrait photo region
+           included) and, on wide screens, a click anywhere
            that is neither the photograph nor the album list.
            Opening one is a shared-element morph (owner,
            2026-12-13): the photograph, the name and the
@@ -3254,21 +3270,26 @@
            (on wider screens nothing here applies and the
            variables are cleared — the stylesheet's full-
            bleed defaults give the same standing there):
-           the photograph stands FULL-BLEED in its area
-           (owner, 2026-12-13, superseding the same day's
-           framed-print fit) — its element box is the
-           photograph's own aspect at the area's FULL WIDTH,
-           centred vertically, so the whole photograph shows
-           within the character-colour box: head to toe, the
-           face never cut, its sides on the box's own sides
-           and the ground showing only above and below it,
-           where the stylesheet's fade mask dissolves the
-           picture's edges into that ground. (Only if that
-           box would run taller than the area itself — a
-           very short screen — is it fitted by height
-           instead and centred horizontally, its sides
-           bleeding out of the box under the area's own
-           overflow clip.) The --fm-* variables are all
+           the photograph's element box IS the tall portrait
+           region the owner marked out on the phone page
+           (owner, 2026-12-13) — the full photo area, from
+           the top of the first screenful down to the album
+           band, black margins above and below the picture
+           included. The box therefore takes the area's own
+           full width AND full height (left 0, top 0), and
+           the photograph itself is contained inside it as
+           before — whole, head to toe, the face never cut,
+           centred in the region — so the rendered picture
+           does not move a pixel from the earlier full-bleed
+           fit, but the element that carries it now spans
+           the whole tall region, and that whole region is
+           the return swipe's hit area (see the swipe
+           handler below: a touch anywhere in the region,
+           on the picture or on its black margins, is read
+           the same). The morph needs no change: photoGeo
+           derives the flight's landing rect from the
+           photograph's contained rendering inside the box,
+           which is unchanged. The --fm-* variables are all
            written as zero: they remain only as the inset
            input of the photo area's empty ::after (which
            draws nothing), read from the one place they
@@ -3292,28 +3313,21 @@
             }
             var areaW = visual.clientWidth, areaH = visual.clientHeight;
             if (areaW <= 0 || areaH <= 0) { continue; }
-            var iw = img.naturalWidth || parseInt(img.getAttribute("width"), 10) || 1200;
-            var ih = img.naturalHeight || parseInt(img.getAttribute("height"), 10) || 1800;
-            /* the full-bleed fit: the box is the photograph's
-               own aspect at the area's full width, centred
-               vertically — the whole photograph stands in
-               the box, head to toe, the face never cut, its
-               sides on the box's sides and the character
-               ground showing above and below it. Only a box
-               that would run taller than the area is fitted
-               by height instead and centred horizontally.
-               Every --fm-* is zero, so the empty ::after's
-               inset is exactly the stylesheet's 10px base. */
-            var s = areaW / iw;
-            if (!(s > 0)) { continue; }
-            var pw = areaW, ph = ih * s;
-            if (ph > areaH) { ph = areaH; pw = iw * (areaH / ih); }
-            var left = (areaW - pw) / 2;
-            var top = (areaH - ph) / 2;
-            visual.style.setProperty("--img-l", left.toFixed(1) + "px");
-            visual.style.setProperty("--img-t", top.toFixed(1) + "px");
-            visual.style.setProperty("--img-w", pw.toFixed(1) + "px");
-            visual.style.setProperty("--img-h", ph.toFixed(1) + "px");
+            /* the tall-region fit: the box is the photo
+               area itself — full width, full height, at the
+               area's own origin — so the element spans the
+               whole portrait region the owner marked out,
+               black margins included, and the whole region
+               answers the return swipe. Inside the box the
+               stylesheet's contain fit keeps the whole
+               photograph on show, centred, exactly where
+               the earlier aspect-box fit put it. Every
+               --fm-* is zero, so the empty ::after's inset
+               is exactly the stylesheet's 10px base. */
+            visual.style.setProperty("--img-l", "0px");
+            visual.style.setProperty("--img-t", "0px");
+            visual.style.setProperty("--img-w", areaW.toFixed(1) + "px");
+            visual.style.setProperty("--img-h", areaH.toFixed(1) + "px");
             visual.style.setProperty("--fm-l", "0px");
             visual.style.setProperty("--fm-r", "0px");
             visual.style.setProperty("--fm-t", "0px");
@@ -4580,31 +4594,47 @@
           else { window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 480); }
         }
         /* Phones: a return swipe on the character page also goes
-           back — rightward, downward, or any diagonal between
-           the two (the whole down-right quadrant counts, measured
-           on the diagonal axis). The PAGE itself never moves:
-           while the gesture lasts, only the photograph and the
-           text block (name, rule, work title) follow the finger
-           — everything else on the page stays exactly
-           where it is, and the page's background simply
-           switches away when the return morph takes over. On
-           release past the threshold (or with a clear flick
-           along the axis) the drag offset and the finger's
-           velocity are handed to that same morph: it starts
-           from where the finger left the page and keeps the
-           finger's momentum as it flies, so the two ways back
-           never differ and the release never hitches.
+           back — a RIGHTWARD, horizontal swipe only (owner,
+           2026-12-13, narrowing the same day's down-right
+           quadrant rule): the page scrolls vertically as one
+           page, so vertical and diagonal drags belong to
+           that scroll and never to this gesture — a drag
+           turns into the return swipe only while it stays
+           clearly horizontal (rightward, with the sideways
+           travel well ahead of the vertical), and the moment
+           it tips vertical the swipe stands down and the
+           scroll takes the finger. The tall portrait region
+           on the page's right — the photo area, black
+           margins above and below the picture included,
+           whose whole span the photograph's element box now
+           fills (see fitCharPhotos) — is the swipe's home
+           ground: a touch beginning anywhere in that region
+           is judged exactly like one beginning on the
+           picture itself, and the rest of the page above
+           the album band answers the same horizontal rule.
+           The PAGE itself never moves: while the gesture
+           lasts, only the photograph and the text block
+           (name, rule, work title) follow the finger —
+           sideways only, never up or down — everything else
+           on the page stays exactly where it is, and the
+           page's background simply switches away when the
+           return morph takes over. On release past the
+           threshold (or with a clear rightward flick) the
+           drag offset and the finger's velocity are handed
+           to that same morph: it starts from where the
+           finger left the page and keeps the finger's
+           momentum as it flies, so the two ways back never
+           differ and the release never hitches.
            Releasing short of the threshold hands the offset
            and velocity to a spring that glides the photo and
            texts back into place, and a finger landing
            mid-glide picks them up at the glide's own offset.
-           Downward pulls at the page's top belong to this
-           gesture: the panel scrolls as one page now
-           (owner, 2026-12-13 — touch-action: pan-y there,
-           with the swipe armed only at the scroll's top,
-           see the touchstart below), and the panel's
-           overscroll is contained, so the browser's own
-           pull-to-refresh never engages here. */
+           The panel scrolls as one page (owner, 2026-12-13
+           — touch-action: pan-y there, with the swipe armed
+           only at the scroll's top, see the touchstart
+           below), and the panel's overscroll is contained,
+           so the browser's own pull-to-refresh never
+           engages here. */
         var charSwipe = null;
         var charSpring = null;
         var suppressCharClick = false;
@@ -4687,7 +4717,7 @@
              a touch that begins while the page stands
              scrolled away from its top belongs to that
              scroll alone — the return swipe is armed only
-             at the page's top, where a downward or rightward
+             at the page's top, where a rightward
              drag has no scroll left to serve. */
           if (charPanel.scrollTop > 2) { charSwipe = null; return; }
           var view = charPanel.querySelector(".char-view.active");
@@ -4710,7 +4740,11 @@
           charSwipe = {
             x: e.touches[0].clientX, y: e.touches[0].clientY,
             baseX: baseX, baseY: baseY,
-            dx: baseX, dy: baseY, s: (baseX + baseY) / Math.SQRT2,
+            /* horizontal only: dy / s are kept at 0 / dx —
+               the vertical travel is measured solely to
+               stand the swipe down when a drag tips
+               vertical (see the move handler). */
+            dx: baseX, dy: 0, s: baseX,
             active: wasGliding, els: els,
             hist: [{ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp }]
           };
@@ -4726,26 +4760,43 @@
           if (!charSwipe || e.touches.length !== 1) { return; }
           var dx = charSwipe.baseX + (e.touches[0].clientX - charSwipe.x);
           var dy = charSwipe.baseY + (e.touches[0].clientY - charSwipe.y);
+          /* horizontal-only judgement (owner, 2026-12-13):
+             the drag counts as the return swipe only while
+             its rightward travel is well ahead of its
+             vertical travel (dx beyond 12px and more than
+             1.6× |dy|). A drag that tips vertical — |dy|
+             past 14px while not clearly horizontal, or any
+             clear leftward / upward start — stands the
+             swipe down for good, so the page's vertical
+             scroll keeps the finger and the two never
+             fight. */
           if (!charSwipe.active) {
-            var s0 = (dx + dy) / Math.SQRT2;
             if (charPanel.scrollTop > 2) { charSwipe = null; return; }
-            if (s0 > 10 && dx > -6 && dy > -6) {
+            if (dx > 12 && dx > Math.abs(dy) * 1.6) {
               charSwipe.active = true;
               charPanel.classList.add("swiping");
               charSwipe.els.forEach(function (el) { el.style.transition = "none"; });
             } else {
-              if (s0 < -10 || dx < -14 || dy < -14) { charSwipe = null; }
+              if (dx < -14 || Math.abs(dy) > 14) { charSwipe = null; }
               return;
             }
+          } else if (Math.abs(dy) > Math.max(28, dx * 0.9)) {
+            /* an engaged swipe that tips decisively
+               vertical hands the finger back to the scroll:
+               the dragged elements glide home and the rest
+               of the gesture scrolls. */
+            var gels = charSwipe.els, gdx = charSwipe.dx;
+            charSwipe = null;
+            springCharBack(gels, gdx, 0, 0, 0);
+            return;
           }
           e.preventDefault();
           var cx = Math.max(dx, 0);
-          var cy = Math.max(dy, 0);
-          charSwipe.dx = cx; charSwipe.dy = cy;
-          charSwipe.s = (cx + cy) / Math.SQRT2;
+          charSwipe.dx = cx; charSwipe.dy = 0;
+          charSwipe.s = cx;
           charSwipe.hist.push({ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp });
           while (charSwipe.hist.length > 2 && e.timeStamp - charSwipe.hist[0].t > 120) { charSwipe.hist.shift(); }
-          charSwipe.els.forEach(function (el) { el.style.transform = "translate(" + cx + "px, " + cy + "px)"; });
+          charSwipe.els.forEach(function (el) { el.style.transform = "translate(" + cx + "px, 0px)"; });
         }, { passive: false });
         function endCharSwipe() {
           if (!charSwipe) { return; }
@@ -4771,7 +4822,14 @@
           suppressCharClick = true;
           window.setTimeout(function () { suppressCharClick = false; }, 350);
           var w = charPanel.clientWidth || window.innerWidth;
-          var vs = (vx + vy) / Math.SQRT2;
+          /* horizontal only: completion is judged on the
+             rightward travel and the rightward flick alone
+             — the vertical velocity the finger happened to
+             carry plays no part. The handoff below likewise
+             zeroes the vertical axis, so the morph and the
+             glide-back spring both travel sideways only. */
+          var vs = vx;
+          vy = 0; dy = 0;
           var complete = s > w * 0.18 || (s > 40 && vs > 0.35);
           /* the drag transforms come off NOW, in this same
              frame — the morph measures the elements at rest —
