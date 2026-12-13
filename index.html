@@ -167,7 +167,7 @@
          vertical flow — the document's scroll — is untouched.
          The fixed panels are not <main>'s in-flow content and
          are not clipped by this. */
-      main { --p: 0; transition: --p .68s cubic-bezier(.22, .8, .3, 1); overflow-x: clip; }
+      main { --p: 0; transition: --p .48s cubic-bezier(.22, .8, .3, 1); overflow-x: clip; }
       .panel {
         position: fixed; inset: 0;
         display: none;
@@ -179,13 +179,14 @@
       @media (min-width: 820px) { .panel { padding: 40px 48px; padding-bottom: calc(40px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); } }
       .panel.active { display: flex; }
       @media (prefers-reduced-motion: no-preference) {
-        /* the page-change fade (owner, 2026-12-13): slowed
-           from .55s to 1.1s — travelling between the
-           character index and a character page felt too
-           quick. The script's input hold on those two
-           changes matches this length (see the 1150ms
-           timeouts in openCharacter / closeCharactersDirect). */
-        .panel.active { animation: fadein 1.1s cubic-bezier(.22,.8,.3,1) both; }
+        /* the page-change fade (owner, 2026-12-13): the
+           original page must leave quickly — the fade is
+           kept short (.42s) so a transition never lingers
+           on the outgoing screen. The script's input hold
+           on those two changes matches this length (see
+           the 480ms timeouts in openCharacter /
+           closeCharactersDirect). */
+        .panel.active { animation: fadein .42s cubic-bezier(.22,.8,.3,1) both; }
         @keyframes fadein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
       }
 
@@ -457,7 +458,7 @@
         display: flex; flex-direction: column;
         padding: 28px 24px;
         padding-bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        visibility: hidden; transition: visibility 0s linear .55s;
+        visibility: hidden; transition: visibility 0s linear .46s;
         /* thumbnails start fading in earlier in the move: on the
            way back they have fully faded out before the halfway point,
            before the returning title can reach them. */
@@ -480,7 +481,7 @@
         padding: 28px 24px 12px;
         background: linear-gradient(180deg, var(--bg) calc(100% - 16px), rgba(10, 10, 12, 0));
         opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1);
-        visibility: hidden; transition: visibility 0s linear .55s;
+        visibility: hidden; transition: visibility 0s linear .46s;
       }
       main.entered .select-head-fixed { visibility: visible; transition-delay: 0s; }
       main.dragging .select-head-fixed { visibility: visible; transition: none; }
@@ -590,7 +591,7 @@
         position: relative; z-index: 2;
         margin-left: calc(100vw - var(--sw) + 24px); width: calc(var(--sw) - 48px);
         opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1);
-        visibility: hidden; transition: visibility 0s linear .55s;
+        visibility: hidden; transition: visibility 0s linear .46s;
       }
       main.entered .thumb-layer { visibility: visible; transition-delay: 0s; }
       main.dragging .thumb-layer { visibility: visible; transition: none; }
@@ -866,7 +867,7 @@
         .thumb-list li { min-height: 92px; }
         .thumb-layer {
           margin-left: 20vw; width: calc(80vw - 18px);
-          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear .68s;
+          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear .46s;
         }
         .thumb { gap: 7px; padding: 8px 16px; --tname-fs: 1.12rem; --twork-fs: .66rem; }
       }
@@ -942,13 +943,13 @@
         .scene-select {
           flex: 0 0 100vw; opacity: 1;
           padding: 28px 18px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 20vw;
-          transition: visibility 0s linear 1.1s;
+          transition: visibility 0s linear .46s;
         }
         main.entered .scene-select { transition-delay: 0s; }
         .select-head-fixed {
           left: 0; width: 100vw;
           padding: 28px 18px 12px 20vw;
-          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear .68s;
+          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear .46s;
         }
         main.entered .select-head-fixed { transition-delay: 0s; }
         /* Totori's thumbnail box is exactly the others' size: her
@@ -989,21 +990,48 @@
          vertical touches to its own scroll (pan-y) and only
          the return swipe's drags are the page's own. */
       .panel-chars { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
-      .panel-chars.active { animation: fadein 1.1s cubic-bezier(.22,.8,.3,1) both; }
+      .panel-chars.active { animation: fadein .42s cubic-bezier(.22,.8,.3,1) both; }
       @media (prefers-reduced-motion: reduce) { .panel-chars.active { animation: none; } }
       .panel-chars.swiping { animation: none; }
       .panel-chars.morphing { pointer-events: none; }
       /* while a shared-element morph is flying (owner,
          2026-12-13, restored): the character panel paints
-         no ground of its own and runs no panel fade — the
-         select screen stays visible beneath it and only
+         no ground of its own and runs no panel fade — only
          the flying shared elements (photograph, name, work
-         title, and the AYA'S ARCHIVE title)
-         cross between the two pages, so the move reads as
-         one seamless travel instead of a page swap. The
-         panel's opaque black returns the moment the flight
-         lands and the morphing class comes off. */
+         title) cross between the two pages, so the move
+         reads as one seamless travel instead of a page
+         swap. The AYA'S ARCHIVE title is NOT a shared
+         element (owner, 2026-12-13): it never moves when
+         a thumbnail is tapped — no transform is ever
+         applied to it by a morph — it only fades out in
+         place, quickly, as the flight leaves (see
+         .morph-leaving below), and fades back in in place
+         when the select screen returns. The panel's
+         opaque black returns the moment the flight lands
+         and the morphing class comes off. */
       .panel-chars.morphing { background: transparent; animation: none; }
+      /* the outgoing select screen leaves quickly
+         (owner, 2026-12-13): the moment an opening morph
+         starts, the select screen's non-flying furniture
+         — the other thumbnails, the CHARACTERS head and
+         the AYA'S ARCHIVE title block — fades out in
+         place over .18s instead of staying fully visible
+         for the whole flight and vanishing only at the
+         landing. The flying photograph, name and work
+         title are no longer inside these layers at that
+         point (they have been lifted into the character
+         panel and held fixed), so fading the layers
+         cannot touch them. The title block carries no
+         transform here: the title does not move at all,
+         it only fades where it stands. On the way home
+         the class is never added, so the returning
+         select screen is simply present underneath the
+         closing flight and is fully there at its landing. */
+      main.morph-leaving .thumb-layer,
+      main.morph-leaving .select-head-fixed,
+      main.morph-leaving .scene-select { opacity: 0 !important; transition: opacity .18s ease, visibility 0s linear .18s !important; visibility: hidden !important; }
+      main.morph-leaving .top-copy { opacity: 0; transition: opacity .18s ease !important; }
+      .top-copy { transition: opacity .18s ease; }
       /* the panel beneath a morph (the select screen on
          the way home) must not replay its page fade while
          the flight crosses it: its presence is continuous. */
@@ -1041,8 +1069,9 @@
          duration is removed from the mechanism entirely —
          no element is created, no frame rect is measured,
          and no rule in this stylesheet styles one. The
-         morph is the photograph, the name, the work title
-         and the AYA'S ARCHIVE title, alone. */
+         morph is the photograph, the name and the work
+         title, alone — the AYA'S ARCHIVE title takes no
+         part in it and never moves. */
 
       .panel-head { flex: 0 0 auto; display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap; }
       .panel-head h2 {
@@ -2178,10 +2207,11 @@
            diagonal) and, on wide screens, a click anywhere
            that is neither the photograph nor the album list.
            Opening one is a shared-element morph (owner,
-           2026-12-13): the photograph, the name, the work
-           title and the title fly between the thumbnail
+           2026-12-13): the photograph, the name and the
+           work title fly between the thumbnail
            and this page — see the morph section of the
-           script. The red rule is not part of it: each
+           script. The AYA'S ARCHIVE title and the red
+           rule are not part of it: each
            character page's own rule grows in on the page
            when it opens. No header. -->
       <section class="panel panel-chars" id="panel-characters" aria-label="キャラクター">
@@ -3181,7 +3211,7 @@
         var charPanel = panels.characters;
         var morphBusy = false;
         var morphToken = 0;
-        var MORPH_MS = 780;
+        var MORPH_MS = 460;
         var MORPH_EASE = "cubic-bezier(.72,0,.18,1)";
         /* the region of her page photograph that each
            thumbnail displays — [left, top, right, bottom] as
@@ -3828,15 +3858,29 @@
            separate elements on separate screens, no flight
            can ever show two red lines at once. */
         var heroRule = document.getElementById("heroRule");
-        /* the small "AYA'S ARCHIVE" title on the select
-           screen: the close morph fades it out for the
-           flight home and back in at the landing (see
-           closeCharacters), because the character name's
-           resting place and the title's place are the same
-           spot — the left column, centred vertically — and
-           the moment the panel steps aside the two would
-           sit exactly on top of each other. */
+        /* the "AYA'S ARCHIVE" title is NOT a shared
+           element (owner, 2026-12-13): tapping a thumbnail
+           must never set it moving. No morph measures it,
+           transforms it or animates it in either direction
+           — it stays exactly where it stands in the hero
+           block, and leaves only by fading out in place
+           with the rest of the outgoing select screen
+           (the morph-leaving class, see the stylesheet),
+           which also keeps it from ever overlapping the
+           arriving character name. When the select screen
+           returns, the class is gone and the title is
+           simply there again, unmoved. */
         var heroTitle = document.querySelector(".top-copy h1");
+        function holdTitleStill() {
+          if (!heroTitle) { return; }
+          try {
+            if (heroTitle.getAnimations) {
+              heroTitle.getAnimations().forEach(function (a) { a.cancel(); });
+            }
+          } catch (err) { /* no animation to cancel */ }
+          heroTitle.style.removeProperty("transform");
+          heroTitle.style.removeProperty("opacity");
+        }
         /* the hero rule's entrance animation (see the
            TOP TITLE ANIMATION block in the stylesheet) is
            retired for good the moment it has run once, and
@@ -4046,56 +4090,35 @@
            restored (owner, 2026-12-13) ----------
            Opening a character is once again a flight of the
            SHARED elements themselves — the photograph, the
-           name and the work title, with the
-           AYA'S ARCHIVE title — from the clicked thumbnail to their
-           places on the character page, and closing is the
-           same flight home. The select screen's portfolio
-           look (plain black, texts and photographs only) is
-           untouched: what flies is exactly what already
-           rests on the two pages, measured at both ends from
-           the elements themselves, so the first frame is the
-           resting thumbnail and the last frame is the
-           resting page. The AYA'S ARCHIVE title takes part
-           too: it drifts and fades out of the left column as
-           the flight leaves the select screen (the name
-           lands where it sits), and drifts back in as the
-           return flight lands. The red rule is NOT part of
-           the flight (owner, 2026-12-13): each page has its
-           own, and a character page's rule grows in from
-           nothing once the opening flight has landed. While a
-           flight runs the character panel is transparent
-           (see .panel-chars.morphing), so the select screen
-           shows through around the flying elements; the
-           panel swap and the flow hiding happen only when
-           the flight lands. Reduced motion, and any flight
-           whose geometry cannot be measured, fall back to
-           the no-flight page change below. */
+           name and the work title alone — from the clicked
+           thumbnail to their places on the character page,
+           and closing is the same flight home. The select
+           screen's portfolio look (plain black, texts and
+           photographs only) is untouched: what flies is
+           exactly what already rests on the two pages,
+           measured at both ends from the elements
+           themselves, so the first frame is the resting
+           thumbnail and the last frame is the resting
+           page. The AYA'S ARCHIVE title is NOT part of
+           the flight (owner, 2026-12-13): it is never
+           measured, transformed or animated by a morph —
+           it does not move when a thumbnail is tapped.
+           It leaves only by fading out in place, quickly,
+           with the rest of the outgoing select screen
+           (the morph-leaving class), so the original
+           page is gone early in the flight instead of
+           lingering until the landing. The red rule is
+           likewise NOT part of the flight: each page has
+           its own, and a character page's rule grows in
+           from nothing once the opening flight has
+           landed. While a flight runs the character
+           panel is transparent (see
+           .panel-chars.morphing); the panel swap and the
+           flow hiding happen only when the flight lands.
+           Reduced motion, and any flight whose geometry
+           cannot be measured, fall back to the no-flight
+           page change below. */
         function plainRect(r) { return { left: r.left, top: r.top, width: r.width, height: r.height }; }
-        /* the AYA'S ARCHIVE title flies too (owner,
-           2026-12-13): a shared element of the morph like
-           the name. It is never lifted out
-           of the hero block — its styling hangs on hero
-           selectors — so it flies IN PLACE: a transform on
-           the h1 itself carries its glyphs from one end's
-           measured glyph rect to the other's. Its two ends
-           are its select-screen glyph rect and the character
-           name's glyph rect on the page: title and name
-           occupy the same spot in the left column (see the
-           heroTitle note above), so the title glides into
-           the name's place as the name arrives, and back
-           out of it on the way home. titleBoxFor computes
-           the h1 box rect at which the h1's glyphs — their
-           offset and size inside the box measured at home —
-           land exactly on a given glyph rect. */
-        function titleBoxFor(box, glyph, target) {
-          var sx = target.width / glyph.width;
-          var sy = target.height / glyph.height;
-          return {
-            left: target.left - (glyph.left - box.left) * sx,
-            top: target.top - (glyph.top - box.top) * sy,
-            width: box.width * sx, height: box.height * sy
-          };
-        }
         function runOpenMorph(name, btn, S, view) {
           if (!S || !S.img || !S.name || !S.work || !S.visual) { return false; }
           var btnRect = btn.getBoundingClientRect();
@@ -4109,9 +4132,9 @@
           var maskStart = maskThumbFull(imgStart, box);
           var nameStart = textRectOf(S.name);
           var workStart = plainRect(S.work.getBoundingClientRect());
-          var titleStart = heroTitle ? plainRect(heroTitle.getBoundingClientRect()) : null;
-          var titleGlyph = heroTitle ? textRectOf(heroTitle) : null;
-          var titleAnim = null;
+          /* the title is not measured here: it takes no
+             part in the flight and must not move. */
+          holdTitleStill();
           try {
             /* --- landing layout: the panel comes up
                (transparent, mid-morph) and the shared
@@ -4138,6 +4161,17 @@
             /* --- freeze the elements at their landing
                layout and fly them from the thumbnail. */
             morphBusy = true;
+            /* the outgoing select screen leaves now, not
+               at the landing: its non-flying furniture
+               (the other thumbnails, the CHARACTERS head
+               and the title block) fades out in place over
+               .18s (see .morph-leaving in the stylesheet).
+               The title does not move — no transform is
+               applied to it — it only fades where it
+               stands. The flying elements are already
+               lifted out of those layers and held fixed,
+               so the fade cannot touch them. */
+            mainEl.classList.add("morph-leaving");
             S.img.classList.add("morph-fixed");
             setImgRect(S.img, imgStart, clipStart);
             S.img.style.maskImage = maskStart;
@@ -4156,23 +4190,12 @@
             var workAnim = S.work.animate(
               [{ transform: flipFrom(S.work, heldWork, workStart) }, { transform: "translate(0px, 0px) scale(1, 1)" }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
-            /* the title flies from its select-screen glyph
-               rect to the character name's glyph rect on
-               the page — the same spot in the left column —
-               on the same clock and easing as every other
-               element, FADING OUT as it goes (owner's
-               report, 2026-12-13): the two texts share the
-               spot, so an unfaded title glyph would lie
-               over the arriving name's glyphs for the
-               flight's whole second half and read as a
-               doubled, broken heading. */
-            if (titleStart && titleGlyph && titleStart.width > 0 && titleGlyph.width > 0) {
-              var titleDestBox = titleBoxFor(titleStart, titleGlyph, nameDestText);
-              titleAnim = heroTitle.animate(
-                [{ transform: "translate(0px, 0px) scale(1, 1)", opacity: "1" }, { transform: flipFrom(heroTitle, titleStart, titleDestBox), opacity: "0" }],
-                { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
-            }
-            var flightAnims = [imgAnim, nameAnim, workAnim, titleAnim];
+            /* no title animation: the AYA'S ARCHIVE title
+               is not in this list and receives no
+               transform at any point of the flight — it
+               has already faded out in place with the
+               outgoing screen above. */
+            var flightAnims = [imgAnim, nameAnim, workAnim];
             finishMorph(flightAnims, function () {
               /* every flight animation is fill:both — cancel
                  them all before docking, or their last
@@ -4196,14 +4219,20 @@
                  fade (owner's report, 2026-12-13): the
                  morphing class held the fade off for the
                  whole flight, so simply taking it off here
-                 would restart the 1.1s fadein on the panel
+                 would restart the fadein on the panel
                  the flight just landed — the page blanking
                  and rising a second time under the visitor.
                  The no-fade class keeps the panel's presence
                  continuous across the landing; the no-flight
-                 open path clears it, where the fade belongs. */
+                 open path clears it, where the fade belongs.
+                 The morph-leaving class comes off in this
+                 same synchronous landing, before showPanel
+                 hides the select screen, so the faded-out
+                 outgoing screen never flashes back. */
               charPanel.classList.add("no-fade");
               charPanel.classList.remove("morphing");
+              mainEl.classList.remove("morph-leaving");
+              holdTitleStill();
               showPanel("characters");
               fitCharPhotos();
               layoutAlbumLists();
@@ -4215,7 +4244,8 @@
                strand the page mid-move: land everything
                where the no-flight path would put it. */
             morphBusy = false;
-            if (titleAnim) { titleAnim.cancel(); }
+            mainEl.classList.remove("morph-leaving");
+            holdTitleStill();
             try { unfixImg(S.img); } catch (e1) {}
             try { unfreezeEl(S.name); unfreezeEl(S.work); } catch (e2) {}
             /* the no-flight open that follows this failure
@@ -4258,17 +4288,18 @@
           /* --- the select screen comes back underneath
              (its page fade suppressed — its presence is
              continuous) and the character panel turns
-             transparent above it. The title's home rect is
-             measured now, while the hero block is back on
-             screen: it is the return flight's landing. */
+             transparent above it. The AYA'S ARCHIVE title
+             is already at rest in the hero block on that
+             screen: it is not measured and does not move
+             for this flight — it is simply present again
+             when the flight lands. */
           topPanel.classList.add("no-fade");
           topPanel.classList.add("active");
           restoreFlow();
           charPanel.classList.add("morphing");
-          var titleAnim = null;
+          mainEl.classList.remove("morph-leaving");
+          holdTitleStill();
           try {
-            var titleBoxHome = heroTitle ? plainRect(heroTitle.getBoundingClientRect()) : null;
-            var titleGlyphHome = heroTitle ? textRectOf(heroTitle) : null;
             /* --- landing geometry on the select screen:
                the thumbnail's box, and the texts' docked
                rendering (measured by docking them, then
@@ -4308,20 +4339,11 @@
             var workAnim = S.work.animate(
               [{ transform: "translate(" + off.x + "px, " + off.y + "px)" }, { transform: flipFrom(S.work, heldWorkC, workDest) }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
-            /* the title flies home: from the character
-               name's glyph rect on the page (where the
-               opening flight landed it) back to its own
-               glyph rect in the hero block, on the same
-               clock and easing as every other element,
-               fading back in as it leaves the name's place
-               — the mirror of the opening flight's fade. */
-            if (titleBoxHome && titleGlyphHome && titleBoxHome.width > 0 && titleGlyphHome.width > 0) {
-              var titleFromBox = titleBoxFor(titleBoxHome, titleGlyphHome, shiftedRect(nameTextStart, off));
-              titleAnim = heroTitle.animate(
-                [{ transform: flipFrom(heroTitle, titleBoxHome, titleFromBox), opacity: "0" }, { transform: "translate(0px, 0px) scale(1, 1)", opacity: "1" }],
-                { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
-            }
-            var flightAnimsC = [imgAnim, nameAnim, workAnim, titleAnim];
+            /* no title animation on the way home either:
+               the title receives no transform and no
+               opacity animation — it stands unmoved in
+               the hero block for the whole flight. */
+            var flightAnimsC = [imgAnim, nameAnim, workAnim];
             finishMorph(flightAnimsC, function () {
               /* cancel every fill:both flight animation
                  before docking (see the opening morph). */
@@ -4364,7 +4386,7 @@
             return true;
           } catch (err) {
             morphBusy = false;
-            if (titleAnim) { titleAnim.cancel(); }
+            holdTitleStill();
             try { unfixImg(S.img); } catch (e1) {}
             try { unfreezeEl(S.name); unfreezeEl(S.work); } catch (e2) {}
             /* if this page stays open (the no-flight return
@@ -4405,9 +4427,10 @@
              restored the same day): the shared photograph,
              name and work title fly
              from the clicked thumbnail to the character page
-             (see runOpenMorph above), with the AYA'S ARCHIVE
-             title drifting out of the left column as they
-             leave. The select screen keeps its portfolio
+             (see runOpenMorph above). The AYA'S ARCHIVE
+             title does not move: it fades out in place
+             with the outgoing select screen at the
+             flight's start. The select screen keeps its portfolio
              look throughout — the flight crosses it, nothing
              about its resting rendering changes. Reduced
              motion, a missing button, or a flight that
@@ -4429,7 +4452,7 @@
           saveStateHash();
           if (!reduceMotion.matches) {
             morphBusy = true;
-            window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 1150);
+            window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 480);
           }
         }
         /* the on-screen ways back from a character page
@@ -4505,8 +4528,9 @@
              shared elements fly back into their thumbnail
              (see runCloseMorph above), starting from the
              return swipe's drag offset when one is handed
-             over, and the AYA'S ARCHIVE title drifts back
-             into the left column as they land. Reduced
+             over. The AYA'S ARCHIVE title does not move:
+             it stands unmoved in the hero block on the
+             screen coming back underneath. Reduced
              motion, or a flight that cannot be measured,
              falls back to the no-flight return below. */
           if (!reduceMotion.matches && runCloseMorph(handoff)) { return; }
@@ -4553,7 +4577,7 @@
           if (Sret) { layoutThumbPhoto(Sret); }
           saveStateHash();
           if (reduceMotion.matches) { morphBusy = false; }
-          else { window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 1150); }
+          else { window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 480); }
         }
         /* Phones: a return swipe on the character page also goes
            back — rightward, downward, or any diagonal between
