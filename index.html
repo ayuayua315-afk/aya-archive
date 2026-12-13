@@ -242,6 +242,32 @@
          first frame too. */
       main.entered .panel-top,
       html.restore-select .panel-top { background: var(--bg); }
+      /* the top layers are GONE beyond the select screen
+         (owner's report, 2026-12-14): while a character page
+         is open (body.sub-active, set when the page lands and
+         held for the whole visit), and while either morph is
+         flying (the opening flight carries main.morph-leaving
+         and the character panel carries .morphing in both
+         directions), the photograph and the shade are hidden
+         outright — not merely shifted off. At those moments
+         both layers are meant to be invisible anyway (the
+         photograph fully past the left edge, the shade's one
+         on-screen stretch solid black over the entered
+         panel's own black), so hiding them changes nothing
+         that is ever seen; it removes the one failure the
+         shift alone could not rule out — a sub-pixel or
+         viewport-height mismatch leaving a thin sliver of
+         the top photograph standing at the left edge,
+         uncovered the moment the select scene fades at the
+         opening morph's start. The guarantee is on the
+         layers themselves, so it holds for every character,
+         not only the photograph's own subject. */
+      body.sub-active .top-photo,
+      body.sub-active .top-shade,
+      main.morph-leaving .top-photo,
+      main.morph-leaving .top-shade,
+      main:has(.panel-chars.morphing) .top-photo,
+      main:has(.panel-chars.morphing) .top-shade { visibility: hidden; }
       main.entered { --p: 1; }
       main.dragging { transition: none; }
       /* photo layer: fixed to the left edge of the panel,
@@ -267,7 +293,23 @@
            --sw is never less than the photo layer's own
            width (--pw), the photograph is fully off the left
            edge when the move lands. */
-        transform: translateX(calc(var(--p, 0) * -1 * var(--sw)));
+        /* the exit overshoots by 48px (owner's report,
+           2026-12-14): --pw is priced from 100svh, while the
+           layer's real width follows the panel's own height,
+           and the two can differ by a few pixels (viewport
+           rounding, a browser chrome strip) — with the shift
+           priced at exactly --sw, that difference left the
+           photograph's right edge standing a hair inside the
+           left edge of the screen, where it showed as a thin
+           sliver of the top photograph at the left edge while
+           a character page opened (its black cover, the select
+           scene, fades out first in the opening morph). The
+           extra 48px of travel is spread over the whole move
+           by --p, so the slide reads exactly as before, and
+           at rest the edge is safely past the screen's edge
+           at every viewport size. The shade below carries
+           the same overshoot, so the two stay in lockstep. */
+        transform: translateX(calc(var(--p, 0) * -1 * (var(--sw) + 48px)));
       }
       .top-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
       /* a second black layer that RIDES WITH the photo: it
@@ -332,8 +374,15 @@
            at rest at every point of the slide, in both
            directions, and the stretch of the shade still
            on screen at the landing is its solid-black end,
-           indistinguishable from the black beyond it. */
-        transform: translateX(calc(var(--p, 0) * -1 * var(--sw)));
+           indistinguishable from the black beyond it. The
+           shift carries the same 48px overshoot as the photo
+           layer (see .top-photo), so the gradient keeps its
+           exact place over the photograph for the whole move
+           and the layer is fully past the left edge at rest;
+           the strip of screen it no longer covers at rest is
+           the entered panel's own opaque black (see
+           main.entered .panel-top), so nothing changes. */
+        transform: translateX(calc(var(--p, 0) * -1 * (var(--sw) + 48px)));
         background: linear-gradient(90deg,
           rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, 0) min(31.6svh, 25.3vw),
           rgba(10, 10, 12, .03) min(33.9svh, 27.1vw), rgba(10, 10, 12, .11) min(37.1svh, 29.6vw),
@@ -1004,7 +1053,20 @@
            sits at about 66%, so the shade is already solid black before
            the title begins and the whole title rests on black. The band
            starts just right of the subject, so she is never dimmed. */
-        .top-photo { transform: translateX(calc(-18% - var(--p, 0) * 100vw)); }
+        /* the same 48px exit overshoot as wide screens
+           (see .top-photo above): on phones the resting
+           right edge sits within a few pixels of the
+           screen's left edge by design — the layer is
+           priced off the panel height, the shift off the
+           viewport width — so a small mismatch between
+           the two left the edge standing just inside the
+           screen, the thin sliver of the top photograph
+           seen at the left edge while a character page
+           opened. The extra travel is spread over the
+           whole move by --p, and the shade below carries
+           the same overshoot, so the two stay in lockstep
+           exactly as they did. */
+        .top-photo { transform: translateX(calc(-18% - var(--p, 0) * 100vw - var(--p, 0) * 48px)); }
         /* the shade is a panel layer of its own; on phones
            it travels with the photo by the same 100vw shift
            as everything else in the panel, so its stops —
@@ -1013,7 +1075,12 @@
            places relative to the photograph for the whole
            slide. */
         .top-shade {
-          transform: translateX(calc(var(--p, 0) * -100vw));
+          /* the same 48px exit overshoot as the photo
+             layer above, so the shade's stops keep their
+             places relative to the photograph and the
+             layer's right edge — which rested exactly on
+             the screen's left edge — is safely past it. */
+          transform: translateX(calc(var(--p, 0) * -100vw - var(--p, 0) * 48px));
           background: linear-gradient(90deg,
             rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, 0) 36vw,
             rgba(10, 10, 12, .03) 38vw, rgba(10, 10, 12, .11) 41vw,
@@ -1140,14 +1207,15 @@
          callout, no selection, and on wide screens the page
          takes every touch itself, so no browser gesture can
          grab the photo and no state can ever stretch it. On
-         phones the page scrolls as one
-         (see the phone block below): the band keeps its
-         own touch territory (pan-y), while the first
-         screenful's regions take every touch themselves
+         phones the header stands fixed and only the album
+         list scrolls (see the phone block below): the band
+         keeps its own touch territory (pan-y), while the
+         header's regions take every touch themselves
          (touch-action: none there) and the script's swipe
-         judgement owns their drags from the first move,
-         scrolling the page itself for the ones that turn
-         out upward. */
+         judgement owns their drags from the first move —
+         the ones that turn out upward scroll nothing,
+         there being no page scroll above the list for
+         them to drive. */
       .panel-chars { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
       .panel-chars.active { animation: fadein .42s cubic-bezier(.22,.8,.3,1) both; }
       @media (prefers-reduced-motion: reduce) { .panel-chars.active { animation: none; } }
@@ -1626,17 +1694,21 @@
          strip rows it had before).
          PHONES: the list stands across the FULL width of
          the page, below the black name column and the
-         photograph — and the page scrolls as ONE page
-         (owner, 2026-12-14: the fixed-header structure of
-         2026-12-13 was cancelled by the owner, see the
-         block after the album hints): the list stands in
-         the page's flow below the first screenful, so the
-         name column, the photograph and the covers all
-         travel together with the page's scroll. The
+         photograph — under a FIXED header (owner,
+         2026-12-14, re-specified after the same day's
+         cancellation of the 2026-12-13 header work, see
+         the block after the album hints): the photograph,
+         the name, the red rule and the work title stand
+         fixed at the top at their resting size — no
+         shrink, no landscape conversion — and the list
+         takes the height that remains below the header
+         and scrolls its rows inside its own box, so the
+         header and the covers never travel together and
+         the scroll is the album list's alone. The
          --album-h reservation below only sets how tall
          the photograph's area stands at rest, so the
-         first screenful and the band's first rows
-         together fill the first view.
+         header and the band's first rows together fill
+         the first view.
          WIDE SCREENS: the list stands in the left black
          column, in the empty space under the character's
          name and work title (where the carousel once sat) —
@@ -1837,47 +1909,55 @@
         .album-hint-down { bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       }
 
-      /* ---------- phones: the page scrolls as one
-         (owner, 2026-12-14) ----------
-         On phones the character page is ONE scrolling
-         page again: the panel itself scrolls, and inside
-         it the first screenful — the name column (name,
-         red rule, work title) and the photograph's area —
-         and the album list below it all stand in the
-         page's flow, so a scroll carries the photograph
-         up and off with everything else, exactly as it
-         did before the header work of 2026-12-13. That
-         work is cancelled in full: no fixed or sticky
-         header, no scroll-driven shrink of the header and
-         no portrait-to-landscape conversion of the
-         photograph, no separate album scroll, and no gap
-         strip under a header. The album list's rows do
-         not scroll on their own either — the list is
-         simply the page's content below the first
-         screenful, so its scroll hints (which read the
-         rows' scroll position) simply never show, exactly
-         as in the structure this replaces.
+      /* ---------- phones: a fixed header, and only the
+         album list scrolls (owner, 2026-12-14, re-specified
+         after the same day's cancellation) ----------
+         On phones the character page's first screenful —
+         the photograph, the name, the red rule and the
+         work title — is a HEADER: it stands fixed at the
+         top of the screen at its resting size, always, and
+         only what stands under it — the ALBUM heading and
+         the album list below it — scrolls, inside the
+         list's own box. This is the fixed-header structure
+         WITHOUT the parts that failed on 2026-12-13: there
+         is NO scroll-driven shrink of the header, NO
+         portrait-to-landscape conversion of the
+         photograph, and no gap strip — the header never
+         changes size at all, and because it stands outside
+         the scroll entirely, the finger and the scrolling
+         content move 1:1 by construction: the only thing
+         a scroll can move is the album list, and it moves
+         exactly under the finger.
+         The structure is layout, not positioning tricks:
+         the panel does not scroll at all; the view fills
+         the panel; its first line is the header at the
+         resting height --top-h it has always had, and the
+         album list takes exactly the height that remains
+         below it and scrolls its rows inside that box
+         (its scroll hints, which read the rows' scroll
+         position, are live again, as on wide screens).
          The return swipe keeps its standing mechanism
-         (see the script): the first screenful's two
-         regions take touch-action: none, the judgement
-         owns drags that begin there from the first move,
-         and upward drags are scrolled by the script itself
-         on this same panel; drags that begin in the album
-         band are the native scroll's, through the band's
-         own pan-y territory. Wide screens are untouched:
+         (see the script): the header's two regions take
+         touch-action: none and the judgement owns drags
+         that begin there — a drag that turns out upward
+         now scrolls nothing (there is nothing above the
+         album list for it to scroll), and the return
+         itself is unchanged; drags that begin in the album
+         band are the band's own native scroll, through its
+         pan-y territory. Wide screens are untouched:
          there the page is still one fixed screen and the
          list scrolls in its own box in the left column. */
       @media (max-width: 859px) {
         .panel-chars {
-          /* the panel is the page's one scroller: the
-             whole character page — first screenful and
-             album list together — travels in it. Its
-             touch-action is pan-y so the album band's
-             native scroll reaches it; the first
-             screenful's regions carry touch-action: none
-             of their own, so drags beginning there are
-             still the script's alone. */
-          overflow-y: auto; overflow-x: hidden;
+          /* the panel itself never scrolls: the header is
+             fixed by standing outside any scroller, and
+             the album list below it is the page's only
+             scroller. Its touch-action is pan-y so the
+             album band's native scroll is never blocked
+             at the panel level; the header's regions carry
+             touch-action: none of their own, so drags
+             beginning there are still the script's alone. */
+          overflow-y: hidden; overflow-x: hidden;
           overscroll-behavior: contain;
           touch-action: pan-y;
           scrollbar-width: none;
@@ -1886,28 +1966,41 @@
              2026-12-13): the panel's top padding gives up
              most of the shared panel padding on phones. */
           padding-top: 12px;
+          /* the album list runs to the screen's bottom
+             edge, as the band did when it was placed
+             against it: the shared panel padding's bottom
+             gives up its whole share, and the safe-area
+             clearance lives inside the list instead — in
+             the rows' own bottom padding and the down
+             hint's offset (see .album-rows and
+             .album-hint-down) — so no content ever rests
+             under the home indicator. */
+          padding-bottom: 0;
         }
         .panel-chars::-webkit-scrollbar { width: 0; height: 0; }
-        .char-stage { flex: 0 0 auto; min-height: 0; width: 100%; }
+        .char-stage { flex: 1 1 auto; min-height: 0; width: 100%; }
         .char-view {
-          /* the view is in the page's flow: a wrapping
-             row whose first line is the first screenful
-             (name column and photograph side by side, at
-             the resting height --top-h) and whose second
-             line is the album list at the view's full
-             width. --top-h is the resting height the first
-             screenful has always had: the viewport less
-             the album band's --album-h and the safe-area
-             strip, capped at the photograph's own rendered
-             height plus its small black margins — about
-             83.3vw less the panel padding's share for the
-             portrait frames — so at rest the first
-             screenful plus the band's first rows fill the
-             screen exactly as they did before, and a
-             scroll then carries the whole view up. */
+          /* the view fills the panel: a wrapping row whose
+             first line is the header (name column and
+             photograph side by side, at the resting height
+             --top-h) and whose second line is the album
+             list at the view's full width, taking exactly
+             the height the header leaves (see the
+             .album-list rule below). --top-h is the resting
+             height the first screenful has always had: the
+             viewport less the album band's --album-h and
+             the safe-area strip, capped at the photograph's
+             own rendered height plus its small black
+             margins — about 83.3vw less the panel padding's
+             share for the portrait frames — so at rest the
+             header plus the band's first rows fill the
+             screen exactly as they did before; only now the
+             header stays, and the band's rows scroll under
+             it inside their own box. */
           position: relative; inset: auto;
           flex-wrap: wrap; align-items: flex-start;
-          height: auto; padding-bottom: 0;
+          align-content: flex-start;
+          height: 100%; padding-bottom: 0;
           --top-h: min(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)), 83.4vw - 26px);
         }
         /* Hifumi's frame is portrait now (owner,
@@ -1916,42 +2009,43 @@
            two-shot needed is gone and her first screenful
            takes the standard portrait cap above, exactly
            like the other portrait frames. */
-        /* the first screenful stands in the flow at the
-           resting height: the name column on the left at
-           the flex share it always had, the photograph's
-           area on the right at its share, both as ordinary
-           flex children of the view's first line — in the
-           scroll, never fixed, never shrunk. Their sizes,
-           the photograph's rendered fit and the face's
-           place inside it are exactly the resting rules
-           above. */
+        /* the header stands at the resting height: the
+           name column on the left at the flex share it
+           always had, the photograph's area on the right
+           at its share, both as ordinary flex children of
+           the view's first line — outside the scroll,
+           never moved, never shrunk. Their sizes, the
+           photograph's rendered fit and the face's place
+           inside it are exactly the resting rules above. */
         .char-side, .char-visual {
           position: relative; top: auto; right: auto; left: auto;
           height: var(--top-h);
         }
-        /* the album list is the page's content, not a
-           scroller: it stands at the view's full width
-           below the first screenful, in the flow, and
-           travels with the page's scroll. The ALBUM
-           heading stands directly above the rows, as
-           before. */
+        /* the album list is the page's one scroller: it
+           stands at the view's full width below the
+           header, taking exactly the height the header
+           leaves, and its rows scroll inside that box —
+           the ALBUM heading stands at the box's top and
+           never scrolls away (it is the list's own fixed
+           head row; see .album-head), and the covers
+           travel under the finger 1:1 beneath it. */
         .album-list {
           /* order 3: in the flow the list stands AFTER the
-             first screenful's two halves (the name column
-             carries order 1 and the photograph's area
-             order 2 in the phone rules above) — as an
-             absolutely placed band its order never
-             mattered, but in the wrapping row it decides
-             the lines, and without it the band would take
-             the first line and push the screenful below
-             the albums. */
+             header's two halves (the name column carries
+             order 1 and the photograph's area order 2 in
+             the phone rules above) — as an absolutely
+             placed band its order never mattered, but in
+             the wrapping row it decides the lines, and
+             without it the band would take the first line
+             and push the header below the albums. */
           position: relative; inset: auto; flex: 0 0 100%;
           order: 3;
-          width: 100%; height: auto;
-          overflow: visible;
+          width: 100%;
+          height: calc(100% - var(--top-h));
+          overflow: hidden;
           padding-top: 0; padding-bottom: 0;
         }
-        .album-rows { overflow: visible; flex: 0 0 auto; padding-bottom: calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .album-rows { overflow-y: auto; overflow-x: hidden; flex: 1 1 auto; min-height: 0; padding-bottom: calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       }
 
       /* ---------- album contents: the grid and the single
@@ -2063,6 +2157,23 @@
           grid-template-columns: repeat(5, 1fr); gap: 4px;
           width: 100%; max-width: 1120px; margin: 0 auto;
         }
+      }
+      /* phones: the grid stands INSET from the screen's
+         edges (owner, 2026-12-14): a band of the view's
+         translucent ground stands at each side, and
+         through it the darkened character page behind
+         shows at the left and right of the grid, exactly
+         as it already did above and below it — the grid
+         no longer touches the edges. The inset is the
+         grid's own padding, so the columns narrow inside
+         it and each cell's definite height — priced from
+         the grid's content-box inline size in container
+         units (see .av-cell) — narrows with them: the
+         cells stay exact 3-by-4 portraits, three across,
+         and the vertical scroll is untouched. Wide
+         screens keep their centred column above. */
+      @media (max-width: 859px) {
+        .av-grid { padding-left: 16px; padding-right: 16px; }
       }
       .av-cell {
         /* the album's photographs stand in 4:3 PORTRAIT
@@ -2216,6 +2327,20 @@
         will-change: transform;
       }
       .pv-slide video.anim { transition: transform .32s cubic-bezier(.22,.8,.3,1); }
+      /* on desktop a video stands slightly SMALLER than
+         its slide (owner, 2026-12-14): at the slide's full
+         size a 16:9 video filled the display area edge to
+         edge and its left and right ends were lost, so the
+         video's box is held inside the slide with a margin
+         on every side and the whole frame — contained in
+         that box, as above — always fits with room to
+         spare. The slide's flex centring keeps the smaller
+         box centred, and the play button, centred on the
+         slide, still lands on the frame's centre. Phones
+         keep the full-size video exactly as they were. */
+      @media (min-width: 860px) {
+        .pv-slide video { width: 88%; height: 88%; }
+      }
       /* the video slide's play button: a quiet circle with
          a triangle at the frame's centre, shown while the
          video is paused and gone while it plays. It is a
@@ -2523,7 +2648,7 @@
            area, the small title and the CHARACTERS head. -->
       <div class="thumb-layer flowpiece">
               <ul class="thumb-list">
-                <li><button class="thumb t1" type="button" data-char-link="tsukasa" aria-label="絢辻詞の紹介へ"><img class="thumb-img" src="photos/54c85af2e8346fa4.jpg" alt="" width="1333" height="2000" style="object-position: 58% 50%" /></button></li>
+                <li><button class="thumb t1" type="button" data-char-link="tsukasa" aria-label="絢辻詞の紹介へ"><img class="thumb-img" src="photos/78bbe9219371d0a4.jpg" alt="" width="1333" height="2000" style="object-position: 50% 50%" /></button></li>
                 <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><img class="thumb-img" src="photos/e58c97ac621eabc4.jpg" alt="" width="1500" height="2000" style="object-position: 50% 39%" /></button></li>
                 <li><button class="thumb t3" type="button" data-char-link="yoshiko" aria-label="津島善子の紹介へ"><img class="thumb-img" src="photos/4e407769776a05d2.jpg" alt="" width="1400" height="2100" style="object-position: 50% 50%" /></button></li>
                 <li><button class="thumb t4" type="button" data-char-link="koyane" aria-label="月岡恋鐘の紹介へ"><img class="thumb-img" src="photos/e507bdd838cacf13.jpg" alt="" width="1200" height="1800" style="object-position: 50% 20%" /></button></li>
@@ -2555,7 +2680,7 @@
       <section class="panel panel-chars" id="panel-characters" aria-label="キャラクター">
         <div class="char-stage">
           <article class="char-view active" id="char-tsukasa">
-            <div class="char-visual c1"><img src="photos/54c85af2e8346fa4.jpg" alt="白背景でカメラを指さす、黒い制服を着た絢辻詞の着ぐるみ（『アマガミ』）" width="1333" height="2000" /></div>
+            <div class="char-visual c1"><img src="photos/78bbe9219371d0a4.jpg" alt="白背景で顎に手を当てた、黒いセーラーブレザーを着た絢辻詞の着ぐるみ（『アマガミ』）" width="1333" height="2000" /></div>
             <div class="char-side">
               <div class="char-info">
                 <h2 class="char-name" aria-label="絢辻 詞"><span class="tx-live" aria-hidden="true">絢辻 詞</span><svg class="tx tx-nd" viewBox="0 0 365.6 135.0" style="width:3.656em;height:1.350em" aria-hidden="true" focusable="false"><path d="M13.9 56.6Q13 54 11.2 51.1Q9.3 48.2 7 45.8Q6.3 45.1 6 44.5Q5.7 44 5.9 43.8Q6 43.7 6.5 43.7Q7.3 43.7 7.9 43.9Q9.9 44.6 11.9 45.4Q13.9 46.2 13.9 46.1L14 45.9Q17.4 36.7 18.8 28.3Q19.1 26.7 20.5 26.7Q21.2 26.7 21.6 26.9Q29.9 30.3 29.9 31.4Q29.9 31.7 29 32.1L28.6 32.2Q27.3 32.6 26.4 33.9Q22.2 40.6 17.3 46.1Q16.7 46.8 16.7 47.5Q16.7 48.3 17.5 49.1Q20.3 51.9 20.3 55Q20.3 56.7 19.4 57.8Q18.4 59 17 59Q16.2 59 15.6 58.7Q14.4 58.2 13.9 56.6ZM94.1 45.2Q94.5 45.7 94.5 46.3Q94.5 47.1 93.5 47.7L92.7 48Q90.9 48.4 90.9 50.4Q90.1 79.8 88.5 94.9Q86.9 110 83.4 114.2Q79.7 118.6 73.5 119.2H73.2Q71.6 119.2 71.3 117.2Q70.8 114.5 69.5 113.4Q67.8 111.9 61.2 110.2Q59.4 109.8 59.4 108.9Q59.4 108.1 61.6 108.3Q70.6 109.3 73.5 109.3Q74.9 109.3 75.7 109Q76.5 108.7 77.4 107.9Q79.9 105.4 81.2 90.7Q82.5 76 83.2 49.3Q83.2 48.3 82.7 47.7Q82.1 47.1 81.1 47.1H53.7Q52 47.1 51.2 48.5Q49.3 51.4 47.7 53.4Q47.2 54.2 47.2 54.7Q47.2 55.7 48.4 56.3L53.2 58.4Q54.3 58.9 55.7 58.9H63.5Q65.1 58.9 66 57.6L66.6 56.7Q66.9 56.3 67.3 55.7Q67.8 55.1 68.2 54.8Q68.5 54.5 68.9 54.5Q69.6 54.5 71.8 56.2Q73.9 58 75.1 59.5Q75.5 59.9 75.5 60.5Q75.5 61.2 74.5 61.9Q72.8 63.2 72.8 64.3V73.6Q73.1 87.1 73.4 93.7V94.1Q73.4 95.5 72.3 96.2Q71.2 96.9 69.7 97.4Q68.1 97.9 66.9 97.9Q65.8 97.9 65.8 95.8V95.5Q65.8 94.5 65.2 93.9Q64.7 93.4 63.7 93.4H56.1Q54 93.4 54 95.4Q54.1 96.2 54.1 97.3L54.2 98.3Q54.2 99.2 53.5 99.9Q52.6 100.6 51.2 101.1Q49.7 101.6 48.2 101.6Q47.3 101.6 46.8 101Q46.3 100.4 46.3 99.6Q46.8 93.8 47 84.3V75.6Q47 67.2 46.2 59.2Q46.1 57.6 44.9 57.6Q44.2 57.6 43.5 58.4Q41.1 60.8 39.8 61.9Q38.8 62.9 38.3 62.9Q37.6 62.9 37.6 62.2Q37.6 61.5 38.2 60.5Q41.8 55.2 45.3 47.2Q47 43.2 48.5 37.9Q50.1 32.6 50.7 28.4Q50.9 26.8 52.3 26.8Q53 26.8 53.4 27Q62.3 30.2 62.3 31.4Q62.3 31.7 61.4 32.1L61 32.2Q59.6 32.8 59 34.2Q57.6 37.5 55.2 41.8Q54.9 42.4 54.9 42.9Q54.9 44.3 56.7 44.3H80.7Q82.3 44.3 83.3 43.1L84.3 41.8Q84.7 41.4 85.2 40.6Q85.8 39.9 86.2 39.5Q86.6 39.2 87 39.2Q87.7 39.2 90.2 41.3Q92.8 43.5 94.1 45.2ZM33 72.6 30.6 73.2Q28.8 73.6 28.8 75.5V92.8Q29 103.7 29.5 114.8V115.3Q29.5 116.7 28.5 117.3Q26.2 119.2 22.8 119.2Q21.9 119.2 21.2 118.6Q20.5 118 20.5 117.2Q20.9 111.3 21.2 105.8Q21.5 100.2 21.6 91.2V77.5Q21.6 75.3 19.3 75.6L12.5 77Q11 77.3 10.7 77.8Q10.7 78 10.4 78.3Q10 78.8 9.5 78.8Q9 78.8 8.6 78.4Q8.1 78 7.9 77.3L6.4 73.2L6.2 72.4Q6.2 70.8 8.1 70.8L14.1 70.6Q15.8 70.6 16.6 69.2Q20.5 62.1 23.5 55.8Q27.8 47 30.2 39Q30.7 37.5 31.9 37.5Q32.4 37.5 33 37.8Q40.9 41.2 40.9 42.4Q40.9 42.8 39.9 43.1L39.4 43.3Q38.1 43.7 37.2 45Q31.4 54.8 20.9 67.9Q20.3 68.6 20.3 69.3Q20.3 69.8 20.7 70.1Q21.1 70.4 21.8 70.4Q24.8 70.4 31.6 70Q32.4 70 32.9 69.6Q33.4 69.2 33.4 68.5Q33.4 68.1 33.1 67.5Q32.2 65.5 31.1 63.7Q30.1 61.8 30.5 61.5Q30.6 61.4 30.9 61.4Q31.5 61.4 32.6 62Q38 65.2 40.5 68.8Q43.1 72.5 43.1 75.7Q43.1 77.8 42.1 79.1Q41.1 80.4 39.6 80.4Q38.8 80.4 37.7 79.8Q36.6 79 36.4 77.6Q36.3 76.7 35.6 74.1Q35 72.1 33 72.6ZM63.7 61.8H56.1Q55.1 61.8 54.5 62.3Q54 62.9 54 63.9V72.8Q54 73.8 54.5 74.3Q55.1 74.9 56.1 74.9H63.7Q64.7 74.9 65.2 74.3Q65.8 73.8 65.8 72.8V63.9Q65.8 62.9 65.2 62.3Q64.7 61.8 63.7 61.8ZM63.7 77.7H56.1Q55.1 77.7 54.5 78.2Q54 78.8 54 79.8V88.3Q54 89.3 54.5 89.8Q55.1 90.4 56.1 90.4H63.7Q64.7 90.4 65.2 89.8Q65.8 89.3 65.8 88.3V79.8Q65.8 78.8 65.2 78.2Q64.7 77.7 63.7 77.7ZM32.5 83.6 32.8 83.5Q33.4 83.5 34.4 84.4Q39.2 88.1 41.4 91.8Q43.6 95.6 43.6 98.9Q43.6 101.2 42.5 102.6Q41.5 104.1 40 104.1Q39 104.1 38.1 103.5Q37 102.9 36.8 101.1Q36.5 97.5 35.4 93.4Q34.2 89.4 32.7 85.8Q31.9 83.8 32.5 83.6ZM11.4 84.2Q11.9 84.2 12.2 84.3L14.6 85Q15.4 85.3 17.1 85.6Q19.9 86.2 19.9 86.9Q19.9 87.4 18.9 87.9L18.6 88Q17.2 88.7 16.8 90.2Q13.4 101.9 7.8 109.8Q6.9 111 6.3 111Q5.5 111 5.5 110.1Q5.5 109.5 5.8 108.6Q6.3 107.4 7.1 104.6Q8.4 100.6 9.2 95.4Q9.9 90.3 9.9 86.1Q9.9 84.2 11.4 84.2ZM190.3 56.5 191.7 54.4Q192.1 53.9 192.8 52.9Q193.4 51.9 193.9 51.4Q194.3 50.9 194.7 50.9Q195.4 50.9 198.6 53.5Q201.8 56.2 203.2 58Q203.7 58.7 203.7 59.2Q203.7 59.8 203.1 60.3Q202.3 60.8 201.2 60.8H177.3Q176.3 60.8 175.8 61.3Q175.2 61.9 175.2 62.9V77.7Q175.4 88.5 175.9 99.8V100.4Q175.9 101.5 175.1 102.3Q174 103.3 172.3 103.9Q170.6 104.6 169 104.6Q168 104.6 167.2 104Q166.5 103.4 166.5 102.6Q166.9 96.7 167.2 91.1Q167.5 85.6 167.6 76.6V62.9Q167.6 61.9 167.1 61.3Q166.5 60.8 165.5 60.8H158.4Q152.3 60.9 145.2 61.9H144.6Q143.2 61.9 142.6 60.6L142.2 59.8Q141.9 59.2 141.9 58.7Q141.9 58 142.4 57.6Q142.9 57.3 143.8 57.4Q147.4 57.7 154.2 57.9H165.5Q166.5 57.9 167.1 57.3Q167.6 56.8 167.6 55.8V47.1Q167.6 37.1 166.7 29.2V28.8Q166.7 27.2 168.1 27.2Q168.3 27.2 169.1 27.4Q173.9 28.8 175.8 29.6Q177.7 30.5 177.7 31.1Q177.7 31.6 176.9 32.1L176.6 32.3Q175.2 33.2 175.2 34.8V55.8Q175.2 56.8 175.8 57.3Q176.3 57.9 177.3 57.9H187.8Q189.4 57.9 190.3 56.5ZM122 29.1Q122.2 28.9 122.8 28.9Q123.6 28.9 124.1 29Q132.1 30.6 135.9 34Q139.8 37.5 139.8 41Q139.8 42.9 138.8 44.1Q137.7 45.3 136.1 45.3Q135.8 45.3 134.8 45.1Q133.6 44.7 132.9 43.2Q131.5 40.2 128.8 36.9Q126.2 33.7 123.2 31Q121.5 29.6 122 29.1ZM118.1 50.2Q118.5 49.8 120.1 49.9Q125.9 50.5 129.6 52.2Q133.3 54 135 56.2Q136.7 58.5 136.7 60.7Q136.7 62.5 135.6 63.7Q134.6 64.9 133 64.9Q132.4 64.9 132.1 64.8Q131.4 64.7 131 64.3Q130.6 63.9 130.1 63.2Q128.5 60.3 125.7 57.3Q122.8 54.3 119.6 52Q117.8 50.6 118.1 50.2ZM129.9 75.4 130.9 73.9Q131.2 73.5 131.8 72.6Q132.3 71.8 132.7 71.4Q133.1 71 133.5 71Q134.2 71 137.1 73.3Q140.1 75.7 141.7 77.5Q142.1 78 142.1 78.5Q142.1 79.3 141.1 79.9Q141.1 79.9 139.6 80.4Q137.7 81 137.7 82.7V98.1Q137.7 99.6 138.7 100.7Q141.9 104.2 145.6 105.9Q149.3 107.6 154.4 108.2Q159.5 108.8 168 108.8Q191.8 108.8 202.9 108.5H203.4Q204.1 108.5 204.6 108.7Q205 108.9 205 109.1Q205 109.4 204.5 109.7Q204 110 203.3 110.4Q200.6 111.8 199.9 114.7Q199.3 116.6 197.6 116.6H168.1Q159.4 116.6 154 115.6Q148.6 114.6 144.7 111.8Q140.8 109.1 137.6 103.7Q137 102.6 136.1 102.6Q135.5 102.6 134.7 103.4Q127.5 111.4 122.9 115.6Q121.7 116.5 121.7 116.8V116.9Q121 117.4 120.3 117.4Q119.5 117.4 119.1 116.6L116.3 111Q116 110.4 116 109.8Q116 108.8 117.3 108.2Q120.5 106.8 128.9 102.6Q130.4 101.7 130.4 100.1V81.8Q130.4 80.8 129.9 80.2Q129.3 79.7 128.3 79.7H125.7Q122.4 79.8 119.2 80.6Q118.9 80.7 118.4 80.7Q117.1 80.7 116.5 79.3L116.2 78.6Q115.9 78 115.9 77.5Q115.9 76.1 117.9 76.3Q120.1 76.5 124.5 76.7H127.4Q129 76.7 129.9 75.4ZM282.4 32.7 283.4 31.2Q283.7 30.8 284.2 29.9Q284.8 29.1 285.2 28.7Q285.6 28.3 286 28.3Q286.8 28.3 289.4 30.5Q291.9 32.7 293.1 34.3Q293.5 34.8 293.5 35.4Q293.5 36.1 292.9 36.6Q292.4 37 291.3 37H281.8Q275.7 37.1 268.6 38.1H268Q266.6 38.1 266 36.8L265.6 36Q265.3 35.4 265.3 34.8Q265.3 34.2 265.8 33.8Q266.3 33.5 267.2 33.6Q270.1 33.9 276 34.1H279.9Q281.5 34.1 282.4 32.7ZM336.3 37.6H314.2Q307.9 37.7 301 38.7H300.5Q299 38.7 298.3 37.4L297.9 36.7Q297.6 36.1 297.6 35.5Q297.6 34.9 298.1 34.5Q298.6 34.2 299.5 34.3Q302.9 34.6 309.8 34.8H335.9Q337.5 34.8 338.4 33.4L339 32.4Q339.3 32 339.8 31.3Q340.2 30.6 340.5 30.3Q340.9 30 341.3 30Q342 30 344.8 32Q347.6 34 349 35.6Q349.5 36.3 349.5 36.7Q349.5 37.5 348.6 38Q348 38.4 347.6 38.5Q345.8 39.2 345.8 40.9V108.4Q345.8 111.5 345.1 113.4Q344.5 115.4 342.4 116.7Q340.3 118 336.3 118.6L335.7 118.7Q334.3 118.7 333.8 116.9Q333.2 114.7 331.7 113.6Q329.2 111.8 324.5 110.9Q322.5 110.6 322.5 109.8Q322.5 109.3 324 109.3Q326.2 109.3 331.4 109.7Q334.4 110 335.9 110Q337.3 110 337.9 109.4Q338.4 108.9 338.4 107.6V39.7Q338.4 38.7 337.9 38.1Q337.3 37.6 336.3 37.6ZM273.3 49.8Q268.9 50 264.9 50.8Q264.7 50.9 264.2 50.9Q262.9 50.9 262.3 49.5L261.9 48.7Q261.6 48.1 261.6 47.5Q261.6 46.9 262.1 46.5Q262.6 46.2 263.5 46.3Q266.9 46.6 273.8 46.8H284.5Q286.1 46.8 287 45.5L288 44Q288.4 43.5 288.9 42.8Q289.3 42.1 289.8 41.6Q290.3 41.1 290.7 41.1Q291.5 41.1 294.1 43.3Q296.7 45.5 297.8 47.1Q298.3 47.8 298.3 48.3Q298.3 48.8 297.9 49.2Q297.2 49.8 295.9 49.8ZM309.9 53.4Q305.8 53.6 302.1 54.4L301.5 54.5Q300.1 54.5 299.4 53.1L299 52.4Q298.7 51.8 298.7 51.3Q298.7 49.8 300.7 50Q304.1 50.3 311 50.5H320Q321.6 50.5 322.5 49.2L323.6 47.6Q324 47.1 324.6 46.2Q325.1 45.4 325.5 45Q325.9 44.6 326.3 44.6Q327 44.6 329.6 46.8Q332.2 49 333.4 50.7Q333.8 51.2 333.8 51.8Q333.8 52.4 333.4 52.8Q332.7 53.4 331.4 53.4ZM274.2 62.6Q271.5 62.7 268.7 63.4Q268.1 63.6 267.8 63.6Q266.6 63.6 265.9 62.3L265.5 61.5Q265.2 60.9 265.2 60.4Q265.2 59.8 265.8 59.4Q266.3 59 267.2 59.1Q270.3 59.4 276.6 59.6H280.9Q282.5 59.6 283.4 58.3L284.3 57Q284.6 56.6 285.1 55.8Q285.7 55.1 286.1 54.7Q286.5 54.3 286.9 54.3Q287.6 54.3 290 56.3Q292.4 58.3 293.5 59.9Q293.9 60.4 293.9 61Q293.9 61.6 293.5 62Q292.7 62.6 291.5 62.6ZM321 63.8 321.8 62.7Q322 62.4 322.5 61.7Q323 61 323.4 60.6Q323.8 60.3 324.2 60.3Q324.9 60.3 327.2 62.2Q329.6 64.1 331 65.7Q331.4 66.2 331.4 66.8Q331.4 67.6 330.4 68.2L329.7 68.5Q328 69.3 328 70.9V78Q328.3 88.2 328.5 93.8V94.3Q328.5 95.7 327.5 96.3Q326.4 97.1 324.9 97.7Q323.3 98.3 322.1 98.3Q321.4 98.3 321 97.6Q320.7 97 320.7 96.5Q320.7 96.2 320.9 95V94.9Q321.1 94.7 321.1 92.5Q321.1 92 320.6 91.7Q320 91.3 319 91.3H310.6Q309.6 91.3 309.1 91.8Q308.5 92.4 308.5 93.4Q308.6 94.3 308.6 95.5V96.3Q308.6 97.5 307.9 98Q307 98.7 305.6 99.2Q304.1 99.7 302.6 99.7Q301.9 99.7 301.5 99.1Q301.1 98.5 301.1 97.7Q301.5 93.5 301.7 87.1V80.7Q301.7 72.1 300.9 64.1V63.7Q300.9 63 301.2 62.6Q301.6 62.2 302.1 62.2Q302.6 62.2 303.2 62.5L307.7 64.5Q309.1 65.1 310.3 65.1H318.5Q320.1 65.1 321 63.8ZM283.4 71.3 284.3 70Q284.6 69.6 285.1 68.8Q285.7 68.1 286.1 67.7Q286.5 67.3 286.9 67.3Q287.6 67.3 290 69.3Q292.4 71.3 293.5 72.9Q293.9 73.3 293.9 74Q293.9 74.6 293.4 75.1Q292.6 75.6 291.5 75.6H281.8Q275.7 75.7 268.6 76.7H268Q266.6 76.7 266 75.4L265.6 74.6Q265.3 74 265.3 73.4Q265.3 72.8 265.8 72.4Q266.3 72.1 267.2 72.2Q270.3 72.5 276.6 72.7H280.9Q282.5 72.7 283.4 71.3ZM308.5 70V86.3Q308.5 87.3 309.1 87.8Q309.6 88.4 310.6 88.4H319Q320 88.4 320.6 87.8Q321.1 87.3 321.1 86.3V70Q321.1 69 320.6 68.4Q320 67.9 319 67.9H310.6Q309.6 67.9 309.1 68.4Q308.5 69 308.5 70ZM272.3 112.9Q272.4 113.7 272.4 114.7V115.5Q272.4 116.8 271.7 117.3Q270.8 118.1 269.3 118.6Q267.8 119.1 266.2 119.1Q265.5 119.1 265.1 118.5Q264.6 117.9 264.6 117.1Q265 113 265.2 106.8V100.6Q265.2 92.3 264.4 84.5V84.1Q264.4 82.6 265.7 82.6Q266.3 82.6 266.7 82.8L271.5 85Q272.8 85.6 274.1 85.6H282.7Q284.3 85.6 285.3 84.3L285.9 83.5Q286.1 83.2 286.6 82.5Q287.1 81.9 287.5 81.6Q287.9 81.3 288.3 81.3Q289 81.3 291.5 83Q294 84.8 295.4 86.3Q295.8 86.8 295.8 87.4Q295.8 88.1 294.9 88.7L294.1 89.1Q293.2 89.5 292.8 90Q292.3 90.5 292.3 91.4V97.9Q292.6 107.4 292.8 112.3V112.8Q292.8 114.2 291.8 114.8Q290.7 115.5 289.1 116Q287.6 116.6 286.3 116.6Q285.5 116.6 285.1 115.9Q284.8 115.3 284.8 114.9Q284.8 114.4 285 113.8Q285.2 112.7 285.2 112Q285.2 111.5 284.6 111.2Q284.1 111 283.1 111H274.4Q273.4 111 272.9 111.5Q272.3 112 272.3 112.9ZM272.3 90.5V106Q272.3 107 272.9 107.5Q273.4 108.1 274.4 108.1H283.1Q284.1 108.1 284.6 107.5Q285.2 107 285.2 106V90.5Q285.2 89.5 284.6 88.9Q284.1 88.4 283.1 88.4H274.4Q273.4 88.4 272.9 88.9Q272.3 89.5 272.3 90.5Z"/></svg><svg class="tx tx-nm" viewBox="0 0 349.6 135.0" style="width:3.496em;height:1.350em" aria-hidden="true" focusable="false"><path d="M13.9 56.6Q13 54 11.2 51.1Q9.3 48.2 7 45.8Q6.3 45.1 6 44.5Q5.7 44 5.9 43.8Q6 43.7 6.5 43.7Q7.3 43.7 7.9 43.9Q9.9 44.6 11.9 45.4Q13.9 46.2 13.9 46.1L14 45.9Q17.4 36.7 18.8 28.3Q19.1 26.7 20.5 26.7Q21.2 26.7 21.6 26.9Q29.9 30.3 29.9 31.4Q29.9 31.7 29 32.1L28.6 32.2Q27.3 32.6 26.4 33.9Q22.2 40.6 17.3 46.1Q16.7 46.8 16.7 47.5Q16.7 48.3 17.5 49.1Q20.3 51.9 20.3 55Q20.3 56.7 19.4 57.8Q18.4 59 17 59Q16.2 59 15.6 58.7Q14.4 58.2 13.9 56.6ZM94.1 45.2Q94.5 45.7 94.5 46.3Q94.5 47.1 93.5 47.7L92.7 48Q90.9 48.4 90.9 50.4Q90.1 79.8 88.5 94.9Q86.9 110 83.4 114.2Q79.7 118.6 73.5 119.2H73.2Q71.6 119.2 71.3 117.2Q70.8 114.5 69.5 113.4Q67.8 111.9 61.2 110.2Q59.4 109.8 59.4 108.9Q59.4 108.1 61.6 108.3Q70.6 109.3 73.5 109.3Q74.9 109.3 75.7 109Q76.5 108.7 77.4 107.9Q79.9 105.4 81.2 90.7Q82.5 76 83.2 49.3Q83.2 48.3 82.7 47.7Q82.1 47.1 81.1 47.1H53.7Q52 47.1 51.2 48.5Q49.3 51.4 47.7 53.4Q47.2 54.2 47.2 54.7Q47.2 55.7 48.4 56.3L53.2 58.4Q54.3 58.9 55.7 58.9H63.5Q65.1 58.9 66 57.6L66.6 56.7Q66.9 56.3 67.3 55.7Q67.8 55.1 68.2 54.8Q68.5 54.5 68.9 54.5Q69.6 54.5 71.8 56.2Q73.9 58 75.1 59.5Q75.5 59.9 75.5 60.5Q75.5 61.2 74.5 61.9Q72.8 63.2 72.8 64.3V73.6Q73.1 87.1 73.4 93.7V94.1Q73.4 95.5 72.3 96.2Q71.2 96.9 69.7 97.4Q68.1 97.9 66.9 97.9Q65.8 97.9 65.8 95.8V95.5Q65.8 94.5 65.2 93.9Q64.7 93.4 63.7 93.4H56.1Q54 93.4 54 95.4Q54.1 96.2 54.1 97.3L54.2 98.3Q54.2 99.2 53.5 99.9Q52.6 100.6 51.2 101.1Q49.7 101.6 48.2 101.6Q47.3 101.6 46.8 101Q46.3 100.4 46.3 99.6Q46.8 93.8 47 84.3V75.6Q47 67.2 46.2 59.2Q46.1 57.6 44.9 57.6Q44.2 57.6 43.5 58.4Q41.1 60.8 39.8 61.9Q38.8 62.9 38.3 62.9Q37.6 62.9 37.6 62.2Q37.6 61.5 38.2 60.5Q41.8 55.2 45.3 47.2Q47 43.2 48.5 37.9Q50.1 32.6 50.7 28.4Q50.9 26.8 52.3 26.8Q53 26.8 53.4 27Q62.3 30.2 62.3 31.4Q62.3 31.7 61.4 32.1L61 32.2Q59.6 32.8 59 34.2Q57.6 37.5 55.2 41.8Q54.9 42.4 54.9 42.9Q54.9 44.3 56.7 44.3H80.7Q82.3 44.3 83.3 43.1L84.3 41.8Q84.7 41.4 85.2 40.6Q85.8 39.9 86.2 39.5Q86.6 39.2 87 39.2Q87.7 39.2 90.2 41.3Q92.8 43.5 94.1 45.2ZM33 72.6 30.6 73.2Q28.8 73.6 28.8 75.5V92.8Q29 103.7 29.5 114.8V115.3Q29.5 116.7 28.5 117.3Q26.2 119.2 22.8 119.2Q21.9 119.2 21.2 118.6Q20.5 118 20.5 117.2Q20.9 111.3 21.2 105.8Q21.5 100.2 21.6 91.2V77.5Q21.6 75.3 19.3 75.6L12.5 77Q11 77.3 10.7 77.8Q10.7 78 10.4 78.3Q10 78.8 9.5 78.8Q9 78.8 8.6 78.4Q8.1 78 7.9 77.3L6.4 73.2L6.2 72.4Q6.2 70.8 8.1 70.8L14.1 70.6Q15.8 70.6 16.6 69.2Q20.5 62.1 23.5 55.8Q27.8 47 30.2 39Q30.7 37.5 31.9 37.5Q32.4 37.5 33 37.8Q40.9 41.2 40.9 42.4Q40.9 42.8 39.9 43.1L39.4 43.3Q38.1 43.7 37.2 45Q31.4 54.8 20.9 67.9Q20.3 68.6 20.3 69.3Q20.3 69.8 20.7 70.1Q21.1 70.4 21.8 70.4Q24.8 70.4 31.6 70Q32.4 70 32.9 69.6Q33.4 69.2 33.4 68.5Q33.4 68.1 33.1 67.5Q32.2 65.5 31.1 63.7Q30.1 61.8 30.5 61.5Q30.6 61.4 30.9 61.4Q31.5 61.4 32.6 62Q38 65.2 40.5 68.8Q43.1 72.5 43.1 75.7Q43.1 77.8 42.1 79.1Q41.1 80.4 39.6 80.4Q38.8 80.4 37.7 79.8Q36.6 79 36.4 77.6Q36.3 76.7 35.6 74.1Q35 72.1 33 72.6ZM63.7 61.8H56.1Q55.1 61.8 54.5 62.3Q54 62.9 54 63.9V72.8Q54 73.8 54.5 74.3Q55.1 74.9 56.1 74.9H63.7Q64.7 74.9 65.2 74.3Q65.8 73.8 65.8 72.8V63.9Q65.8 62.9 65.2 62.3Q64.7 61.8 63.7 61.8ZM63.7 77.7H56.1Q55.1 77.7 54.5 78.2Q54 78.8 54 79.8V88.3Q54 89.3 54.5 89.8Q55.1 90.4 56.1 90.4H63.7Q64.7 90.4 65.2 89.8Q65.8 89.3 65.8 88.3V79.8Q65.8 78.8 65.2 78.2Q64.7 77.7 63.7 77.7ZM32.5 83.6 32.8 83.5Q33.4 83.5 34.4 84.4Q39.2 88.1 41.4 91.8Q43.6 95.6 43.6 98.9Q43.6 101.2 42.5 102.6Q41.5 104.1 40 104.1Q39 104.1 38.1 103.5Q37 102.9 36.8 101.1Q36.5 97.5 35.4 93.4Q34.2 89.4 32.7 85.8Q31.9 83.8 32.5 83.6ZM11.4 84.2Q11.9 84.2 12.2 84.3L14.6 85Q15.4 85.3 17.1 85.6Q19.9 86.2 19.9 86.9Q19.9 87.4 18.9 87.9L18.6 88Q17.2 88.7 16.8 90.2Q13.4 101.9 7.8 109.8Q6.9 111 6.3 111Q5.5 111 5.5 110.1Q5.5 109.5 5.8 108.6Q6.3 107.4 7.1 104.6Q8.4 100.6 9.2 95.4Q9.9 90.3 9.9 86.1Q9.9 84.2 11.4 84.2ZM186.3 56.5 187.7 54.4Q188.1 53.9 188.8 52.9Q189.4 51.9 189.9 51.4Q190.3 50.9 190.7 50.9Q191.4 50.9 194.6 53.5Q197.8 56.2 199.2 58Q199.7 58.7 199.7 59.2Q199.7 59.8 199.1 60.3Q198.3 60.8 197.2 60.8H173.3Q172.3 60.8 171.8 61.3Q171.2 61.9 171.2 62.9V77.7Q171.4 88.5 171.9 99.8V100.4Q171.9 101.5 171.1 102.3Q170 103.3 168.3 103.9Q166.6 104.6 165 104.6Q164 104.6 163.2 104Q162.5 103.4 162.5 102.6Q162.9 96.7 163.2 91.1Q163.5 85.6 163.6 76.6V62.9Q163.6 61.9 163.1 61.3Q162.5 60.8 161.5 60.8H154.4Q148.3 60.9 141.2 61.9H140.6Q139.2 61.9 138.6 60.6L138.2 59.8Q137.9 59.2 137.9 58.7Q137.9 58 138.4 57.6Q138.9 57.3 139.8 57.4Q143.4 57.7 150.2 57.9H161.5Q162.5 57.9 163.1 57.3Q163.6 56.8 163.6 55.8V47.1Q163.6 37.1 162.7 29.2V28.8Q162.7 27.2 164.1 27.2Q164.3 27.2 165.1 27.4Q169.9 28.8 171.8 29.6Q173.7 30.5 173.7 31.1Q173.7 31.6 172.9 32.1L172.6 32.3Q171.2 33.2 171.2 34.8V55.8Q171.2 56.8 171.8 57.3Q172.3 57.9 173.3 57.9H183.8Q185.4 57.9 186.3 56.5ZM118 29.1Q118.2 28.9 118.8 28.9Q119.6 28.9 120.1 29Q128.1 30.6 131.9 34Q135.8 37.5 135.8 41Q135.8 42.9 134.8 44.1Q133.7 45.3 132.1 45.3Q131.8 45.3 130.8 45.1Q129.6 44.7 128.9 43.2Q127.5 40.2 124.8 36.9Q122.2 33.7 119.2 31Q117.5 29.6 118 29.1ZM114.1 50.2Q114.5 49.8 116.1 49.9Q121.9 50.5 125.6 52.2Q129.3 54 131 56.2Q132.7 58.5 132.7 60.7Q132.7 62.5 131.6 63.7Q130.6 64.9 129 64.9Q128.4 64.9 128.1 64.8Q127.4 64.7 127 64.3Q126.6 63.9 126.1 63.2Q124.5 60.3 121.7 57.3Q118.8 54.3 115.6 52Q113.8 50.6 114.1 50.2ZM125.9 75.4 126.9 73.9Q127.2 73.5 127.8 72.6Q128.3 71.8 128.7 71.4Q129.1 71 129.5 71Q130.2 71 133.1 73.3Q136.1 75.7 137.7 77.5Q138.1 78 138.1 78.5Q138.1 79.3 137.1 79.9Q137.1 79.9 135.6 80.4Q133.7 81 133.7 82.7V98.1Q133.7 99.6 134.7 100.7Q137.9 104.2 141.6 105.9Q145.3 107.6 150.4 108.2Q155.5 108.8 164 108.8Q187.8 108.8 198.9 108.5H199.4Q200.1 108.5 200.6 108.7Q201 108.9 201 109.1Q201 109.4 200.5 109.7Q200 110 199.3 110.4Q196.6 111.8 195.9 114.7Q195.3 116.6 193.6 116.6H164.1Q155.4 116.6 150 115.6Q144.6 114.6 140.7 111.8Q136.8 109.1 133.6 103.7Q133 102.6 132.1 102.6Q131.5 102.6 130.7 103.4Q123.5 111.4 118.9 115.6Q117.7 116.5 117.7 116.8V116.9Q117 117.4 116.3 117.4Q115.5 117.4 115.1 116.6L112.3 111Q112 110.4 112 109.8Q112 108.8 113.3 108.2Q116.5 106.8 124.9 102.6Q126.4 101.7 126.4 100.1V81.8Q126.4 80.8 125.8 80.2Q125.3 79.7 124.3 79.7H121.7Q118.4 79.8 115.2 80.6Q114.9 80.7 114.4 80.7Q113.1 80.7 112.5 79.3L112.2 78.6Q111.9 78 111.9 77.5Q111.9 76.1 113.9 76.3Q116.1 76.5 120.5 76.7H123.4Q125 76.7 125.9 75.4ZM270.4 32.7 271.4 31.2Q271.7 30.8 272.2 29.9Q272.8 29.1 273.2 28.7Q273.6 28.3 274 28.3Q274.8 28.3 277.4 30.5Q279.9 32.7 281.1 34.3Q281.5 34.8 281.5 35.4Q281.5 36.1 280.9 36.6Q280.4 37 279.3 37H269.8Q263.7 37.1 256.6 38.1H256Q254.6 38.1 254 36.8L253.6 36Q253.3 35.4 253.3 34.8Q253.3 34.2 253.8 33.8Q254.3 33.5 255.2 33.6Q258.1 33.9 264 34.1H267.9Q269.5 34.1 270.4 32.7ZM324.3 37.6H302.2Q295.9 37.7 289 38.7H288.5Q287 38.7 286.3 37.4L285.9 36.7Q285.6 36.1 285.6 35.5Q285.6 34.9 286.1 34.5Q286.6 34.2 287.5 34.3Q290.9 34.6 297.8 34.8H323.9Q325.5 34.8 326.4 33.4L327 32.4Q327.3 32 327.8 31.3Q328.2 30.6 328.5 30.3Q328.9 30 329.3 30Q330 30 332.8 32Q335.6 34 337 35.6Q337.5 36.3 337.5 36.7Q337.5 37.5 336.6 38Q336 38.4 335.6 38.5Q333.8 39.2 333.8 40.9V108.4Q333.8 111.5 333.1 113.4Q332.5 115.4 330.4 116.7Q328.3 118 324.3 118.6L323.7 118.7Q322.3 118.7 321.8 116.9Q321.2 114.7 319.7 113.6Q317.2 111.8 312.5 110.9Q310.5 110.6 310.5 109.8Q310.5 109.3 312 109.3Q314.2 109.3 319.4 109.7Q322.4 110 323.9 110Q325.3 110 325.9 109.4Q326.4 108.9 326.4 107.6V39.7Q326.4 38.7 325.9 38.1Q325.3 37.6 324.3 37.6ZM261.3 49.8Q256.9 50 252.9 50.8Q252.7 50.9 252.2 50.9Q250.9 50.9 250.3 49.5L249.9 48.7Q249.6 48.1 249.6 47.5Q249.6 46.9 250.1 46.5Q250.6 46.2 251.5 46.3Q254.9 46.6 261.8 46.8H272.5Q274.1 46.8 275 45.5L276 44Q276.4 43.5 276.9 42.8Q277.3 42.1 277.8 41.6Q278.3 41.1 278.7 41.1Q279.5 41.1 282.1 43.3Q284.7 45.5 285.8 47.1Q286.3 47.8 286.3 48.3Q286.3 48.8 285.9 49.2Q285.2 49.8 283.9 49.8ZM297.9 53.4Q293.8 53.6 290.1 54.4L289.5 54.5Q288.1 54.5 287.4 53.1L287 52.4Q286.7 51.8 286.7 51.3Q286.7 49.8 288.7 50Q292.1 50.3 299 50.5H308Q309.6 50.5 310.5 49.2L311.6 47.6Q312 47.1 312.6 46.2Q313.1 45.4 313.5 45Q313.9 44.6 314.3 44.6Q315 44.6 317.6 46.8Q320.2 49 321.4 50.7Q321.8 51.2 321.8 51.8Q321.8 52.4 321.4 52.8Q320.7 53.4 319.4 53.4ZM262.2 62.6Q259.5 62.7 256.7 63.4Q256.1 63.6 255.8 63.6Q254.6 63.6 253.9 62.3L253.5 61.5Q253.2 60.9 253.2 60.4Q253.2 59.8 253.8 59.4Q254.3 59 255.2 59.1Q258.3 59.4 264.6 59.6H268.9Q270.5 59.6 271.4 58.3L272.3 57Q272.6 56.6 273.1 55.8Q273.7 55.1 274.1 54.7Q274.5 54.3 274.9 54.3Q275.6 54.3 278 56.3Q280.4 58.3 281.5 59.9Q281.9 60.4 281.9 61Q281.9 61.6 281.5 62Q280.7 62.6 279.5 62.6ZM309 63.8 309.8 62.7Q310 62.4 310.5 61.7Q311 61 311.4 60.6Q311.8 60.3 312.2 60.3Q312.9 60.3 315.2 62.2Q317.6 64.1 319 65.7Q319.4 66.2 319.4 66.8Q319.4 67.6 318.4 68.2L317.7 68.5Q316 69.3 316 70.9V78Q316.3 88.2 316.5 93.8V94.3Q316.5 95.7 315.5 96.3Q314.4 97.1 312.9 97.7Q311.3 98.3 310.1 98.3Q309.4 98.3 309 97.6Q308.7 97 308.7 96.5Q308.7 96.2 308.9 95V94.9Q309.1 94.7 309.1 92.5Q309.1 92 308.6 91.7Q308 91.3 307 91.3H298.6Q297.6 91.3 297.1 91.8Q296.5 92.4 296.5 93.4Q296.6 94.3 296.6 95.5V96.3Q296.6 97.5 295.9 98Q295 98.7 293.6 99.2Q292.1 99.7 290.6 99.7Q289.9 99.7 289.5 99.1Q289.1 98.5 289.1 97.7Q289.5 93.5 289.7 87.1V80.7Q289.7 72.1 288.9 64.1V63.7Q288.9 63 289.2 62.6Q289.6 62.2 290.1 62.2Q290.6 62.2 291.2 62.5L295.7 64.5Q297.1 65.1 298.3 65.1H306.5Q308.1 65.1 309 63.8ZM271.4 71.3 272.3 70Q272.6 69.6 273.1 68.8Q273.7 68.1 274.1 67.7Q274.5 67.3 274.9 67.3Q275.6 67.3 278 69.3Q280.4 71.3 281.5 72.9Q281.9 73.3 281.9 74Q281.9 74.6 281.4 75.1Q280.6 75.6 279.5 75.6H269.8Q263.7 75.7 256.6 76.7H256Q254.6 76.7 254 75.4L253.6 74.6Q253.3 74 253.3 73.4Q253.3 72.8 253.8 72.4Q254.3 72.1 255.2 72.2Q258.3 72.5 264.6 72.7H268.9Q270.5 72.7 271.4 71.3ZM296.5 70V86.3Q296.5 87.3 297.1 87.8Q297.6 88.4 298.6 88.4H307Q308 88.4 308.6 87.8Q309.1 87.3 309.1 86.3V70Q309.1 69 308.6 68.4Q308 67.9 307 67.9H298.6Q297.6 67.9 297.1 68.4Q296.5 69 296.5 70ZM260.3 112.9Q260.4 113.7 260.4 114.7V115.5Q260.4 116.8 259.7 117.3Q258.8 118.1 257.3 118.6Q255.8 119.1 254.2 119.1Q253.5 119.1 253.1 118.5Q252.6 117.9 252.6 117.1Q253 113 253.2 106.8V100.6Q253.2 92.3 252.4 84.5V84.1Q252.4 82.6 253.7 82.6Q254.3 82.6 254.7 82.8L259.5 85Q260.8 85.6 262.1 85.6H270.7Q272.3 85.6 273.3 84.3L273.9 83.5Q274.1 83.2 274.6 82.5Q275.1 81.9 275.5 81.6Q275.9 81.3 276.3 81.3Q277 81.3 279.5 83Q282 84.8 283.4 86.3Q283.8 86.8 283.8 87.4Q283.8 88.1 282.9 88.7L282.1 89.1Q281.2 89.5 280.8 90Q280.3 90.5 280.3 91.4V97.9Q280.6 107.4 280.8 112.3V112.8Q280.8 114.2 279.8 114.8Q278.7 115.5 277.1 116Q275.6 116.6 274.3 116.6Q273.5 116.6 273.1 115.9Q272.8 115.3 272.8 114.9Q272.8 114.4 273 113.8Q273.2 112.7 273.2 112Q273.2 111.5 272.6 111.2Q272.1 111 271.1 111H262.4Q261.4 111 260.9 111.5Q260.3 112 260.3 112.9ZM260.3 90.5V106Q260.3 107 260.9 107.5Q261.4 108.1 262.4 108.1H271.1Q272.1 108.1 272.6 107.5Q273.2 107 273.2 106V90.5Q273.2 89.5 272.6 88.9Q272.1 88.4 271.1 88.4H262.4Q261.4 88.4 260.9 88.9Q260.3 89.5 260.3 90.5Z"/></svg></h2>
@@ -3612,38 +3737,41 @@
            wide slice cannot also hold is the bow's
            top — the face is what this framing
            protects, as the owner asked.
-           (Tsukasa's region was re-measured on her new
-           photograph (owner, 2026-12-13 — the white-
-           background full-length frame, 1333 x 2000,
-           pointing at the camera, that is now both her
-           thumbnail and her page photo, replacing the
-           earlier DSC03162 frame): her face stands at
-           about 45.6%–68.9% of the width, her bangs at
-           about 16.5% of the height and her chin at about
-           28.6%. The region keeps the old photograph's
-           framing proportions — aspect about 1.3, bangs
-           to chin about 38% of its height — running
-           from 6.0% to 37.8% of the height, with the
-           thumbnail's object-position centring the
-           narrower windows on her face, so the face is
-           never cut at any width. On 2026-12-14 the
-           owner asked for her face to stand a little
-           further left in the thumbnail, so the
-           region's width was shifted right by 3% of
-           the frame — it now runs from 23.2% to 85.3%
-           of the width, carrying her face about 5% of
-           the region's width leftward inside the
-           window on wide screens — and the
-           object-position's horizontal value was eased
-           from 50% to 58%, which places the phone
-           slice's window a touch further right inside
-           the region and carries her face the same way
-           there, still well clear of both edges. Her
-           page rendering is untouched: the region and
-           the object-position are the thumbnail's
-           alone.) */
+           (Tsukasa's photograph is the earlier
+           DSC03162 frame again (owner, 2026-12-14 —
+           restored at the owner's word over the
+           pointing-at-the-camera frame that replaced
+           it on 2026-12-13: the black sailor blazer,
+           a hand at her chin, on white; the file's
+           EXIF orientation is applied, so it stands
+           1333 x 2000 as before, and it is both her
+           thumbnail and her page photo as before).
+           Her face stands at about 34.4%–69.4% of
+           the width, her bangs at about 17.3% of the
+           height and her chin at about 29.4%. The
+           region restores the framing this photograph
+           carried before: the same proportions the
+           2026-12-13 note recorded for it — aspect
+           about 1.3, bangs to chin about 38% of the
+           region's height, the bangs about a third
+           of the way down the region — centred on
+           her face, running from 21.9% to 84.0% of
+           the width and from 6.8% to 38.6% of the
+           height, with the thumbnail's object-position
+           back at 50% 50%: the face-a-little-further-
+           left shift asked for on the replaced
+           photograph (the region pushed right, the
+           object-position eased to 58%) is NOT
+           applied to this one. With the position
+           centred, the narrower phone window takes
+           the region's centred slice and her face
+           stands whole and centred there too, well
+           clear of both edges at every width. Her
+           page rendering is untouched: the region
+           and the object-position are the
+           thumbnail's alone.) */
         var FOOTPRINTS = {
-          tsukasa: [0.232, 0.060, 0.853, 0.378],
+          tsukasa: [0.219, 0.068, 0.840, 0.386],
           hifumi: [0.0, 0.0, 1.0, 0.64],
           yoshiko: [0.0, 0.0, 1.0, 0.527],
           koyane: [0.0, 0.096, 0.952, 0.584],
@@ -3720,20 +3848,27 @@
           
         }
         /* the character page's scroller (owner,
-           2026-12-14): on phones the page scrolls as ONE
-           page — the panel itself is the scroller, and the
-           name column, the photograph and the album list
-           all travel with it together. (The fixed-header
-           structure of 2026-12-13 — the header standing
-           outside the scroll, the album list scrolling
-           separately beneath it, and the header shrinking
-           with that scroll, turning portrait photographs
-           landscape as it went — was cancelled by the
-           owner and is removed in full.) On wide screens
-           the panel does not scroll and its scrollTop
-           simply stays 0, so every caller built on this
-           reads and writes the right element in both
-           worlds. */
+           2026-12-14, re-specified): on phones the header
+           — photograph, name, red rule, work title — now
+           stands FIXED at the top and the album list below
+           it is the page's only scroller, scrolling inside
+           its own box (see the phone block in the
+           stylesheet); the panel itself does not scroll at
+           all, on any screen. (This is the fixed-header
+           structure WITHOUT the 2026-12-13 parts that were
+           cancelled the same day they shipped and again
+           removed in full: no scroll-driven shrink of the
+           header, no portrait-to-landscape conversion of
+           the photograph, no gap strip.) The panel's
+           scrollTop therefore simply stays 0 in both
+           worlds, and every caller built on this — the
+           swipe judgement's script-driven scroll, the
+           scroll-first return — reads a page that is
+           always at its top: the scroll-first return never
+           has anywhere to scroll back from, and a return
+           begun from the header starts its morph from the
+           resting geometry directly, exactly as a return
+           from the top always has. */
         function activeCharScroller() {
           return charPanel;
         }
@@ -6606,6 +6741,60 @@
         function gridSwipeEnd() { gridSwipe = null; }
         albumView.addEventListener("pointerup", gridSwipeEnd);
         albumView.addEventListener("pointercancel", gridSwipeEnd);
+        /* a downward pull at the grid's very top is the
+           grid's second way back (owner, 2026-12-14): the
+           grid scrolls vertically, so the pull is honoured
+           only while the grid stands scrolled all the way
+           up — a touch that begins there and travels
+           clearly downward, with the content never having
+           scrolled during the gesture, steps back to the
+           album selection on the character page. A gesture
+           that begins away from the top, or that scrolls
+           the content at any point, is the scroll's alone,
+           exactly as before: mid-scroll positions always
+           keep the ordinary scroll. The step back is the
+           margin tap's own (see closeAlbumAnimated): the
+           same fade, and through it the same history step
+           — closeAlbum consumes the visit's pushed entries
+           as the fade lands — so the pull, the margin tap
+           and the browser's back all arrive at the same
+           place by the same road. The listeners are
+           passive: the pull never has to fight the scroll,
+           because at the top a downward drag has no scroll
+           to take (the grid's overscroll containment keeps
+           it from chaining anywhere else). */
+        var gridPull = null;
+        albumGrid.addEventListener("touchstart", function (e) {
+          if (e.touches.length !== 1 || !albumView.classList.contains("open") || avVisualLevel() !== 1) { gridPull = null; return; }
+          gridPull = {
+            x: e.touches[0].clientX, y: e.touches[0].clientY,
+            atTop: albumGrid.scrollTop <= 0, scrolled: false, fired: false
+          };
+        }, { passive: true });
+        albumGrid.addEventListener("touchmove", function (e) {
+          if (!gridPull || gridPull.fired || e.touches.length !== 1) { return; }
+          /* any travel of the content itself — the finger
+             first dragged the grid up, or the grid was
+             never at its top — makes the gesture the
+             scroll's for its whole remainder, however far
+             down it later runs. */
+          if (albumGrid.scrollTop > 2) { gridPull.scrolled = true; }
+          if (!gridPull.atTop || gridPull.scrolled) { return; }
+          var pdx = e.touches[0].clientX - gridPull.x;
+          var pdy = e.touches[0].clientY - gridPull.y;
+          if (pdy > 64 && pdy > Math.abs(pdx) * 1.7) {
+            gridPull.fired = true;
+            /* swallow the click this touch would otherwise
+               land on a cell as the finger lifts, as the
+               grid's rightward swipe does. */
+            gridSwiped = true;
+            window.setTimeout(function () { gridSwiped = false; }, 350);
+            closeAlbumAnimated();
+          }
+        }, { passive: true });
+        function gridPullEnd() { gridPull = null; }
+        albumGrid.addEventListener("touchend", gridPullEnd, { passive: true });
+        albumGrid.addEventListener("touchcancel", gridPullEnd, { passive: true });
         /* the wheel scrolls the grid from anywhere in the
            view, the margins included (owner, 2026-12-13):
            the grid is the view's only scroller, but it does
@@ -6745,6 +6934,21 @@
             if (m.poster) { vid.poster = m.poster; }
             vid.setAttribute("playsinline", "");
             vid.preload = "metadata";
+            /* a video loops by default (owner, 2026-12-14):
+               it plays back from the start when it ends,
+               on every screen. On desktop it also carries
+               the browser's own controls, whose bar is the
+               seek bar — the visitor can drag the position
+               (and pause, mute or go full-screen) from it;
+               the stage's gesture code leaves presses on
+               that bar to the browser (see the pointerdown
+               handler). Phones keep the control-free video
+               they have always had: a tap there still plays
+               and pauses through the page's own gesture. */
+            vid.loop = true;
+            try {
+              if (window.matchMedia("(min-width: 860px)").matches) { vid.controls = true; }
+            } catch (err) { /* no media queries: the video simply stays control-free */ }
             vid.draggable = false;
             vid.setAttribute("aria-label", label);
             s.appendChild(vid);
@@ -6853,6 +7057,117 @@
           if (avHistLevel > 1 && !avHistApplying) { avHistLevel = 1; }
         }
         document.getElementById("photoViewBack").addEventListener("click", closePhoto);
+
+        /* ---------- the left-edge swipe: the browser's
+           back gesture, taken by the page where the page
+           can take it (owner's trial, 2026-12-14) ----------
+           On phones, a touch that begins in the thin band
+           at the screen's left edge and drags clearly
+           rightward is treated as the page's own back: once
+           it crosses its threshold, the screen that stands
+           open steps back through EXACTLY the wrapper its
+           on-screen back uses — closePhoto for the single
+           photograph, closeAlbum for the grid,
+           closeCharacters for a character page, backHome
+           for the select screen — so the step consumes the
+           same history entry and lands in the same popstate
+           handler, with the same reverse animation, as a
+           tap on the back control or the page's own return
+           swipe. And when Safari's own edge gesture wins
+           the touch instead and steps the history itself,
+           the landing is that same popstate handler running
+           that same direct close: the two roads were
+           already one at the landing, and this detector
+           only adds the road's start on the page's side.
+           Where an existing swipe judgement already owns
+           the gesture, the detector stands down and lets
+           it decide, untouched: the select screen's --p
+           drag (which follows the finger exactly, edge
+           drags included, and springs home or back by its
+           own projection), the character page's return
+           swipe judgement, the grid's own rightward swipe
+           and the single view's gesture handling. The
+           detector fires only where none of those has the
+           gesture — a character page whose return swipe is
+           not armed for this touch (the page scrolled so
+           the photograph's region is off screen, above
+           all), where it fills a real gap — and it never
+           fires from inside the character page's album
+           band, whose touches are the album scroll's by
+           the standing fence. On the top screen it does
+           nothing: nothing of the page's stands above the
+           top screen, so an edge drag there is the
+           browser's own business (leaving the site).
+           The listeners are passive and never
+           preventDefault: the page cannot promise to beat
+           Safari's gesture negotiation, and it does not
+           try to — when Safari takes the gesture, the
+           touches simply stop arriving (or a touchcancel
+           lands), the detector resets, and the popstate
+           landing above still runs the same close. What
+           the real device makes of that negotiation can
+           only be confirmed on the device itself. */
+        var edgeBack = null;
+        document.addEventListener("touchstart", function (e) {
+          if (!phoneMq.matches || e.touches.length !== 1) { edgeBack = null; return; }
+          var et = e.touches[0];
+          if (et.clientX > 24) { edgeBack = null; return; }
+          edgeBack = {
+            x: et.clientX, y: et.clientY, fired: false,
+            inAlbumBand: !!(e.target && e.target.closest && e.target.closest(".album-list"))
+          };
+        }, { passive: true });
+        document.addEventListener("touchmove", function (e) {
+          if (!edgeBack || edgeBack.fired || e.touches.length !== 1) { return; }
+          var et = e.touches[0];
+          var edx = et.clientX - edgeBack.x;
+          var edy = et.clientY - edgeBack.y;
+          if (edx < 56 || edx < Math.abs(edy) * 1.6) { return; }
+          var elvl = avVisualLevel();
+          if (elvl === 2) {
+            /* the single view's own gestures own a drag
+               they have taken; a dismissal flight already
+               running owns it too. */
+            if (pvGesture || pvReturnAnim) { return; }
+            edgeBack.fired = true;
+            closePhoto();
+            return;
+          }
+          if (elvl === 1) {
+            /* the grid's own rightward swipe is set on
+               every pointerdown over the view, so it owns
+               this gesture and decides it by its own bar;
+               fire only if it somehow never took. */
+            if (gridSwipe) { return; }
+            edgeBack.fired = true;
+            closeAlbum();
+            return;
+          }
+          if (charPanel.classList.contains("active")) {
+            if (edgeBack.inAlbumBand) { edgeBack = null; return; }
+            /* the return swipe judgement owns any drag it
+               has armed — its release decides, spring-back
+               included, exactly as for any other start. */
+            if (charSwipe || morphBusy || charReturnScrollPending) { return; }
+            edgeBack.fired = true;
+            closeCharacters();
+            return;
+          }
+          if (mainEl.classList.contains("entered")) {
+            /* the --p drag owns an edge drag on the select
+               screen — it is already following this finger —
+               and a glide already running owns its landing. */
+            if (drag || animId !== null || morphBusy) { return; }
+            edgeBack.fired = true;
+            backHome();
+            return;
+          }
+          /* the top screen: left alone, as above. */
+          edgeBack = null;
+        }, { passive: true });
+        function edgeBackEnd() { edgeBack = null; }
+        document.addEventListener("touchend", edgeBackEnd, { passive: true });
+        document.addEventListener("touchcancel", edgeBackEnd, { passive: true });
         function updatePhotoChrome() {
           photoPrevBtn.classList.toggle("is-off", pv.index <= 0);
           photoNextBtn.classList.toggle("is-off", pv.index >= pv.photos.length - 1);
@@ -6980,6 +7295,19 @@
           /* the video slide's play button is a control of
              its own: a tap on it never starts a page gesture. */
           if (e.target && e.target.closest && e.target.closest(".pv-play")) { return; }
+          /* the desktop video's own control bar (see
+             buildSlideMedia) belongs to the browser: a press
+             along the video's bottom edge — where the bar
+             stands — seeks or works the native controls, so
+             it never starts a page gesture and the stage
+             never captures the pointer away from the bar's
+             own drag. Presses higher on the frame keep the
+             page's gestures, the tap to play and pause
+             among them. */
+          if (e.target && e.target.tagName === "VIDEO" && e.target.controls) {
+            var vRect = e.target.getBoundingClientRect();
+            if (e.clientY >= vRect.bottom - 56) { return; }
+          }
           try { photoStage.setPointerCapture(e.pointerId); } catch (err) { /* capture is a nicety */ }
           pvPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (pvPointers.size === 1) {
