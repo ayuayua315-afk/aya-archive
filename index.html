@@ -1138,18 +1138,13 @@
       .panel-chars.active { animation: fadein .42s cubic-bezier(.22,.8,.3,1) both; }
       @media (prefers-reduced-motion: reduce) { .panel-chars.active { animation: none; } }
       .panel-chars.swiping { animation: none; }
-      /* the return swipe moves the WHOLE panel as one
-         sheet (owner, 2026-12-13, the whole-page spec,
-         after the iOS Photos app's way back): the panel
-         itself follows the finger and shrinks around its
-         centre, so no element can slide out from behind
-         another or be cut off by the panel's own black —
-         the failure the old per-element drag showed on a
-         leftward swipe, where the name and work title slid
-         left and were clipped at the screen's edge while
-         the photograph and the album grid stayed put. */
-      .panel-chars { transform-origin: 50% 50%; }
-      .panel-chars.swiping { will-change: transform; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); }
+      /* the return swipe moves the shared elements
+         themselves — the photograph, the name and the
+         work title — with the finger (see the swipe code
+         in the script): the panel itself never moves, so
+         its black ground stays exactly where it stands
+         for the whole drag, and on release the same
+         elements fly home in the shared-element morph. */
       .panel-chars.morphing { pointer-events: none; }
       /* while a shared-element morph is flying (owner,
          2026-12-13, restored): the character panel paints
@@ -1909,10 +1904,13 @@
         background: var(--bg); color: var(--ink);
         overscroll-behavior: contain;
       }
-      /* the single view's return swipe likewise moves the
-         whole view as one sheet around its centre (see the
-         whole-page note at .panel-chars.swiping). */
-      .photo-view { background: #000; transform-origin: 50% 50%; }
+      /* the single view's return swipe moves the
+         photograph itself, in the X app's manner: the
+         photograph follows the finger, shrinking as it
+         goes, while the view's black ground fades away
+         over the album grid beneath (see pvDismissVisual
+         in the script). */
+      .photo-view { background: #000; }
       /* while an album is open, the album-selection
          screen — the character page with its album list —
          shows faintly behind it (owner, 2026-12-13): the
@@ -4346,7 +4344,9 @@
           }
           if (charPanel.classList.contains("active") && avVisualLevel() === 0) {
             charHistApplying = true;
-            try { closeCharactersDirect(); }
+            var popHandoff = pendingCharHandoff;
+            pendingCharHandoff = null;
+            try { closeCharactersDirect(popHandoff); }
             finally { charHistApplying = false; }
           }
           charHistLevel = 0;
@@ -4731,10 +4731,18 @@
            screen step down together. With no entry to
            consume (the push was refused, or the handler is
            already running) the page closes directly. */
+        /* a return swipe's drag offset, held across the
+           history step below: closeCharacters consumes the
+           visit's entry and lets the popstate handler run
+           the return, and the handler reads the offset from
+           here so the morph still starts from exactly
+           where the finger left the elements. */
+        var pendingCharHandoff = null;
         function closeCharacters(handoff) {
           if (!charHistApplying && charHistEnabled && charHistLevel >= 1 && charPanel.classList.contains("active")) {
+            pendingCharHandoff = handoff || null;
             try { window.history.back(); return; }
-            catch (err) { /* fall through to the direct close */ }
+            catch (err) { pendingCharHandoff = null; /* fall through to the direct close */ }
           }
           closeCharactersDirect(handoff);
           if (!charHistApplying && charHistLevel > 0) { charHistLevel = 0; charHistName = null; }
@@ -4801,7 +4809,7 @@
              screen coming back underneath. Reduced
              motion, or a flight that cannot be measured,
              falls back to the no-flight return below. */
-          if (!panelCommitClose && !reduceMotion.matches && runCloseMorph(handoff)) { return; }
+          if (!reduceMotion.matches && runCloseMorph(handoff)) { return; }
           /* No-flight return: the shared elements dock back
              into their thumbnail with no flight, the select
              page becomes the panel again, and it fades in
@@ -4809,19 +4817,6 @@
              arrived with. Input is held only for the fade,
              through the same morphBusy gate as before. */
           morphBusy = true;
-          /* a whole-page swipe commit lands here (see
-             commitCharPanel): the sheet has already flown
-             away over the destination it revealed, so the
-             commit animation is cancelled, the panel's
-             inline sheet styles are cleared for its next
-             opening, and the panel swap below simply makes
-             the already-visible destination the screen. */
-          if (panelCommitClose) {
-            panelCommitClose = false;
-            charRevealOn = false;
-            if (charCommitAnim) { try { charCommitAnim.cancel(); } catch (err) { /* already gone */ } charCommitAnim = null; }
-            clearCharPanelVisual();
-          }
           undockSharedToThumb(currentCharName);
           topPanel.classList.remove("no-fade");
           showPanel("top");
@@ -4880,32 +4875,26 @@
            is judged exactly like one beginning on the
            picture itself, and the rest of the page above
            the album band answers the same horizontal rule.
-           THE WHOLE PAGE MOVES (owner, 2026-12-13, the
-           whole-page spec, after the iOS Photos app's way
-           back — this supersedes the same day's per-element
-           drag): while the gesture lasts, the character
-           PANEL ITSELF — photograph, name column, album
-           list and all — follows the finger as one sheet,
-           in the drag's own direction, and shrinks around
-           its centre by the drag's length, with the select
-           screen (the destination) revealed underneath it
-           from the moment the swipe engages, showing around
-           the shrinking sheet. Because the page moves as
-           one body, no element can slide out from behind
-           another or be cut off by the page's own black —
-           the failure the per-element drag showed on a
-           leftward swipe, where the name and work title
-           slid left and were clipped at the screen's edge
-           while the photograph and the album grid stayed
-           put. On release past the threshold (or with a
-           clear flick in the drag's own direction) the
-           sheet keeps shrinking and fading in the finger's
-           direction until the destination stands alone
-           (see commitCharPanel below); releasing short of
-           it hands the offset and velocity to a spring that
-           glides the whole sheet back to its full size and
-           place, and a finger landing mid-glide picks the
-           sheet up at the glide's own offset.
+           THE SHARED ELEMENTS MOVE (owner, 2026-12-13,
+           restored the same day at the owner's word,
+           superseding the whole-page sheet experiment):
+           while the gesture lasts, the page's shared
+           elements — the photograph, the name and the
+           work title — follow the finger in the drag's
+           own direction, translated by the finger's
+           travel and nothing more: the panel itself, its
+           black ground and the album list never move. On
+           release past the threshold (or with a clear
+           flick in the drag's own direction) the offset
+           is handed over to the same shared-element morph
+           the back button runs, which flies the elements
+           home into their thumbnail from exactly where
+           the finger left them (see runCloseMorph's
+           handoff); releasing short of it hands the
+           offset and velocity to a spring that glides the
+           elements back to their places, and a finger
+           landing mid-glide picks the elements up at the
+           glide's own offset.
            The panel scrolls as one page, and the panel's
            overscroll is contained, so the browser's own
            pull-to-refresh never engages here.
@@ -4946,91 +4935,41 @@
         var charSwipe = null;
         var charSpring = null;
         var suppressCharClick = false;
-        /* the whole-page sheet's paint and its destination
-           reveal (owner, 2026-12-13, the whole-page spec):
-           paintCharPanel writes ONE transform on the panel
-           itself — the finger's offset plus a shrink that
-           grows with the drag's length (down to 0.70 at a
-           pull of 28% of the screen height — lightened,
-           owner, 2026-12-13: at the earlier 55% pace a full
-           swipe had barely shrunk the sheet, so the progress
-           now runs about twice as fast and a short pull
-           already reads as a clear shrink) and a corner
-           radius that grows with it, so the sheet reads as
-           a page being carried away over the screen beneath
-           it, exactly as in the Photos app. The destination
-           (the select screen) is brought back underneath the
-           panel when a swipe engages — the top panel made
-           active again and the document flow restored, the
-           same state runCloseMorph sets up at its start —
-           and is put away again when a swipe settles back
-           or hands over to the scroll, so at rest the page
-           behind is exactly as hidden as it always was. */
-        var charRevealOn = false;
-        var panelCommitClose = false;
-        var charCommitAnim = null;
-        function revealCharDestination() {
-          if (charRevealOn) { return; }
-          charRevealOn = true;
-          topPanel.classList.add("no-fade");
-          topPanel.classList.add("active");
-          restoreFlow();
+        /* the drag's paint (owner, 2026-12-13, restored):
+           paintCharDrag writes ONE translation on each of
+           the shared elements — the photograph, the name
+           and the work title, gathered into charDragEls at
+           the touch's start — so the three travel together
+           with the finger, in the drag's own direction, at
+           exactly the finger's travel: no shrink, no panel
+           motion, nothing else on the page moves. At rest
+           on the page the three carry no transform of their
+           own (see textsHome and the photograph's resting
+           rule), so the translation is the whole of their
+           dragged state, and clearing it puts them back
+           exactly where the page had them. */
+        var charDragEls = [];
+        function paintCharDrag(dx, dy) {
+          var tr = "translate(" + dx + "px, " + dy + "px)";
+          charDragEls.forEach(function (el) { el.style.transform = tr; });
         }
-        function hideCharDestination() {
-          if (!charRevealOn) { return; }
-          charRevealOn = false;
-          if (!charPanel.classList.contains("active")) { return; }
-          topPanel.classList.remove("active");
-          hideFlow();
-        }
-        function paintCharPanel(dx, dy) {
-          var h = window.innerHeight || 800;
-          var d = Math.sqrt(dx * dx + dy * dy);
-          var t = Math.min(1, d / (h * 0.28));
-          var sc = 1 - t * 0.30;
-          charPanel.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
-          charPanel.style.borderRadius = (t * 30) + "px";
-        }
-        function clearCharPanelVisual() {
-          charPanel.style.removeProperty("transform");
-          charPanel.style.removeProperty("border-radius");
-          charPanel.style.removeProperty("opacity");
+        function clearCharDrag() {
+          charDragEls.forEach(function (el) { el.style.removeProperty("transform"); });
         }
         function stopCharSpring(clear) {
           if (!charSpring) { return; }
           window.cancelAnimationFrame(charSpring.id);
-          if (clear) { clearCharPanelVisual(); }
+          if (clear) { clearCharDrag(); }
           charSpring = null;
         }
-        /* a completed swipe lets go (owner, 2026-12-13,
-           the whole-page spec): the sheet keeps travelling
-           in the finger's own direction, shrinking further
-           (to 0.62) and fading out over the destination it
-           has already revealed, and only once it is gone
-           does the ordinary way back run — with the
-           panelCommitClose flag up, so the close takes the
-           no-flight path: the destination is already on
-           screen underneath, and a shared-element morph
-           measured against a sheet that has flown away
-           would only snap the page back into view. The
-           flag and the animation are cleared on that path
-           (see closeCharactersDirect). */
-        function commitCharPanel(dx, dy) {
-          panelCommitClose = true;
-          if (reduceMotion.matches) { closeCharacters(); return; }
-          var h = window.innerHeight || 800;
-          var d = Math.sqrt(dx * dx + dy * dy) || 1;
-          var tx = dx + (dx / d) * h * 0.16;
-          var ty = dy + (dy / d) * h * 0.16;
-          try {
-            charCommitAnim = charPanel.animate([
-              { transform: charPanel.style.transform || ("translate(" + dx + "px, " + dy + "px) scale(1)"), opacity: "1", borderRadius: charPanel.style.borderRadius || "0px" },
-              { transform: "translate(" + tx + "px, " + ty + "px) scale(0.62)", opacity: "0", borderRadius: "34px" }
-            ], { duration: 300, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
-          } catch (err) { charCommitAnim = null; }
-          if (!charCommitAnim) { charPanel.style.opacity = "0"; }
-          window.setTimeout(function () { closeCharacters(); }, 290);
-        }
+        /* a completed swipe lets go by handing its offset
+           to the ordinary way back (see endCharSwipe
+           below): the drag's inline translations are
+           cleared first, and runCloseMorph starts its
+           flight from the handed-over offset instead, so
+           the elements pass from the finger's drag into
+           the morph's flight with no frame between them
+           rendered at rest. */
         /* the momentum glide for the script-driven scroll
            (see the mechanism note above): when a drag the
            handler scrolled itself is released with speed,
@@ -5061,8 +5000,8 @@
         }
         /* the glide back after a short swipe: a critically
            damped spring whose initial velocity is the finger's
-           own at release, so the sheet keeps moving
-           at the speed the finger left it and decelerates
+           own at release, so the dragged elements keep moving
+           at the speed the finger left them and decelerate
            into place — no pause at zero speed, no second
            start. A new touch picks the glide up where it is
            (see the touchstart below). */
@@ -5086,12 +5025,11 @@
               st.vy += (-K * st.y - C * st.vy) * h;
               st.y += st.vy * h;
             }
-            paintCharPanel(st.x, st.y);
+            paintCharDrag(st.x, st.y);
             if (Math.abs(st.x) < 0.6 && Math.abs(st.y) < 0.6 && Math.abs(st.vx) < 24 && Math.abs(st.vy) < 24) {
               charSpring = null;
               charPanel.classList.remove("swiping");
-              clearCharPanelVisual();
-              hideCharDestination();
+              clearCharDrag();
               return;
             }
             st.id = window.requestAnimationFrame(frame);
@@ -5129,7 +5067,7 @@
              the state below is built on is the one the
              finger actually found. */
           stopCharScrollAnim();
-          if (e.touches.length !== 1 || !phoneMq.matches || morphBusy || panelCommitClose || !charPanel.classList.contains("active")) { charSwipe = null; return; }
+          if (e.touches.length !== 1 || !phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { charSwipe = null; return; }
           if (e.target && e.target.closest && e.target.closest(".album-list")) { charSwipe = null; return; }
           /* the swipe is armed wherever the photograph's
              region is on screen (owner, 2026-12-13): the
@@ -5197,10 +5135,21 @@
              swipe state), so the page's scroll is not
              lost — it is the handler's, from the start. */
           e.preventDefault();
-          /* no element list is built any more: the drag
-             moves the panel itself as one sheet (see
-             paintCharPanel above), photograph, texts and
-             album list together. */
+          /* the element list is built here, at the start:
+             the drag moves the page's shared elements —
+             the photograph, the name and the work title —
+             and nothing else (see paintCharDrag above).
+             The photograph's element itself takes no touch
+             (see the phone rules in the stylesheet: the
+             image is pointer-events: none there), so the
+             touch that arms this judgement always lands on
+             the region around it, never on the element the
+             drag is about to move. */
+          var Sdrag = SHARED[currentCharName];
+          charDragEls = [];
+          if (Sdrag) {
+            [Sdrag.img, Sdrag.name, Sdrag.work].forEach(function (el) { if (el) { charDragEls.push(el); } });
+          }
           /* a finger landing while the glide back is still
              running picks the elements up at the glide's
              current offset, so the catch is as seamless as
@@ -5233,8 +5182,7 @@
           };
           if (wasGliding) {
             charPanel.classList.add("swiping");
-            revealCharDestination();
-            paintCharPanel(baseX, baseY);
+            paintCharDrag(baseX, baseY);
           }
           /* NOT passive: the claim at the touch's start
              (see the claim note above) preventDefaults
@@ -5304,11 +5252,6 @@
               charSwipe.mode = "swipe";
               charSwipe.active = true;
               charPanel.classList.add("swiping");
-              /* the destination comes up underneath the
-                 sheet from this first engaged frame, so it
-                 is already there as the sheet shrinks away
-                 from the screen's edges. */
-              revealCharDestination();
             } else if (my < 0 && amy > 14 && amy > amx * 1.15) {
               /* the drag is the scroll's: re-anchor here,
                  so the travel spent undecided is consumed
@@ -5345,7 +5288,7 @@
           }
           charSwipe.dx = dx; charSwipe.dy = dy;
           charSwipe.s = Math.sqrt(dx * dx + dy * dy);
-          paintCharPanel(dx, dy);
+          paintCharDrag(dx, dy);
         }, { passive: false });
         function endCharSwipe() {
           if (!charSwipe) { return; }
@@ -5400,14 +5343,21 @@
              finger was travelling. */
           var vs = s > 0 ? (vx * dx + vy * dy) / s : 0;
           var complete = s > w * 0.09 || (s > 24 && vs > 0.22);
-          /* the sheet's offset is not dropped at the
-             release: it is handed to the commit flight (or
-             to the glide-back spring), which carries it
-             from its very first frame, so nothing snaps
-             back and nothing restarts from rest. */
+          /* the drag's offset is not dropped at the
+             release: on completion it is handed to the
+             morph (see closeCharacters' handoff), which
+             starts its flight from it, and on a short
+             release to the glide-back spring — either way
+             it carries on from its very first frame, so
+             nothing snaps back and nothing restarts from
+             rest. On completion the inline translations
+             come off first: the morph measures the
+             elements at their resting places and applies
+             the offset itself as its flight's first frame. */
           if (complete) {
             charPanel.classList.remove("swiping");
-            commitCharPanel(dx, dy);
+            clearCharDrag();
+            closeCharacters({ dx: dx, dy: dy });
           } else {
             springCharBack(dx, dy, vx, vy);
           }
@@ -6556,14 +6506,16 @@
            renewed request): the gestures are axis-locked —
            paging to the horizontal, the dismissal to the
            downward directions (straight down and both
-           downward diagonals), in the manner of the iOS
-           Photos app's way back (owner, 2026-12-13, the
-           whole-page spec): the WHOLE VIEW follows the
-           finger as one sheet, shrinking as it goes, with
-           the album grid behind it showing around the
-           sheet, and letting go past the threshold steps
-           back to the grid while a shorter pull glides the
-           sheet back to its full size and place. The axis is judged over the
+           downward diagonals), in the manner of the X app
+           (owner, 2026-12-13, restored the same day,
+           superseding the whole-page sheet experiment):
+           the PHOTOGRAPH ITSELF follows the finger,
+           shrinking and moving with it, while the view's
+           black ground fades away over the album grid
+           standing open beneath it, and letting go past
+           the threshold steps back to the grid while a
+           shorter pull glides the photograph back to its
+           full size and place. The axis is judged over the
            gesture's whole travel and re-judged until it
            resolves (see the move handler), so a slightly
            diagonal pull-down still dismisses once its
@@ -6689,8 +6641,8 @@
               /* downward drags — straight down and both
                  downward diagonals — are the dismissal,
                  in the return swipe's five directions as
-                 on the character page (owner, 2026-12-13,
-                 the whole-page spec): a downward travel
+                 on the character page (owner, 2026-12-13):
+                 a downward travel
                  past 18px that is at least 0.45× the
                  sideways travel resolves to the dismissal,
                  so a diagonal pull-down steps back to the
@@ -6707,43 +6659,59 @@
             else { layoutTrack(false, 0, 0); }
           }
         });
-        /* the dismissal's visuals are the whole-page
-           sheet's, painted by pvDismissVisual below (see
-           the whole-page note there). */
+        /* the dismissal's visuals are the photograph's
+           own, painted by pvDismissVisual below (see the
+           X-style note there). */
         function pvPlayBtn(media) {
           if (!media || !media.parentElement) { return null; }
           return media.parentElement.querySelector(".pv-play");
         }
-        /* the whole-page sheet (owner, 2026-12-13, the
-           whole-page spec, superseding the same day's
-           photograph-only dismissal): pvDismissVisual
-           paints one drag position on the VIEW ITSELF —
-           the whole single-photograph page (photograph,
-           head, navigation circles and its black ground
-           together) translated with the finger in the
-           drag's own direction and shrunk around its
-           centre by the drag's length, with a corner
-           radius growing alongside — so the album grid
-           standing open beneath the view shows around the
-           shrinking sheet, exactly as in the Photos app.
-           The photograph itself is never transformed by
-           the dismissal any more, so nothing inside the
-           sheet can slide against anything else or be cut
-           by the view's own black. The dismissal runs only
-           at the resting zoom: the gesture that drives it
-           is the paging mode, which a zoomed photograph
-           never enters (it pans instead), so the sheet's
-           transform never fights the zoom's. */
+        /* the X-style dismissal (owner, 2026-12-13,
+           restored the same day, superseding the
+           whole-page sheet experiment): pvDismissVisual
+           paints one drag position on the PHOTOGRAPH
+           ITSELF — the current slide's media translated
+           with the finger in the drag's own direction and
+           shrunk around its centre by the drag's length —
+           while the view's black ground fades toward
+           transparent over the same progress, so the album
+           grid standing open beneath the view shows
+           through around the travelling photograph, and
+           the view's chrome (the head, the navigation
+           circles) fades with the ground. A video slide's
+           play button rides the same transform, so it
+           never parts from its photograph. The view itself
+           is never transformed: nothing but the photograph
+           moves. The dismissal runs only at the resting
+           zoom: the gesture that drives it is the paging
+           mode, which a zoomed photograph never enters (it
+           pans instead), so the dismissal's transform never
+           fights the zoom's — at the resting zoom the
+           media's own transform is the identity the zoom
+           left there. */
         var pvCommitAnim = null;
         function pvDismissVisual(dx, dy, animate) {
           var h = photoStage.clientHeight || window.innerHeight;
           var dist = Math.sqrt(dx * dx + dy * dy);
-          var t = Math.min(1, dist / (h * 0.28));
+          var t = Math.min(1, dist / (h * 0.55));
           var sc = 1 - t * 0.30;
-          photoView.style.transition = animate ? "transform .34s cubic-bezier(.22,.8,.3,1), border-radius .34s ease" : "none";
-          photoView.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
-          photoView.style.borderRadius = (t * 30) + "px";
-          photoView.style.overflow = "hidden";
+          var tr = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
+          var trans = animate ? "transform .34s cubic-bezier(.22,.8,.3,1)" : "none";
+          var media = pv.imgs[pv.index];
+          if (media) {
+            media.style.transition = trans;
+            media.style.transform = tr;
+            var pb = pvPlayBtn(media);
+            if (pb) { pb.style.transition = trans; pb.style.transform = tr; }
+          }
+          photoView.style.transition = animate ? "background-color .34s ease" : "none";
+          photoView.style.backgroundColor = "rgba(0, 0, 0, " + (1 - t) + ")";
+          var head = photoView.querySelector(".pv-head");
+          if (head) { head.style.transition = animate ? "opacity .34s ease" : "none"; head.style.opacity = String(1 - t); }
+          photoPrevBtn.style.transition = animate ? "opacity .34s ease" : "none";
+          photoNextBtn.style.transition = animate ? "opacity .34s ease" : "none";
+          photoPrevBtn.style.opacity = String(1 - t);
+          photoNextBtn.style.opacity = String(1 - t);
         }
         function pvDismissCleanup() {
           if (pvCommitAnim) { try { pvCommitAnim.cancel(); } catch (err) { /* already gone */ } pvCommitAnim = null; }
@@ -6762,25 +6730,44 @@
           var media = pv.imgs[pv.index];
           var pb = media ? pvPlayBtn(media) : null;
           if (pb) { pb.style.removeProperty("transform"); pb.style.removeProperty("opacity"); pb.style.removeProperty("transition"); }
+          /* the photograph's own drag traces (the X-style
+             dismissal above): its transform and transition
+             come off too, so the slide rests exactly as
+             the zoom left it. */
+          if (media) { media.style.removeProperty("transform"); media.style.removeProperty("transition"); }
         }
-        /* a short pull lets go: the whole sheet glides
+        /* a short pull lets go: the photograph glides
            back to its full size and place on a soft spring
-           curve, and every inline trace is taken away once
-           it has landed. */
+           curve, the black ground and the chrome fade back
+           in with it, and every inline trace is taken away
+           once it has landed. */
         function pvDismissSettle() {
-          photoView.style.transition = "transform .45s cubic-bezier(.3,.9,.3,1.08), border-radius .45s ease";
-          photoView.style.transform = "translate(0px, 0px) scale(1)";
-          photoView.style.borderRadius = "0px";
+          var media = pv.imgs[pv.index];
+          if (media) {
+            media.style.transition = "transform .45s cubic-bezier(.3,.9,.3,1.08)";
+            media.style.transform = "translate(0px, 0px) scale(1)";
+            var pb = pvPlayBtn(media);
+            if (pb) { pb.style.transition = "transform .45s cubic-bezier(.3,.9,.3,1.08)"; pb.style.transform = "translate(0px, 0px) scale(1)"; }
+          }
+          photoView.style.transition = "background-color .45s ease";
+          photoView.style.backgroundColor = "rgba(0, 0, 0, 1)";
+          var head = photoView.querySelector(".pv-head");
+          if (head) { head.style.transition = "opacity .45s ease"; head.style.opacity = "1"; }
+          photoPrevBtn.style.transition = "opacity .45s ease";
+          photoNextBtn.style.transition = "opacity .45s ease";
+          photoPrevBtn.style.opacity = "1";
+          photoNextBtn.style.opacity = "1";
           window.setTimeout(pvDismissCleanup, 480);
         }
-        /* a full pull lets go: the sheet keeps the
+        /* a full pull lets go: the photograph keeps the
            finger's own motion — travelling on in the
-           drag's direction, shrinking further (to 0.6)
-           and fading — and once it is gone the view steps
-           back to the grid, the same rung the back button
-           takes. The close's own cleanup (closePhotoDirect
-           runs pvDismissCleanup) cancels the flight and
-           clears the traces, so the view reopens clean. */
+           drag's direction, shrinking further and fading —
+           while the ground finishes fading away over the
+           grid, and once it is gone the view steps back to
+           the grid, the same rung the back button takes.
+           The close's own cleanup (closePhotoDirect runs
+           pvDismissCleanup) cancels the flight and clears
+           the traces, so the view reopens clean. */
         function pvDismissCommit(dx, dy) {
           var reducePv = false;
           try { reducePv = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reducePv = false; }
@@ -6789,17 +6776,24 @@
           var dist = Math.sqrt(dx * dx + dy * dy) || 1;
           var tx = dx + (dx / dist) * h * 0.16;
           var ty = dy + (dy / dist) * h * 0.16;
-          try {
-            pvCommitAnim = photoView.animate([
-              { transform: photoView.style.transform || ("translate(" + dx + "px, " + dy + "px) scale(1)"), opacity: "1", borderRadius: photoView.style.borderRadius || "0px" },
-              { transform: "translate(" + tx + "px, " + ty + "px) scale(0.6)", opacity: "0", borderRadius: "34px" }
-            ], { duration: 300, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
-          } catch (err) { pvCommitAnim = null; }
-          if (!pvCommitAnim) { photoView.style.opacity = "0"; }
+          var media = pv.imgs[pv.index];
+          if (media) {
+            try {
+              pvCommitAnim = media.animate([
+                { transform: media.style.transform || ("translate(" + dx + "px, " + dy + "px) scale(1)"), opacity: "1" },
+                { transform: "translate(" + tx + "px, " + ty + "px) scale(0.7)", opacity: "0" }
+              ], { duration: 280, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
+            } catch (err) { pvCommitAnim = null; }
+            if (!pvCommitAnim) { media.style.opacity = "0"; }
+            var pb = pvPlayBtn(media);
+            if (pb) { pb.style.transition = "opacity .28s ease"; pb.style.opacity = "0"; }
+          }
+          photoView.style.transition = "background-color .28s ease";
+          photoView.style.backgroundColor = "rgba(0, 0, 0, 0)";
           window.setTimeout(function () {
             closePhoto();
             window.setTimeout(function () { if (photoView.classList.contains("open")) { pvDismissCleanup(); } }, 700);
-          }, 290);
+          }, 270);
         }
         /* ---------- the margin tap's flight home ----------
            A tap on the black margin around the photograph
@@ -6966,15 +6960,15 @@
           /* a downward drag that locked to the dismissal
              is judged on the drag's own length, in
              whichever of the downward directions it
-             travelled (owner, 2026-12-13, the whole-page
-             spec, as on the character page): past 9%
+             travelled (owner, 2026-12-13, as on the
+             character page): past 9%
              of the stage's height of downward travel, or
              a drag length past 14% of it, or a shorter
              drag with a real flick along its own direction
-             behind it — the sheet is let go and the view
-             steps back to the grid; anything less glides
-             the whole sheet back to its full size and
-             place. */
+             behind it — the photograph is let go and the
+             view steps back to the grid; anything less
+             glides the photograph back to its full size
+             and place. */
           if (wasGesture.axis === "v") {
             var stageH = photoStage.clientHeight || window.innerHeight;
             var vx2 = 0, vy = 0;
