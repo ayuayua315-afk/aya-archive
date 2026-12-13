@@ -4950,8 +4950,12 @@
            reveal (owner, 2026-12-13, the whole-page spec):
            paintCharPanel writes ONE transform on the panel
            itself — the finger's offset plus a shrink that
-           grows with the drag's length (down to 0.76 at a
-           pull of 55% of the screen height) and a corner
+           grows with the drag's length (down to 0.70 at a
+           pull of 28% of the screen height — lightened,
+           owner, 2026-12-13: at the earlier 55% pace a full
+           swipe had barely shrunk the sheet, so the progress
+           now runs about twice as fast and a short pull
+           already reads as a clear shrink) and a corner
            radius that grows with it, so the sheet reads as
            a page being carried away over the screen beneath
            it, exactly as in the Photos app. The destination
@@ -4982,10 +4986,10 @@
         function paintCharPanel(dx, dy) {
           var h = window.innerHeight || 800;
           var d = Math.sqrt(dx * dx + dy * dy);
-          var t = Math.min(1, d / (h * 0.55));
-          var sc = 1 - t * 0.24;
+          var t = Math.min(1, d / (h * 0.28));
+          var sc = 1 - t * 0.30;
           charPanel.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
-          charPanel.style.borderRadius = (t * 26) + "px";
+          charPanel.style.borderRadius = (t * 30) + "px";
         }
         function clearCharPanelVisual() {
           charPanel.style.removeProperty("transform");
@@ -5296,7 +5300,7 @@
              is the close's own affair. */
           if (charSwipe.mode === "undecided") {
             var amx = Math.abs(mx), amy = Math.abs(my);
-            if ((amx > 10 && amx > amy * 1.15) || (my > 12 && my > amx * 0.45 && Math.sqrt(mx * mx + my * my) > 16)) {
+            if ((amx > 8 && amx > amy * 1.15) || (my > 9 && my > amx * 0.45 && Math.sqrt(mx * mx + my * my) > 12)) {
               charSwipe.mode = "swipe";
               charSwipe.active = true;
               charPanel.classList.add("swiping");
@@ -5395,7 +5399,7 @@
              spring both continue in the direction the
              finger was travelling. */
           var vs = s > 0 ? (vx * dx + vy * dy) / s : 0;
-          var complete = s > w * 0.18 || (s > 40 && vs > 0.35);
+          var complete = s > w * 0.09 || (s > 24 && vs > 0.22);
           /* the sheet's offset is not dropped at the
              release: it is handed to the commit flight (or
              to the glide-back spring), which carries it
@@ -5572,6 +5576,16 @@
                 var swapTmp = photos[5];
                 photos[5] = photos[6];
                 photos[6] = swapTmp;
+              }
+              /* the 2018_0318 album's display order is
+                 hand-set (owner, 2026-12-13): its first
+                 photograph moves to the third place — the
+                 order runs 002, 003, 001. Only the ledger's
+                 order changes; the files themselves are
+                 untouched, and the cover becomes the new
+                 first photograph (002). */
+              if (s[0] === "2018_0318" && photos.length >= 3) {
+                photos.push(photos.shift());
               }
               return { cover: photos[0], pos: "50% 20%", photos: photos };
             });
@@ -6685,8 +6699,8 @@
                  that bar, still pages to the neighbouring
                  photograph, and an upward drag never
                  resolves to anything. */
-              if (dy > 18 && adyA > adxA * 0.45) { pvGesture.axis = "v"; }
-              else if (adxA > 18 && adxA > adyA * 1.3) { pvGesture.axis = "h"; }
+              if (dy > 10 && adyA > adxA * 0.45) { pvGesture.axis = "v"; }
+              else if (adxA > 10 && adxA > adyA * 1.3) { pvGesture.axis = "h"; }
             }
             if (pvGesture.axis === "h") { layoutTrack(false, dx, 0); }
             else if (pvGesture.axis === "v") { pvDismissVisual(dx, dy, false); }
@@ -6724,11 +6738,11 @@
         function pvDismissVisual(dx, dy, animate) {
           var h = photoStage.clientHeight || window.innerHeight;
           var dist = Math.sqrt(dx * dx + dy * dy);
-          var t = Math.min(1, dist / (h * 0.55));
-          var sc = 1 - t * 0.24;
+          var t = Math.min(1, dist / (h * 0.28));
+          var sc = 1 - t * 0.30;
           photoView.style.transition = animate ? "transform .34s cubic-bezier(.22,.8,.3,1), border-radius .34s ease" : "none";
           photoView.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
-          photoView.style.borderRadius = (t * 26) + "px";
+          photoView.style.borderRadius = (t * 30) + "px";
           photoView.style.overflow = "hidden";
         }
         function pvDismissCleanup() {
@@ -6953,9 +6967,9 @@
              is judged on the drag's own length, in
              whichever of the downward directions it
              travelled (owner, 2026-12-13, the whole-page
-             spec, as on the character page): past a fifth
+             spec, as on the character page): past 9%
              of the stage's height of downward travel, or
-             a drag length past 30% of it, or a shorter
+             a drag length past 14% of it, or a shorter
              drag with a real flick along its own direction
              behind it — the sheet is let go and the view
              steps back to the grid; anything less glides
@@ -6971,7 +6985,7 @@
             }
             var dragLen = Math.sqrt(wasGesture.dx * wasGesture.dx + wasGesture.dy * wasGesture.dy);
             var vAlong = dragLen > 0 ? (vx2 * wasGesture.dx + vy * wasGesture.dy) / dragLen : 0;
-            if (wasGesture.dy > stageH * 0.2 || dragLen > stageH * 0.3 || (dragLen > 56 && vAlong > 0.45)) { pvDismissCommit(wasGesture.dx, wasGesture.dy); }
+            if (wasGesture.dy > stageH * 0.09 || dragLen > stageH * 0.14 || (dragLen > 32 && vAlong > 0.28)) { pvDismissCommit(wasGesture.dx, wasGesture.dy); }
             else { pvDismissSettle(); }
             return;
           }
