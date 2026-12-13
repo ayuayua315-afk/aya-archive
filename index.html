@@ -614,31 +614,11 @@
         scroll-snap-align: start; scroll-margin-top: var(--list-top);
         border-bottom: 1px solid rgba(236, 234, 240, .10);
       }
-      /* each row's index number, wide screens only: a
-         quiet Cormorant figure standing at the row's left,
-         level with the CHARACTERS head's text (the layer's
-         own left inset), centred on the row's height. It
-         is a flex item of the row, outside the button —
-         the button narrows by its column and every
-         measurement the script takes (the button's rect,
-         its padding line, the photo's box) reads the
-         narrower button as it finds it. Phone rows are
-         too tight for the column and keep the texts and
-         the photograph alone. */
-      @media (min-width: 860px) {
-        .thumb-list li::before {
-          content: ""; flex: 0 0 54px; align-self: center;
-          font-family: "Cormorant Garamond", serif; font-size: .85rem; font-weight: 500;
-          letter-spacing: .22em; color: var(--gray-soft);
-          pointer-events: none;
-        }
-        .thumb-list li:nth-child(1)::before { content: "01"; }
-        .thumb-list li:nth-child(2)::before { content: "02"; }
-        .thumb-list li:nth-child(3)::before { content: "03"; }
-        .thumb-list li:nth-child(4)::before { content: "04"; }
-        .thumb-list li:nth-child(5)::before { content: "05"; }
-        .thumb-list li:nth-child(6)::before { content: "06"; }
-      }
+      /* no index numbers on the select rows (owner,
+         2026-12-13): the "01"–"06" figures that stood at
+         each row's left are removed — a row is the name,
+         the work title and the photograph alone, and the
+         button takes the row's full width again. */
       /* ---------- centre-based select layout (desktop) ----------
          Inside the centred stage (see --stage-w / --cx on
          :root): the entered title stands at the stage's left
@@ -828,17 +808,30 @@
          briefly carried is removed, and each box is the one
          solid tone — the former gradient's resting mid
          colour — across its whole area. */
-      /* no coloured box anywhere (owner, 2026-12-13): the
-         grounds are transparent in every place they live —
-         in the thumbnail, in flight, and docked in the
-         character page's photo area — so no character-colour
-         panel ever stands behind a photograph. */
-      .thumb-ground.g1 { background: transparent; }
-      .thumb-ground.g2 { background: transparent; }
-      .thumb-ground.g3 { background: transparent; }
-      .thumb-ground.g4 { background: transparent; }
-      .thumb-ground.g5 { background: transparent; }
-      .thumb-ground.g6 { background: transparent; }
+      /* the character colours are restored (owner,
+         2026-12-13, restoring the box-era morph spec):
+         each ground carries its character's flat tone
+         again, so the ground's flight in a morph — the
+         panel that travels between the thumbnail's box
+         and the photo area's box — is visible as it was
+         when the thumbnails had their boxes. The RESTING
+         pages stay boxless, exactly as the owner asked
+         when the boxes were removed: the ground reads
+         transparent while it rests in its thumbnail (the
+         .thumb rule below) and while it is docked in the
+         photo area (the .char-visual rule below) — the
+         colour shows only while the element is in flight,
+         a child of the character panel, where neither
+         resting rule reaches it. The tones are the box
+         era's assignments in the site's dark register:
+         Tsukasa gray, Hifumi rose, Yoshiko blue, Koyane
+         purple, Totori warm amber, Ayumu pink. */
+      .thumb-ground.g1 { background: #26262b; }
+      .thumb-ground.g2 { background: #332228; }
+      .thumb-ground.g3 { background: #1f2733; }
+      .thumb-ground.g4 { background: #292333; }
+      .thumb-ground.g5 { background: #33291d; }
+      .thumb-ground.g6 { background: #3a2530; }
       /* on the select screen itself the ground shows
          NOTHING (owner, 2026-12-13): the character selection
          is a portfolio index — the page's plain black, the
@@ -855,6 +848,14 @@
          flight and the visit, and it docks home transparent
          again at the return flight's last frame. */
       .thumb .thumb-ground { background: transparent; }
+      /* docked in the photo area the ground is likewise
+         transparent at rest (owner, 2026-12-13): no
+         coloured box stands behind the photograph on the
+         character page, on phones exactly as on wide
+         screens — the character colour exists only in
+         the ground's flight between the two pages (see
+         the g1–g6 note above). */
+      .char-visual .thumb-ground { background: transparent; }
       /* the character's name NEVER wraps (owner,
          2026-12-12): it is one line on the character page,
          and that same one line is what the thumbnail shows —
@@ -1100,11 +1101,17 @@
          frames are at rest. */
       .morph-frame-el {
         position: fixed; z-index: 0; pointer-events: none;
-        /* no frame line (owner, 2026-12-13): the flight
-           element still travels with a morph, but it draws
-           nothing — there is no line to land on at either
-           end, the resting frames having been removed. */
-        border: none;
+        /* the frame line flies again (owner, 2026-12-13,
+           restoring the box-era morph spec): the flight
+           element carries the resting frames' own design —
+           a 1px line in the page ink at a breath of
+           opacity — and travels between the thumbnail's
+           frame rect and the photo area's frame rect. The
+           RESTING frames themselves stay removed, as the
+           owner asked: neither the thumbnail nor the
+           character page (phones included) draws a line
+           at rest; the line exists only in the flight. */
+        border: 1px solid rgba(236, 234, 240, .30);
       }
       /* the shared ground in flight needs no rule of its own:
          it is the thumbnail's own .thumb-ground element, held
@@ -1737,6 +1744,15 @@
         overscroll-behavior: contain;
       }
       .photo-view { background: #000; }
+      /* while an album is open, the album-selection
+         screen — the character page with its album list —
+         shows faintly behind it (owner, 2026-12-13): the
+         grid's ground is the page black at a reduced
+         opacity, so the page beneath ghosts through the
+         grid's margins and gaps instead of being cut off
+         by a solid screen. The single-photograph view
+         above it keeps its solid black. */
+      .album-view { background: rgba(10, 10, 12, .84); }
       .album-view.open, .photo-view.open { display: flex; }
       @media (prefers-reduced-motion: no-preference) {
         .album-view.open { animation: fadein .35s cubic-bezier(.22,.8,.3,1) both; }
@@ -2269,9 +2285,12 @@
            back is a return swipe on phones (right, down, or
            diagonal) and, on wide screens, a click anywhere
            that is neither the photograph nor the album list.
-           Opening one is a portfolio page change: the index
-           and this page swap as whole pages with a fade —
-           nothing flies between them. No header. -->
+           Opening one is a shared-element morph (owner,
+           2026-12-13, restored to the box-era spec): the
+           ground, the photograph, the name, the work title,
+           the title and the red rule fly between the
+           thumbnail and this page — see the morph section
+           of the script. No header. -->
       <section class="panel panel-chars" id="panel-characters" aria-label="キャラクター">
         <div class="char-stage">
           <article class="char-view active" id="char-tsukasa">
@@ -3750,7 +3769,19 @@
             }
           });
           if (pending <= 0) { cleanup(); }
-          window.setTimeout(cleanup, MORPH_MS + 700);
+          /* the hard cap stands close behind the flight's
+             own length (owner's report, 2026-12-13): a
+             finished promise can stall behind a busy main
+             thread — the album covers decoding as the page
+             lands, above all — and with the cap far behind
+             the flight, the morph's last frame (the flying
+             elements held over the select screen, the title
+             on the name's place) lingered on screen long
+             past the flight itself and read as a broken,
+             doubled page. At MORPH_MS + 90 the landing is
+             forced almost as soon as the flight ends,
+             promise or no promise. */
+          window.setTimeout(cleanup, MORPH_MS + 90);
         }
         /* The work title under a name wraps ONLY at the word
            boundaries marked with <wbr> in the titles, and the
@@ -4419,11 +4450,16 @@
                rect to the character name's glyph rect on
                the page — the same spot in the left column —
                on the same clock and easing as every other
-               element. */
+               element, FADING OUT as it goes (owner's
+               report, 2026-12-13): the two texts share the
+               spot, so an unfaded title glyph would lie
+               over the arriving name's glyphs for the
+               flight's whole second half and read as a
+               doubled, broken heading. */
             if (titleStart && titleGlyph && titleStart.width > 0 && titleGlyph.width > 0) {
               var titleDestBox = titleBoxFor(titleStart, titleGlyph, nameDestText);
               titleAnim = heroTitle.animate(
-                [{ transform: "translate(0px, 0px) scale(1, 1)" }, { transform: flipFrom(heroTitle, titleStart, titleDestBox) }],
+                [{ transform: "translate(0px, 0px) scale(1, 1)", opacity: "1" }, { transform: flipFrom(heroTitle, titleStart, titleDestBox), opacity: "0" }],
                 { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
             }
             var flightAnims = [imgAnim, groundAnim, frameFlight.anim, nameAnim, workAnim, ruleAnim, titleAnim];
@@ -4442,6 +4478,17 @@
               groundIntoVisual(S);
               if (ruleStart && marker) { dockRuleInChar(marker); }
               else if (ruleStart) { dockRuleHome(); }
+              /* the landed page must not replay the panel
+                 fade (owner's report, 2026-12-13): the
+                 morphing class held the fade off for the
+                 whole flight, so simply taking it off here
+                 would restart the 1.1s fadein on the panel
+                 the flight just landed — the page blanking
+                 and rising a second time under the visitor.
+                 The no-fade class keeps the panel's presence
+                 continuous across the landing; the no-flight
+                 open path clears it, where the fade belongs. */
+              charPanel.classList.add("no-fade");
               charPanel.classList.remove("morphing");
               showPanel("characters");
               fitCharPhotos();
@@ -4548,11 +4595,13 @@
                name's glyph rect on the page (where the
                opening flight landed it) back to its own
                glyph rect in the hero block, on the same
-               clock and easing as every other element. */
+               clock and easing as every other element,
+               fading back in as it leaves the name's place
+               — the mirror of the opening flight's fade. */
             if (titleBoxHome && titleGlyphHome && titleBoxHome.width > 0 && titleGlyphHome.width > 0) {
               var titleFromBox = titleBoxFor(titleBoxHome, titleGlyphHome, shiftedRect(nameTextStart, off));
               titleAnim = heroTitle.animate(
-                [{ transform: flipFrom(heroTitle, titleBoxHome, titleFromBox) }, { transform: "translate(0px, 0px) scale(1, 1)" }],
+                [{ transform: flipFrom(heroTitle, titleBoxHome, titleFromBox), opacity: "0" }, { transform: "translate(0px, 0px) scale(1, 1)", opacity: "1" }],
                 { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
             }
             var flightAnimsC = [imgAnim, groundAnim, frameFlight.anim, nameAnim, workAnim, ruleAnim, titleAnim];
@@ -4577,7 +4626,18 @@
               }
               charPanel.classList.remove("morphing");
               charPanel.classList.remove("active");
-              topPanel.classList.remove("no-fade");
+              /* the top panel keeps its no-fade past the
+                 landing (owner's report, 2026-12-13): the
+                 select screen's presence is continuous
+                 across the whole flight, so its page fade
+                 must not replay now that the flight has
+                 landed either — taking the class off here
+                 restarted the fadein and set the whole
+                 select screen rising again under the
+                 returned thumbnails. The no-flight return
+                 (closeCharactersDirect) clears the class
+                 before its own showPanel, where the fade
+                 belongs. */
               /* the returned photograph's resting thumbnail
                  layout, laid out again now that the layer
                  is back in the document (see the same
@@ -4645,6 +4705,7 @@
           var Sm = SHARED[name];
           if (view && Sm && btn && !reduceMotion.matches && runOpenMorph(name, btn, Sm, view)) { return; }
           if (view) { dockSharedInChar(name); placeRuleInCharNow(view); }
+          charPanel.classList.remove("no-fade");
           showPanel("characters");
           var Sr = SHARED[name];
           if (Sr) { planCharWork(Sr); }
@@ -4743,6 +4804,7 @@
           morphBusy = true;
           undockSharedToThumb(currentCharName);
           placeRuleHomeNow();
+          topPanel.classList.remove("no-fade");
           showPanel("top");
           /* the returned photograph's resting thumbnail
              layout, laid out AGAIN now that the flow is
@@ -5131,6 +5193,18 @@
                 } else {
                   photos.push(base + ".jpg");
                 }
+              }
+              /* one album's display order is hand-set
+                 (owner, 2026-12-13): in the 2020_0926 album
+                 the 6th and 7th photographs trade places —
+                 the order runs 001, 002, 003, 004, 005, 007,
+                 006, 008. Only the ledger's order changes;
+                 the files themselves are untouched, and the
+                 cover (the first photograph) is unaffected. */
+              if (s[0] === "2020_0926" && photos.length >= 7) {
+                var swapTmp = photos[5];
+                photos[5] = photos[6];
+                photos[6] = swapTmp;
               }
               return { cover: photos[0], pos: "50% 20%", photos: photos };
             });
@@ -5646,6 +5720,25 @@
           e.preventDefault();
           albumGrid.scrollTop += d;
         }, { passive: false });
+        /* a click on the album view's own margins steps
+           back to the album selection (owner, 2026-12-13) —
+           the same margin rule the single photograph
+           already follows, one rung up: a click that lands
+           on the view itself, on the grid's empty ground
+           (its gaps and the space below the last row), or
+           on the head strip away from its back button
+           closes the album onto the character page, whose
+           album list is the selection. A click on a
+           photograph's cell is never a margin click, and a
+           click that completes the grid's rightward swipe
+           is that swipe's, not this one's. */
+        albumView.addEventListener("click", function (e) {
+          if (gridSwiped) { return; }
+          var t = e.target;
+          if (!t || !t.closest) { return; }
+          if (t.closest(".av-cell") || t.closest("#albumViewBack")) { return; }
+          if (t === albumView || t === albumGrid || t.closest(".av-head")) { closeAlbum(); }
+        });
 
         /* preload the photographs either side of the
            current one (owner, 2026-12-13): every slide's
