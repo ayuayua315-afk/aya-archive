@@ -1140,14 +1140,14 @@
          callout, no selection, and on wide screens the page
          takes every touch itself, so no browser gesture can
          grab the photo and no state can ever stretch it. On
-         phones the page scrolls as one (see the one-page
-         scroll block below): the panel yields vertical
-         touches to its own scroll (pan-y) across the album
-         band, while the first screenful's regions take
-         every touch themselves (touch-action: none there)
-         and the script's swipe judgement owns their drags
-         from the first move, scrolling the panel itself
-         for the ones that turn out upward. */
+         phones the album list scrolls under a fixed
+         header (see the phone block below): the band keeps
+         its own vertical scroll (pan-y), while the header's
+         regions take every touch themselves (touch-action:
+         none there) and the script's swipe judgement owns
+         their drags from the first move, scrolling the
+         album list itself for the ones that turn out
+         upward. */
       .panel-chars { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
       .panel-chars.active { animation: fadein .42s cubic-bezier(.22,.8,.3,1) both; }
       @media (prefers-reduced-motion: reduce) { .panel-chars.active { animation: none; } }
@@ -1532,7 +1532,7 @@
         .char-view { flex-direction: row; }
         /* the tall portrait region (owner, 2026-12-13):
            this area — the full height of the page's first
-           screenful (see the one-page scroll block below)
+           screenful (see the phone block below)
            at the photograph's side of the row, black
            margins above and below the picture included —
            is the photograph's display region and the return
@@ -1548,9 +1548,9 @@
            that begin here outright: it judges them over
            their whole travel, runs the return swipe for
            the ones that travel right, left, down or
-           diagonally down, and scrolls the panel itself,
-           finger for finger, for the upward ones (see
-           the swipe code in the script). The
+           diagonally down, and scrolls the album list
+           itself, finger for finger, for the upward ones
+           (see the swipe code in the script). The
            photograph's element box fills this whole region
            (see fitCharPhotos in the script). */
         .char-visual { flex: 1.25 1 0; order: 2; touch-action: none; }
@@ -1626,14 +1626,16 @@
          strip rows it had before).
          PHONES: the list stands across the FULL width of
          the page, below the black name column and the
-         photograph — and since the one-page scroll (owner,
-         2026-12-13, see the block after the album hints)
-         it is not a fixed band: it flows under the
-         photograph's area in the panel's own scroll, the
-         two regions moving together as one page. The
+         photograph — and since the fixed-header rebuild
+         (owner, 2026-12-13, see the block after the album
+         hints) it fills the whole view under the header
+         and scrolls ITSELF: the header (name column and
+         photograph) stands fixed outside the scroll, and
+         the list's content starts below it, so the covers
+         move with the finger 1:1 and only the header's
+         shrink is driven by the list's scroll. The
          --album-h reservation below now only sets how
-         tall the photograph's area stands within the
-         page's first screenful.
+         tall the photograph's area stands at rest.
          WIDE SCREENS: the list stands in the left black
          column, in the empty space under the character's
          name and work title (where the carousel once sat) —
@@ -1655,14 +1657,14 @@
            (three across), with the next row peeking in so
            the vertical scroll reads at a glance. */
         :root { --album-h: 300px; }
-        /* the photo area's height within the page's first
-           screenful is the viewport less this --album-h and
-           the safe-area strip (see the one-page scroll
-           block below, which carries the rule itself); the
-           padding that used to reserve the band is given up
-           there — the list flows after the photo area in
-           the same scroll, so nothing needs reserving and
-           the two never overlap. */
+        /* the photo area's resting height is the viewport
+           less this --album-h and the safe-area strip (see
+           the phone block below, which carries the rule
+           itself, as the view's --hdr-h0); the padding that
+           used to reserve the band is given up there — the
+           list fills the view under the fixed header, so
+           nothing needs reserving and the two never
+           overlap. */
         .char-view { padding-bottom: calc(var(--album-h) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       }
       .album-list {
@@ -1835,48 +1837,58 @@
         .album-hint-down { bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       }
 
-      /* ---------- phones: the character page scrolls as
-         one page (owner, 2026-12-13) ----------
-         On phones the character page is no longer a fixed
-         screen with only the album band scrolling inside
-         it: the PANEL itself is the scroller, and the
-         photograph's area and the album list are one
-         continuous column the visitor moves through with
-         a single vertical scroll. The view leaves its
-         absolute full-screen box and stands in the panel's
-         flow, wrapping into two lines: the first is the
-         name column and the photograph side by side,
-         exactly the height they had when the album band
-         was reserved out of the screen (the viewport less
-         the band's --album-h and the safe-area strip), and
-         the second is the album list at the view's full
-         width, its rows all laid out — the rows' own inner
-         scroll is gone, so the list's scroll hints (which
-         read the rows' scroll position) simply never show.
-         The panel takes vertical touches for its scroll
-         (pan-y) across the album band's territory, and
-         the return swipe is armed wherever the
+      /* ---------- phones: a fixed header, and the album
+         list alone scrolls (owner, 2026-12-13) ----------
+         On phones the character page's first screenful —
+         the name column (name, red rule, work title) and
+         the photograph's area — is a HEADER in the strict
+         sense: it stands fixed at the top of the view,
+         outside every scroll, and only the album side
+         scrolls, in the album list's own box, which fills
+         the whole view underneath the header. The list's
+         content starts below the header's resting height
+         plus a small gap (see --hdr-gap below), and as
+         the list scrolls its covers slide under the
+         header, hidden by the header's solid black ground
+         and by the gap strip the view paints under the
+         header (see .char-view::after below), so a cover
+         never touches the photograph above it.
+         This split is what keeps the finger and the
+         screen in agreement (owner, 2026-12-13): in the
+         one-page scroll this replaces, the header stood
+         in the panel's flow and SHRANK as the page
+         scrolled, so the album side travelled the scroll
+         distance plus the shrink distance — two motions
+         stacked — and never matched the finger. Here the
+         header's height is not in the list's layout at
+         all: the list's box never moves, its content
+         follows the finger 1:1, and the shrink — driven
+         by the list's own scroll position (see
+         updateHeaderShrink in the script) — is a purely
+         visual change to the fixed header above it.
+         The return swipe is armed wherever the
          photograph's region is on screen, at any scroll
          position — a return begun mid-scroll scrolls
-         back to the top first (see closeCharactersDirect
-         in the script). The first screenful's own two
-         regions are the exception (owner, 2026-12-13,
-         the swipe repair): the photograph's region and
-         the name column take touch-action: none, so a
-         drag beginning there is the script's from its
+         the list back to its top first (see
+         closeCharactersDirect in the script). The
+         header's two regions take touch-action: none, so
+         a drag beginning there is the script's from its
          first move — judged for the return swipe, and
-         scrolled by the script itself when it turns out
-         upward — because under pan-y the native scroll
-         claimed those drags before the judgement could
-         engage (see .char-visual above and the swipe
-         code in the script).
+         scrolled by the script itself (on the list) when
+         it turns out upward — because under pan-y the
+         native scroll claimed those drags before the
+         judgement could engage (see .char-visual above
+         and the swipe code in the script).
          Wide screens are untouched: there the page is
          still one fixed screen and the list scrolls in
          its own box in the left column. */
       @media (max-width: 859px) {
         .panel-chars {
-          overflow-x: hidden; overflow-y: auto;
-          touch-action: pan-y;
+          /* the panel itself no longer scrolls on phones:
+             the album list inside the view is the page's
+             only scroller (see the list rule below), so
+             the panel is a fixed frame again. */
+          overflow: hidden;
           overscroll-behavior: contain;
           /* the black strip between the screen's top edge
              and the photograph is kept minimal (owner,
@@ -1884,108 +1896,128 @@
              most of the shared panel padding on phones. */
           padding-top: 12px;
         }
-        .char-stage { flex: 0 0 auto; }
+        .char-stage { flex: 1 1 auto; min-height: 0; }
         .char-view {
-          position: relative; inset: auto;
-          flex-wrap: wrap; align-content: flex-start;
-          height: auto; padding-bottom: 0;
+          /* the view keeps its absolute full-screen box:
+             the header halves and the album list are all
+             placed against it, not flowed through it. The
+             view also carries the header's measures: the
+             resting header height --hdr-h0 (the viewport
+             less the album band's --album-h and the
+             safe-area strip, capped at the photograph's
+             own rendered height plus its small black
+             margins — about 83.3vw less the panel
+             padding's share for the portrait frames) and
+             the live height --hdr-h, which the shrink
+             (see below) runs from there down to half. */
+          padding-bottom: 0;
+          --hdr-gap: 14px;
+          --hdr-h0: min(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)), 83.4vw - 26px);
+          --hdr-h: calc(var(--hdr-h0) * (1 - 0.5 * var(--hdr-p, 0)));
         }
-        .char-visual {
-          height: calc(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        }
-        /* the album stands closer under the photograph
-           (owner, 2026-12-13): the photo area never stands
-           taller than the photograph's own rendered height
-           plus a small black margin above and below it, so
-           the black space between the photograph and the
-           album thumbnails below is only that margin and
-           the heading row, and the ALBUM heading and the
-           covers stand that much higher on the page. The
-           cap is reckoned from the area's share of the
-           screen width and the photograph's own aspect —
-           the portrait frames (all but Hifumi) render
-           about 79% of the width in height, Hifumi's
-           landscape frame about 35% — with headroom to
-           spare, so it never reaches below the rendered
-           height: the photograph itself is rendered
-           exactly as before, whole and centred, its size
-           and the face's fit untouched, and on a screen
-           too short for the cap the formula above stands
-           and nothing changes. Wide screens are
-           untouched: there the list stands in the left
-           column and the photograph keeps the stage's
-           full height. */
-        .char-visual {
-          height: calc(min(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)), 83.4vw - 26px) * (1 - 0.5 * var(--hdr-p, 0)));
-        }
-        .char-visual.c2 {
-          height: calc(min(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)), 37.1vw - 4px) * (1 - 0.5 * var(--hdr-p, 0)));
+        /* Hifumi's frame is landscape (the c2 area): her
+           resting header height takes the landscape cap,
+           about 37vw, exactly as her photo area's own
+           rule did before. */
+        .char-view:has(> .char-visual.c2) {
+          --hdr-h0: min(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)), 37.1vw - 4px);
         }
         /* the header shrink (owner, 2026-12-13): --hdr-p
-           is the character panel's scroll progress toward
-           the shrink, written by the script from the
-           panel's own scroll position (0 at the top, 1
-           once the page has scrolled about 220px — see
-           updateHeaderShrink in the script). The photo
-           area's height above runs from its resting size
-           down to half of it, so the portrait areas end
-           LANDSCAPE (wider than tall) at full shrink; the
-           script answers the changed shape by moving the
+           is the header's shrink progress, written by the
+           script from the ALBUM LIST's scroll position (0
+           at its top, 1 once it has scrolled about 220px
+           — see updateHeaderShrink in the script). The
+           header's live height --hdr-h (see the view rule
+           above) runs from its resting size down to half
+           of it, so the portrait areas end LANDSCAPE
+           (wider than tall) at full shrink; the script
+           answers the changed shape by moving the
            photograph's fit from contain to a face-anchored
            cover as the area passes the photograph's own
-           aspect, so the face is never cut. The caps
-           themselves are also tightened (owner,
-           2026-12-13): the resting area stands only about
-           14px taller than the photograph's own rendered
-           height (about 83.3vw less the panel padding's
-           share for the portrait frames, about 37vw for
-           Hifumi's landscape frame), so the black margins
-           above and below the photograph are minimal and
-           the photograph and the album below it ride that
-           much higher on the page. The name block shrinks
+           aspect, so the face is never cut. The resting
+           caps are tightened (owner, 2026-12-13): the
+           resting area stands only about 14px taller than
+           the photograph's own rendered height, so the
+           black margins above and below the photograph
+           are minimal and the photograph and the album
+           below it ride that much higher on the page.
+           Because the header stands outside the list's
+           scroll (see the block's head note), none of
+           this reaches the list's layout: the shrink is
+           seen, never scrolled. The name block shrinks
            with the header too, as one body: */
         .char-info { transform: scale(calc(1 - 0.3 * var(--hdr-p, 0))); }
+        /* the album list is the page's one scroller: it
+           fills the whole view under the fixed header
+           (its box is the view's box, and never moves),
+           and its content — the ALBUM heading and the
+           rows, laid out in full — starts below the
+           header's resting height plus the gap, so at
+           rest the heading stands clear under the
+           photograph, and in scroll the covers pass
+           under the header and its gap strip and are
+           hidden there. The rows' own inner scroll stays
+           off, exactly as in the one-page design: the
+           list scrolls, the rows are simply its content,
+           so the list's scroll hints (which read the
+           rows' scroll position) simply never show. */
         .album-list {
-          position: relative; bottom: auto;
-          /* last in the wrapped flow: the name column and
-             the photograph carry order 1 and 2 (see the
-             phone rules above), so the list's own default
-             order of 0 would put it FIRST — it is given 3
-             explicitly so it follows the photograph's area
-             down the page. */
-          order: 3;
-          flex: 0 0 100%; width: 100%; height: auto;
+          position: absolute; inset: 0; height: auto;
+          overflow-y: auto; overflow-x: hidden;
+          overscroll-behavior: contain;
+          padding-top: calc(var(--hdr-h0) + var(--hdr-gap));
         }
-        .album-rows { overflow: visible; flex: 0 0 auto; }
+        .album-rows { overflow: visible; flex: 0 0 auto; padding-bottom: calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         /* the first screenful is a HEADER (owner,
            2026-12-13): the name column (name, red rule,
-           work title) and the photograph's area are sticky
-           at the panel's top. Their tops already rest at
-           the screen's top edge, so from the first pixel
-           of the page's scroll they simply never leave:
-           the photograph's top edge stops at the screen's
-           top edge and goes no higher, and the album list
-           below scrolls on underneath them. Their
-           containing block is the whole view — album list
-           included — so the stick has the page's full
-           travel to hold across, and their sizes, the
-           photograph's rendered fit and the face's place
-           inside it are exactly the resting rules above:
-           nothing about the header is re-measured or
-           re-sized. Both halves carry the page's own black
-           as a solid ground (the photograph area's c1–c6
-           rules name a transparent ground, so the second
-           rule below is written at the same strength and
-           stands later) and stand above the list (its
-           z-index is 6), so the covers slide UNDER the
-           header and are hidden by it instead of showing
-           through the black margins around the photograph
-           or behind the name column. */
+           work title) and the photograph's area stand
+           FIXED at the view's top, placed against the
+           view itself — the name column on the left at
+           the flex share it always had (1 of 2.25), the
+           photograph's area on the right at its share
+           (1.25 of 2.25), both at the header's live
+           height --hdr-h. They are in no scroll at all,
+           so the photograph's top edge never rises past
+           the screen's top edge and the header never
+           travels: the album list below scrolls on
+           underneath them. Their sizes, the photograph's
+           rendered fit and the face's place inside it are
+           exactly the resting rules above: nothing about
+           the header is re-measured or re-sized. Both
+           halves carry the page's own black as a solid
+           ground (the photograph area's c1–c6 rules name
+           a transparent ground, so the second rule below
+           is written at the same strength and stands
+           later) and stand above the list (its z-index
+           is 6), so the covers slide UNDER the header and
+           are hidden by it instead of showing through the
+           black margins around the photograph or behind
+           the name column. */
         .char-side, .char-visual {
-          position: sticky; top: 0; z-index: 8;
+          position: absolute; top: 0; z-index: 8;
+          height: var(--hdr-h);
         }
-        .char-side { background: var(--bg); }
+        .char-side { left: 0; width: calc(100% / 2.25); background: var(--bg); }
+        .char-visual { right: 0; width: calc(100% * 1.25 / 2.25); }
         .char-view .char-visual { background: var(--bg); }
+        /* the gap at the header's foot (owner,
+           2026-12-13): a strip of the page's own black,
+           one gap tall below the header's live height,
+           spanning the view above the list — so at every
+           scroll position a band of plain black stands
+           between the photograph's bottom edge and
+           whatever cover is passing beneath, and the two
+           never meet and read as one block. It takes the
+           touches that land on it (they fall to the
+           panel's swipe judgement like the header's own),
+           and it steps aside with the header's ground
+           while a drag or a morph runs, below. */
+        .char-view::after {
+          content: ""; position: absolute;
+          left: 0; right: 0; top: 0; z-index: 7;
+          height: calc(var(--hdr-h) + var(--hdr-gap));
+          background: var(--bg);
+        }
         /* while the return swipe drags, and while a morph
            flies, the header's solid ground steps aside:
            the drag's cast (the photo area itself, the
@@ -1995,14 +2027,16 @@
            through, exactly as it did when the header
            halves painted no ground of their own, and a
            morph's flight crosses a transparent panel. The
-           stick itself is untouched by either state — the
-           moment the drag springs back or the flight
-           lands, the ground and the header are simply
-           there again. */
+           header's placing itself is untouched by either
+           state — the moment the drag springs back or the
+           flight lands, the ground and the header are
+           simply there again. */
         .panel-chars.swiping .char-side,
         .panel-chars.swiping .char-view .char-visual,
+        .panel-chars.swiping .char-view::after,
         .panel-chars.morphing .char-side,
-        .panel-chars.morphing .char-view .char-visual { background: transparent; }
+        .panel-chars.morphing .char-view .char-visual,
+        .panel-chars.morphing .char-view::after { background: transparent; }
       }
 
       /* ---------- album contents: the grid and the single
@@ -2802,11 +2836,11 @@
             }
           }
           /* a character page always opens at its top: on
-             phones the panel itself scrolls (see the
-             stylesheet's one-page scroll), so a visit that
-             left it scrolled down must not hand that scroll
-             to the next character. */
-          if (name === "characters") { panels.characters.scrollTop = 0; }
+             phones the album list scrolls under the fixed
+             header (see the stylesheet's phone block), so
+             a visit that left a list scrolled down must
+             not hand that scroll to the next character. */
+          if (name === "characters") { resetCharScroll(); }
           if (name === "top") { restoreFlow(); } else { hideFlow(); }
           window.setTimeout(function () { if (typeof updateScrollHint === "function") { updateScrollHint(); } }, 60);
         }
@@ -3753,17 +3787,22 @@
           
         }
         /* the shrinking header (owner, 2026-12-13,
-           phones only): as the character page scrolls,
-           the sticky header — name column and photo area
-           together — shrinks smoothly with the scroll.
-           The progress --hdr-p is a pure function of the
-           panel's scroll position (0 at the top, 1 at
-           about 220px of scroll, held there however far
-           the page travels afterwards), written on the
-           panel itself; the stylesheet derives the photo
-           area's height and the name block's scale from
-           it, and this function answers the area's
-           changing shape for the photograph inside it.
+           phones only): as the character page's album
+           list scrolls, the fixed header — name column
+           and photo area together — shrinks smoothly
+           with that scroll. The progress --hdr-p is a
+           pure function of the list's scroll position (0
+           at its top, 1 at about 220px of scroll, held
+           there however far the list travels afterwards),
+           written on the panel itself; the stylesheet
+           derives the photo area's height and the name
+           block's scale from it, and this function
+           answers the area's changing shape for the
+           photograph inside it. The header stands outside
+           the list's layout (see the stylesheet's phone
+           block), so the shrink never moves the list's
+           content: the covers follow the finger 1:1 and
+           the shrink is a visual change above them alone.
            While the area is still at least as tall as the
            photograph's own rendered height, the
            photograph keeps its resting contain fit —
@@ -3784,13 +3823,41 @@
            resting fit. While a morph flies the function
            stays out of the way, exactly like
            fitCharPhotos; the closing path scrolls the
-           panel back to the top first, so a flight always
+           list back to the top first, so a flight always
            measures the resting header. */
+        /* the character page's scroller (owner,
+           2026-12-13): on phones the album list of the
+           open character's view — the one element that
+           scrolls on the page, under the fixed header;
+           everywhere else (and whenever no list can be
+           found) the panel itself, whose scrollTop simply
+           stays 0, so every caller built on this reads
+           and writes the right element in both worlds. */
+        function activeCharScroller() {
+          if (phoneMq.matches) {
+            var v = charPanel.querySelector(".char-view.active");
+            var l = v ? v.querySelector(".album-list") : null;
+            if (l) { return l; }
+          }
+          return charPanel;
+        }
+        /* a character page opens at its top: every
+           scroller the page has is put back to 0, and the
+           header's shrink is recomputed at once from the
+           resting position, so no state from a previous
+           visit survives into this one's measurements. */
+        function resetCharScroll() {
+          charPanel.scrollTop = 0;
+          if (phoneMq.matches) {
+            charPanel.querySelectorAll(".album-list").forEach(function (l) { l.scrollTop = 0; });
+          }
+          updateHeaderShrink();
+        }
         var hdrShrinkRaf = 0;
         function updateHeaderShrink() {
           hdrShrinkRaf = 0;
           if (!phoneMq.matches) { charPanel.style.removeProperty("--hdr-p"); return; }
-          var p = charPanel.scrollTop / 220;
+          var p = activeCharScroller().scrollTop / 220;
           if (p < 0) { p = 0; }
           if (p > 1) { p = 1; }
           charPanel.style.setProperty("--hdr-p", p.toFixed(4));
@@ -3836,7 +3903,14 @@
         function queueHeaderShrink() {
           if (!hdrShrinkRaf) { hdrShrinkRaf = window.requestAnimationFrame(updateHeaderShrink); }
         }
+        /* the shrink is driven by the album list's own
+           scroll (see the stylesheet's phone block): every
+           list carries the listener, and the panel keeps
+           one as well, for the worlds where it scrolls. */
         charPanel.addEventListener("scroll", queueHeaderShrink, { passive: true });
+        document.querySelectorAll(".album-list").forEach(function (l) {
+          l.addEventListener("scroll", queueHeaderShrink, { passive: true });
+        });
         window.addEventListener("resize", queueHeaderShrink);
         function parseObjPos(v) {
           var parts = (v || "50% 50%").split(/\s+/);
@@ -3999,7 +4073,7 @@
            while the morph runs. It used to be held ABSOLUTELY
            inside the info column, at offsets from the
            column's own rect — but on phones that column lives
-           inside the panel's own scroller, so anything that
+           inside the panel's own scrolling page, so anything that
            moved the panel's scroll or the column's layout
            mid-flight (the rubber-band settling after a
            scroll down and back up, a scroll restore, the
@@ -4665,7 +4739,7 @@
                the finish below). */
             charPanel.classList.add("morphing");
             charPanel.classList.add("active");
-            charPanel.scrollTop = 0;
+            resetCharScroll();
             showChar(name);
             hideCharRule(view);
             photoIntoVisual(S, name);
@@ -5027,8 +5101,9 @@
           if (!charHistApplying && charHistLevel > 0) { charHistLevel = 0; charHistName = null; }
         }
         /* scroll-first return (owner, 2026-12-13): on
-           phones the character page is one tall scroll
-           (see the phone one-page scroll rules). When a
+           phones the character page's album list stands
+           scrolled under the fixed header (see the phone
+           block in the stylesheet). When a
            return begins while that page stands scrolled
            away from its top — the browser's back button or
            back gesture above all — the page does NOT jump
@@ -5043,17 +5118,18 @@
            interrupted, so the return can never be lost. */
         var charReturnScrollPending = false;
         function scrollCharPanelToTop(done) {
+          var sc = activeCharScroller();
           var started = Date.now();
           try {
-            charPanel.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
+            sc.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
           } catch (err) {
-            charPanel.scrollTop = 0;
+            sc.scrollTop = 0;
           }
           (function waitTop() {
             if (!charPanel.classList.contains("active")) { done(); return; }
-            if (charPanel.scrollTop <= 1) { done(); return; }
+            if (sc.scrollTop <= 1) { done(); return; }
             if (Date.now() - started > 1800) {
-              charPanel.scrollTop = 0;
+              sc.scrollTop = 0;
               done();
               return;
             }
@@ -5063,7 +5139,7 @@
         function closeCharactersDirect(handoff) {
           if (morphBusy || !charPanel.classList.contains("active")) { return; }
           if (charReturnScrollPending) { return; }
-          if (phoneMq.matches && charPanel.scrollTop > 2 && avVisualLevel() === 0) {
+          if (phoneMq.matches && activeCharScroller().scrollTop > 2 && avVisualLevel() === 0) {
             charReturnScrollPending = true;
             scrollCharPanelToTop(function () {
               charReturnScrollPending = false;
@@ -5182,8 +5258,8 @@
            elements back to their places, and a finger
            landing mid-glide picks the elements up at the
            glide's own offset.
-           The panel scrolls as one page, and the panel's
-           overscroll is contained, so the browser's own
+           Only the album list scrolls, and its overscroll
+           is contained, so the browser's own
            pull-to-refresh never engages here.
            THE MECHANISM (owner, 2026-12-13, the swipe
            repairs — changes of mechanism, not of tuning):
@@ -5210,14 +5286,14 @@
            price of owning the drag is that a drag which
            turns out upward cannot be handed back to the
            native scroll mid-gesture: the handler scrolls
-           the panel itself for those, finger for finger,
+           the album list itself for those, finger for finger,
            with a momentum glide on release (see the
            "scroll" mode in the move handler and
            glideCharScroll below). Touches that begin in
            the album band never enter this mechanism at
            all — no swipe state is created for them (see
            the start handler), their territory keeps the
-           panel's native pan-y scroll, and this handler
+           list's own native pan-y scroll, and this handler
            never sees their moves. */
         var charSwipe = null;
         var charSpring = null;
@@ -5403,25 +5479,26 @@
         /* the momentum glide for the script-driven scroll
            (see the mechanism note above): when a drag the
            handler scrolled itself is released with speed,
-           the panel keeps travelling at the finger's own
+           the list keeps travelling at the finger's own
            scroll velocity and eases out, as the native
            scroll it replaces would have. Any new touch on
            the panel stops it where it stands (see the
            start handler), and it stops on its own at
-           either end of the panel's travel. */
+           either end of the list's travel. */
         var charScrollAnim = null;
         function stopCharScrollAnim() {
           if (charScrollAnim) { window.cancelAnimationFrame(charScrollAnim); charScrollAnim = null; }
         }
         function glideCharScroll(v0) {
           stopCharScrollAnim();
+          var sc = activeCharScroller();
           var last = performance.now();
           function frame(now) {
             var dt = Math.min(now - last, 50);
             last = now;
-            var before = charPanel.scrollTop;
-            charPanel.scrollTop = before + v0 * dt;
-            if (charPanel.scrollTop === before) { charScrollAnim = null; return; }
+            var before = sc.scrollTop;
+            sc.scrollTop = before + v0 * dt;
+            if (sc.scrollTop === before) { charScrollAnim = null; return; }
             v0 *= Math.exp(-dt / 240);
             if (Math.abs(v0) < 0.02) { charScrollAnim = null; return; }
             charScrollAnim = window.requestAnimationFrame(frame);
@@ -5516,7 +5593,8 @@
           if (e.target && e.target.closest && e.target.closest(".album-list")) { charSwipe = null; return; }
           /* the swipe is armed wherever the photograph's
              region is on screen (owner, 2026-12-13): the
-             page scrolls as one now, and the judgement is
+             header stands fixed while the album list
+             scrolls beneath it, and the judgement is
              NOT stood down for the page standing scrolled
              — an earlier version armed the swipe only at
              the page's very top (scrollTop of 2px or
@@ -5541,7 +5619,8 @@
              drag beginning there is delivered to this
              judgement whole, from its start (see the
              claim note below), and is
-             never taken by the page's scroll mid-judgement;
+             never taken by the album list's scroll
+             mid-judgement;
              a drag that turns out upward is scrolled by
              the handler itself (see the mechanism note
              above the swipe state). */
@@ -5553,7 +5632,7 @@
           /* the touch is claimed HERE, at its start
              (owner, 2026-12-13, the second swipe repair):
              this start is preventDefaulted, so no browser
-             gesture — the panel's own scroll above all —
+             gesture — the album list's scroll above all —
              can begin for this touch at all, and every one
              of its moves is delivered to the judgement
              below. The first repair claimed the drag at
@@ -5635,6 +5714,7 @@
             baseX = charSpring.x; baseY = charSpring.y; wasGliding = true;
             stopCharSpring(true);
           }
+          var swipeScroller = activeCharScroller();
           charSwipe = {
             x: e.touches[0].clientX, y: e.touches[0].clientY,
             baseX: baseX, baseY: baseY,
@@ -5646,14 +5726,15 @@
                judgement's state: "undecided" until a bar
                below clears, then "swipe" or "scroll" for
                the rest of the gesture. scrollTop0 and
-               scrollY are the panel's scroll position and
-               the finger's height at the moment the
+               scrollY are the album list's scroll position
+               and the finger's height at the moment the
                script-driven scroll takes the drag — the
                anchors it measures from (the gesture's own
                start, x / y above, never moves). */
             dx: baseX, dy: baseY, s: Math.sqrt(baseX * baseX + baseY * baseY),
             active: wasGliding, mode: wasGliding ? "swipe" : "undecided",
-            scrollTop0: charPanel.scrollTop, scrollY: e.touches[0].clientY,
+            scroller: swipeScroller,
+            scrollTop0: swipeScroller.scrollTop, scrollY: e.touches[0].clientY,
             hist: [{ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp }]
           };
           if (wasGliding) {
@@ -5693,7 +5774,7 @@
           charSwipe.hist.push({ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp });
           while (charSwipe.hist.length > 2 && e.timeStamp - charSwipe.hist[0].t > 120) { charSwipe.hist.shift(); }
           if (charSwipe.mode === "scroll") {
-            charPanel.scrollTop = charSwipe.scrollTop0 - (e.touches[0].clientY - charSwipe.scrollY);
+            charSwipe.scroller.scrollTop = charSwipe.scrollTop0 - (e.touches[0].clientY - charSwipe.scrollY);
             return;
           }
           /* direction judgement (owner, 2026-12-13): the
@@ -5748,7 +5829,7 @@
                  gesture's own start (x / y) stays where
                  the finger landed. */
               charSwipe.mode = "scroll";
-              charSwipe.scrollTop0 = charPanel.scrollTop;
+              charSwipe.scrollTop0 = charSwipe.scroller.scrollTop;
               charSwipe.scrollY = e.touches[0].clientY;
               return;
             } else {
@@ -5768,7 +5849,7 @@
             charSwipe.active = false;
             charPanel.classList.remove("swiping");
             springCharBack(gdx, gdy, 0, 0);
-            charSwipe.scrollTop0 = charPanel.scrollTop;
+            charSwipe.scrollTop0 = charSwipe.scroller.scrollTop;
             charSwipe.scrollY = e.touches[0].clientY;
             return;
           }
@@ -6091,9 +6172,8 @@
            title, and the rest of the column's height down to
            the side's bottom padding — and written inline. On
            phones the list's place is the stylesheet's
-           business — a full-width band at the bottom of the
-           page, its height reserved by the view's
-           padding-bottom — so any inline box a wide-screen
+           business — it fills the view under the fixed
+           header and scrolls itself — so any inline box a wide-screen
            layout left behind is simply cleared there. Either
            way the square grid's cell size IS measured on
            both: one cell of the grid (see the stylesheet's
@@ -6166,9 +6246,9 @@
              2026-12-13, reversing the 2026-12-12 sharing for
              this band alone): the whole album band — rows,
              gaps and hint buttons alike — belongs to the
-             scroll (on phones the whole page's, in the one
-             panel scroller; on wide screens the list's own),
-             so its touchstart and touchmove never bubble up
+             scroll (on phones the list's own scroll under
+             the fixed header; on wide screens the list's
+             own), so its touchstart and touchmove never bubble up
              to the panel's swipe handler, and a drag that
              starts here, even a diagonal one, can never turn
              into the return swipe. (The panel's handler tests
