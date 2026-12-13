@@ -268,6 +268,25 @@
       main.morph-leaving .top-shade,
       main:has(.panel-chars.morphing) .top-photo,
       main:has(.panel-chars.morphing) .top-shade { visibility: hidden; }
+      /* pull-to-refresh is off while a character page is
+         open (owner, 2026-12-14): on a character page a
+         downward drag means "back" and nothing else —
+         the return swipe owns the drags that begin on
+         the page's header (the script claims them at
+         their start), and a downward pull that begins
+         in the album band at the list's top goes nowhere
+         (see .album-rows) — so the browser's own refresh
+         gesture must never fire while the page stands.
+         The switch is this class, body.sub-active, which
+         the script sets when a character page lands and
+         holds for exactly its visit: the top screen and
+         the select screen keep the browser's default
+         overscroll behaviour, untouched. The body's
+         overscroll-behavior propagates to the viewport
+         scroller, which is where the refresh gesture is
+         decided, so this one rule disarms it for every
+         drag the page itself does not claim. */
+      body.sub-active { overscroll-behavior-y: none; }
       main.entered { --p: 1; }
       main.dragging { transition: none; }
       /* photo layer: fixed to the left edge of the panel,
@@ -1790,6 +1809,14 @@
         flex: 1 1 auto; min-height: 0;
         display: flex; flex-direction: column;
         overflow-y: auto; overflow-x: hidden;
+        /* at the list's top a downward pull overscrolls
+           into nothing (owner, 2026-12-14, the
+           pull-to-refresh disable): the gesture neither
+           chains to the document behind the page nor
+           fires the browser's refresh — on the character
+           page "down" is the return swipe's direction,
+           and the band's own pulls simply come to rest. */
+        overscroll-behavior-y: none;
         scrollbar-width: none;
         touch-action: pan-y;
       }
@@ -1958,7 +1985,14 @@
              touch-action: none of their own, so drags
              beginning there are still the script's alone. */
           overflow-y: hidden; overflow-x: hidden;
-          overscroll-behavior: contain;
+          /* none, not merely contain (owner, 2026-12-14):
+             the panel is a character page's own box, so
+             while it stands, no overscroll of any drag
+             that reaches it may chain past it or turn
+             into the browser's pull-to-refresh — see the
+             body.sub-active rule for the same disable at
+             the document's own scroller. */
+          overscroll-behavior: none;
           touch-action: pan-y;
           scrollbar-width: none;
           /* the black strip between the screen's top edge
@@ -2080,6 +2114,21 @@
         background: var(--bg); color: var(--ink);
         overscroll-behavior: contain;
       }
+      /* pull-to-refresh is off on the album grid screen
+         too (owner, 2026-12-14): the grid stands over a
+         character page, so the document's own scroller is
+         already disarmed for its whole visit (see the
+         body.sub-active rule) — this rule disarms the
+         view's own layer as well, so a downward pull that
+         begins on the view's margins or head strip, where
+         no scroller stands, cannot turn into the
+         browser's refresh either. On this screen a pull
+         down at the grid's top means one thing only: the
+         grid's own step back to the album selection (see
+         gridPull in the script). The single-photograph
+         view is not this screen: it keeps the shared
+         contain above, untouched. */
+      .album-view { overscroll-behavior: none; }
       /* the single view's return swipe moves the
          photograph itself, in the X app's manner: the
          photograph follows the finger, shrinking as it
@@ -2149,7 +2198,14 @@
         container-type: inline-size;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         scrollbar-width: none; touch-action: pan-y;
-        overscroll-behavior: contain;
+        /* none, not merely contain (owner, 2026-12-14):
+           at the grid's top a downward pull overscrolls
+           into nothing — it neither chains past the grid
+           nor fires the browser's pull-to-refresh; the
+           pull is read by the grid's own step back to the
+           album selection alone (see gridPull in the
+           script). */
+        overscroll-behavior: none;
       }
       .av-grid::-webkit-scrollbar { width: 0; height: 0; }
       @media (min-width: 860px) {
@@ -3750,32 +3806,36 @@
            the width, her bangs at about 17.3% of the
            height and her chin at about 29.4%. The
            region restores the framing this photograph
-           carried before, widened slightly at the
-           owner's word (2026-12-14: the face a little
-           smaller in the thumbnail — the region grew
-           by about a ninth around the same centre,
-           so the face stands a little further back
-           while staying whole): aspect about 1.3,
-           bangs to chin about 34% of the region's
-           height, the bangs about a third of the way
-           down the region — centred on her face,
-           running from 18.2% to 87.7% of the width
-           and from 4.9% to 40.5% of the height, with
-           the thumbnail's object-position
-           back at 50% 50%: the face-a-little-further-
-           left shift asked for on the replaced
-           photograph (the region pushed right, the
-           object-position eased to 58%) is NOT
-           applied to this one. With the position
-           centred, the narrower phone window takes
-           the region's centred slice and her face
-           stands whole and centred there too, well
-           clear of both edges at every width. Her
+           carried before, widened at the owner's word
+           twice over (2026-12-14: first the face a
+           little smaller in the thumbnail — the region
+           grew by about a ninth around the same
+           centre, so the face stands a little further
+           back while staying whole — and then a little
+           further back again, the region grown by
+           about a tenth more and re-centred exactly on
+           her face, whose centre stands at about
+           51.9% of the width and 23.4% of the height):
+           aspect about 1.3, bangs to chin about 31%
+           of the region's height, the face's centre at
+           the region's own centre — running from
+           13.7% to 90.1% of the width and from 3.8%
+           to 42.9% of the height, with the thumbnail's
+           object-position at 50% 50%: the
+           face-a-little-further-left shift asked for
+           on the replaced photograph (the region
+           pushed right, the object-position eased to
+           58%) is NOT applied to this one. With the
+           region centred on the face and the position
+           centred, the windows at every width take
+           their centred slices of it and her face
+           stands whole and centred in the thumbnail
+           there too, well clear of both edges. Her
            page rendering is untouched: the region
            and the object-position are the
            thumbnail's alone.) */
         var FOOTPRINTS = {
-          tsukasa: [0.182, 0.049, 0.877, 0.405],
+          tsukasa: [0.137, 0.038, 0.901, 0.429],
           hifumi: [0.0, 0.0, 1.0, 0.64],
           yoshiko: [0.0, 0.0, 1.0, 0.527],
           koyane: [0.0, 0.096, 0.952, 0.584],
@@ -5315,17 +5375,52 @@
            mid-flight finds the fade exactly where the
            offset says it should be. The rule's resting
            opacity is .85, so its fade is scaled from
-           there; everything else fades from 1. Neither
-           the elements nor the ground ever reach a full
-           zero mid-drag — a last trace of the page stays
-           visible however far the finger travels. */
+           there; everything else fades from 1. */
+        /* the drag's limit (owner, 2026-12-14): the
+           return swipe no longer follows the finger
+           without end. The limit is the travel at which
+           the dragged elements' fade — the 1.4
+           coefficient in paintCharDrag — reaches opacity
+           zero, full transparency: travel ref / 1.4, with
+           ref as paintCharDrag computes it.
+           clampCharDrag scales an offset back to that
+           length, its direction kept, so at the limit the
+           elements stop — in position and in
+           transparency alike — and however much further
+           the finger travels they stay exactly there.
+           The paint clamps through it, and the move
+           handler clamps the offset it stores through it
+           too, so the release judgements, the glide-back
+           spring and the morph handover all continue
+           from the position actually painted, never from
+           travel past the limit that only the finger
+           made. The completion threshold and the release
+           behaviour are untouched: the limit (≈54% of the
+           smaller viewport dimension) stands far beyond
+           the 13%-of-width bar, so a drag that reaches
+           it completes exactly as it did before. */
+        function clampCharDrag(dx, dy) {
+          var ref = Math.max(140, Math.min(window.innerWidth || 360, window.innerHeight || 640) * 0.75);
+          var cap = ref / 1.4;
+          var s = Math.sqrt(dx * dx + dy * dy);
+          if (s > cap) { var k = cap / s; dx *= k; dy *= k; }
+          return [dx, dy];
+        }
         function paintCharDrag(dx, dy) {
+          var cd = clampCharDrag(dx, dy);
+          dx = cd[0]; dy = cd[1];
           var tr = "translate(" + dx + "px, " + dy + "px)";
           var s = Math.sqrt(dx * dx + dy * dy);
           var ref = Math.max(140, Math.min(window.innerWidth || 360, window.innerHeight || 640) * 0.75);
           var t = Math.min(1, s / ref);
           var tf = Math.min(1, t * 1.4);
-          var op = 1 - tf * 0.96;
+          /* the fade runs all the way to zero (owner,
+             2026-12-14): at the drag's limit (t * 1.4 = 1)
+             the elements and the panel's ground reach
+             opacity zero — 100% transparent — and the
+             clamp above holds them there, so nothing of
+             the page is left painted past that point. */
+          var op = 1 - tf;
           charDragEls.forEach(function (el) {
             el.style.transform = tr;
             var base = (el.classList && el.classList.contains("char-rule")) ? 0.85 : 1;
@@ -5342,11 +5437,39 @@
             }
             el.style.opacity = String(base * elOp);
           });
-          charPanel.style.backgroundColor = "rgba(10, 10, 12, " + (1 - tf * 0.97) + ")";
+          charPanel.style.backgroundColor = "rgba(10, 10, 12, " + (1 - tf) + ")";
         }
         function clearCharDrag() {
           charDragEls.forEach(function (el) { el.style.removeProperty("transform"); el.style.removeProperty("opacity"); el.style.removeProperty("transition"); });
           charPanel.style.removeProperty("background-color");
+        }
+        /* the drag's cast, gathered at a gesture's start:
+           the photo area as a whole (.char-visual, the box
+           that holds the photograph, its black margin and
+           its clip region, in place of the bare <img>, so
+           the photograph is never cut by its own area as
+           it travels), the name, the page's own red rule
+           and the work title, and the active view's album
+           list (its ALBUM heading and the covers under it,
+           one element). The rule, the area and the list
+           are drag-only members: the morph a completed
+           swipe hands over to still flies the photograph,
+           the name and the work title alone. Two gestures
+           gather the cast — the panel's own return swipe
+           (see its touchstart) and the album band's
+           pull-down at the list's top (see the band
+           handlers where the lists are built) — and both
+           then drive the one mechanism: paintCharDrag,
+           the spring, and endCharSwipe's release. */
+        function gatherCharDragEls() {
+          charDragEls = [];
+          var S = SHARED[currentCharName];
+          if (S) {
+            [S.visual || S.img, S.name, S.rule, S.work].forEach(function (el) { if (el) { charDragEls.push(el); } });
+          }
+          var viewDrag = charPanel.querySelector(".char-view.active");
+          var albumDrag = viewDrag ? viewDrag.querySelector(".album-list") : null;
+          if (albumDrag) { charDragEls.push(albumDrag); }
         }
         /* the select screen behind the drag (owner,
            2026-12-13): while the return swipe drags, the
@@ -5519,30 +5642,33 @@
           st.id = window.requestAnimationFrame(frame);
         }
         /* The return swipe is accepted from the character
-           page's regions EXCEPT the album band across the
-           bottom (owner, 2026-12-12 for the left and
-           lower-left of the page proper; owner, 2026-12-13
-           for the band): this panel-wide handler takes the
-           touch wherever it begins — the name column on the
-           LEFT of the screen, the photograph, and the
-           lower-left of the page above the band — but a
-           touch that begins inside the album list is fenced
-           off below, before any swipe state is created: the
-           band is the album list's own territory, its
-           touches belong to the list's scroll alone, and no
-           drag that starts there — vertical, horizontal or
-           diagonal — can ever turn into the return swipe.
-           The album list also stops its touches from
-           bubbling up at all (see the note where its rows
-           are built); the test here is the second fence, so
-           the exclusion holds however the touch reaches
-           this handler. Everywhere else the gates are the
-           photograph region's on-screen test in the start
-           handler and the direction test in the move
-           handler below, so the left side and the
-           lower-left answer the swipe exactly like the
-           rest of the page, at any scroll position where
-           the region still shows. */
+           page's regions, the album band across the bottom
+           included by its own road (owner, 2026-12-12 for
+           the left and lower-left of the page proper;
+           owner, 2026-12-13 for the band's fence; owner,
+           2026-12-14 for the band's pull-down): this
+           panel-wide handler takes the touch wherever it
+           begins — the name column on the LEFT of the
+           screen, the photograph, and the lower-left of
+           the page above the band — but a touch that
+           begins inside the album list is fenced off
+           below, before any swipe state is created HERE:
+           the band's touches never reach this handler at
+           all (the list stops them bubbling, and the test
+           here is the second fence). They are judged by
+           the band's own handlers instead (see where the
+           lists are built): mid-list they belong to the
+           list's scroll alone, but a downward pull begun
+           with the list at its very top engages the same
+           return swipe this handler runs — the same cast,
+           the same paint, the same release. Everywhere
+           else the gates are the photograph region's
+           on-screen test in the start handler and the
+           direction test in the move handler below, so
+           the left side and the lower-left answer the
+           swipe exactly like the rest of the page, at any
+           scroll position where the region still
+           shows. */
         charPanel.addEventListener("touchstart", function (e) {
           /* any new touch on the panel stops a momentum
              glide where it stands, so the scroll position
@@ -5629,52 +5755,31 @@
              swipe state), so the page's scroll is not
              lost — it is the handler's, from the start. */
           e.preventDefault();
-          /* the element list is built here, at the start:
-             the drag moves the photo area as a whole —
-             .char-visual, the box that holds the
-             photograph, its black margin and its clip
-             region, in place of the bare <img>, so the
-             photograph is never cut by its own area as
-             it travels — together with the name, the
-             page's own red rule and the work title, and
-             nothing else (see paintCharDrag above). The
-             rule and the area are drag-only: the morph
-             that a completed swipe hands over to still
-             flies the photograph, the name and the work
-             title alone.
+          /* the drag's cast is gathered here, at the
+             start (see gatherCharDragEls): the photo area
+             as a whole, the name, the page's own red rule,
+             the work title, and the album list — the band
+             travels and fades with the drag too, though it
+             is a drag-only member, like the rule and the
+             area. A touch that BEGINS in the band never
+             reaches this handler — the album-list gate at
+             its head stands the swipe down for it, and the
+             band's own handlers fence its touches off —
+             but the band has its own road into this same
+             mechanism: a downward pull begun there while
+             the list stands at its top is judged by the
+             band's handlers and, once engaged, drives
+             this very drag (see the band handlers where
+             the lists are built, and the 2026-12-14 note
+             there). Mid-list, the band's touches stay the
+             album scroll's alone.
              The photograph's element itself takes no touch
              (see the phone rules in the stylesheet: the
              image is pointer-events: none there), so the
              touch that arms this judgement always lands on
              the region around it, never on the element the
              drag is about to move. */
-          var Sdrag = SHARED[currentCharName];
-          charDragEls = [];
-          if (Sdrag) {
-            [Sdrag.visual || Sdrag.img, Sdrag.name, Sdrag.rule, Sdrag.work].forEach(function (el) { if (el) { charDragEls.push(el); } });
-          }
-          /* the ALBUM band travels and fades with the
-             drag too (owner, 2026-12-13): the active
-             view's album list — its ALBUM heading and the
-             covers under it, one element — joins the cast
-             here, so paintCharDrag writes the same
-             translation and the same fade on it as on the
-             photo area, the name, the rule and the work
-             title. It is a drag-only member, like the rule
-             and the photo area: the morph still flies the
-             photograph, the name and the work title alone
-             (see releaseCharDragToMorph, which clears the
-             list's drag traces in full). A touch that
-             BEGINS in the band never reaches this point —
-             the album-list gate at this handler's head
-             stood the swipe down for it, and the band's
-             touches stay the album scroll's, exactly as
-             before: the boundary is unchanged, the list
-             itself only ever moves under a drag that
-             began above it. */
-          var viewDrag = charPanel.querySelector(".char-view.active");
-          var albumDrag = viewDrag ? viewDrag.querySelector(".album-list") : null;
-          if (albumDrag) { charDragEls.push(albumDrag); }
+          gatherCharDragEls();
           /* a finger landing while the glide back is still
              running picks the elements up at the glide's
              current offset, so the catch is as seamless as
@@ -5823,8 +5928,17 @@
             charSwipe.scrollY = e.touches[0].clientY;
             return;
           }
-          charSwipe.dx = dx; charSwipe.dy = dy;
-          charSwipe.s = Math.sqrt(dx * dx + dy * dy);
+          /* the stored offset is the clamped one (see
+             clampCharDrag): past the drag's limit the
+             elements no longer move, so the length and
+             offset the release reads — for the completion
+             judgement, the glide-back spring and the
+             morph handover alike — are the ones actually
+             painted, and nothing continues from travel
+             the elements never made. */
+          var cappedDrag = clampCharDrag(dx, dy);
+          charSwipe.dx = cappedDrag[0]; charSwipe.dy = cappedDrag[1];
+          charSwipe.s = Math.sqrt(cappedDrag[0] * cappedDrag[0] + cappedDrag[1] * cappedDrag[1]);
           paintCharDrag(dx, dy);
         }, { passive: false });
         function endCharSwipe() {
@@ -6212,22 +6326,134 @@
           var rows = document.createElement("div");
           rows.className = "album-rows";
           /* touches that begin on the list are fenced off
-             from the character page's return swipe (owner,
-             2026-12-13, reversing the 2026-12-12 sharing for
-             this band alone): the whole album band — rows,
-             gaps and hint buttons alike — belongs to the
-             scroll (on phones the page's own scroll; on
-             wide screens the list's own), so its
-             touchstart and touchmove never bubble up
-             to the panel's swipe handler, and a drag that
-             starts here, even a diagonal one, can never turn
-             into the return swipe. (The panel's handler tests
-             for the band as well, as a second fence.) The
-             return swipe keeps working from everywhere else
-             on the page, the left side and the lower-left
-             above the band included. */
-          mount.addEventListener("touchstart", function (e) { e.stopPropagation(); }, { passive: true });
-          mount.addEventListener("touchmove", function (e) { e.stopPropagation(); }, { passive: true });
+             from the panel's swipe handler (owner,
+             2026-12-13): the whole album band — rows, gaps
+             and hint buttons alike — stops its touches from
+             bubbling up, so the panel's judgement never
+             sees them (its own album-list test is the
+             second fence). The band's gestures are judged
+             HERE instead (owner, 2026-12-14): the list is
+             a scroll territory of its own, so a gesture
+             that scrolls it — or that merely begins away
+             from its top — stays the scroll's for its
+             whole remainder; but a downward pull begun
+             with the list standing at its very top, the
+             content never having scrolled during the
+             gesture, engages the character page's return
+             swipe itself, driven through the shared
+             mechanism (gatherCharDragEls, paintCharDrag,
+             endCharSwipe): the page's elements follow the
+             finger and fade exactly as they do for a drag
+             begun above the band, and the release completes
+             into the same morph home, or springs back,
+             under the same judgement. Down is the band's
+             only road in — sideways and upward drags here
+             never engage it, as they never did. */
+          var bandPull = null;
+          mount.addEventListener("touchstart", function (e) {
+            e.stopPropagation();
+            /* a second finger cancels an engaged band
+               drag as it cancels the panel's own (see the
+               panel's touchstart): the elements glide home
+               on the spring instead of stranding mid-paint. */
+            if (e.touches.length > 1) {
+              if (bandPull && bandPull.engaged && charSwipe) {
+                var cbx = charSwipe.dx, cby = charSwipe.dy;
+                charSwipe = null;
+                bandPull = null;
+                springCharBack(cbx, cby, 0, 0);
+              } else { bandPull = null; }
+              return;
+            }
+            var bandView = mount.closest ? mount.closest(".char-view") : null;
+            if (!phoneMq.matches || morphBusy || !charPanel.classList.contains("active")
+                || !bandView || !bandView.classList.contains("active")) { bandPull = null; return; }
+            bandPull = {
+              x: e.touches[0].clientX, y: e.touches[0].clientY,
+              atTop: rows.scrollTop <= 0, scrolled: false, engaged: false,
+              hist: [{ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp }]
+            };
+          }, { passive: true });
+          mount.addEventListener("touchmove", function (e) {
+            e.stopPropagation();
+            if (!bandPull || e.touches.length !== 1) { return; }
+            var mx = e.touches[0].clientX - bandPull.x;
+            var my = e.touches[0].clientY - bandPull.y;
+            if (!bandPull.engaged) {
+              /* the content's own travel disqualifies the
+                 gesture for its whole remainder (the album
+                 grid's pull rule, see gridPull): a drag that
+                 first scrolled the list is the scroll's
+                 alone, even if it later runs back up to the
+                 top and pulls down from there. */
+              if (rows.scrollTop > 2) { bandPull.scrolled = true; }
+              if (!bandPull.atTop || bandPull.scrolled) { return; }
+              /* the return swipe's own downward bar (see
+                 the panel's direction judgement): downward
+                 travel past 9px, at least 0.45× the sideways
+                 travel, and more than 12px of travel in all.
+                 Until it clears, nothing is claimed and the
+                 list's native scroll proceeds untouched. */
+              if (!(my > 9 && my > Math.abs(mx) * 0.45 && Math.sqrt(mx * mx + my * my) > 12)) { return; }
+              /* engage: the gesture becomes the return
+                 swipe. The cast is gathered exactly as the
+                 panel's start gathers it, the select screen
+                 stands up behind the panel, and the shared
+                 state endCharSwipe reads is built in its own
+                 shape, anchored at this touch's start, so
+                 the drag's offset is the finger's whole
+                 travel — as a drag begun above the band
+                 would measure it. A glide back still
+                 running is picked up at its offset, as
+                 there. From here the moves are
+                 preventDefaulted, so the list's scroll can
+                 no longer take the gesture over. */
+              var baseX = 0, baseY = 0;
+              if (charSpring) { baseX = charSpring.x; baseY = charSpring.y; stopCharSpring(true); }
+              gatherCharDragEls();
+              charPanel.classList.add("swiping");
+              revealSelectBehind();
+              charSwipe = {
+                x: bandPull.x, y: bandPull.y, baseX: baseX, baseY: baseY,
+                dx: baseX, dy: baseY, s: Math.sqrt(baseX * baseX + baseY * baseY),
+                active: true, mode: "swipe",
+                scroller: activeCharScroller(), scrollTop0: 0, scrollY: bandPull.y,
+                hist: bandPull.hist
+              };
+              bandPull.engaged = true;
+            }
+            e.preventDefault();
+            var dx = charSwipe.baseX + mx;
+            var dy = charSwipe.baseY + my;
+            charSwipe.hist.push({ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp });
+            while (charSwipe.hist.length > 2 && e.timeStamp - charSwipe.hist[0].t > 120) { charSwipe.hist.shift(); }
+            /* the stored offset is the clamped one, as in
+               the panel's move handler (see clampCharDrag):
+               the release, the spring and the morph all
+               continue from the position actually painted. */
+            var cappedBand = clampCharDrag(dx, dy);
+            charSwipe.dx = cappedBand[0]; charSwipe.dy = cappedBand[1];
+            charSwipe.s = Math.sqrt(cappedBand[0] * cappedBand[0] + cappedBand[1] * cappedBand[1]);
+            paintCharDrag(dx, dy);
+          }, { passive: false });
+          function bandPullEnd(e) {
+            if (e) { e.stopPropagation(); }
+            if (!bandPull) { return; }
+            var wasEngaged = bandPull.engaged;
+            bandPull = null;
+            /* an engaged drag is released by the swipe's
+               own judgement (endCharSwipe): past its bar
+               the morph home runs from the drag's offset,
+               short of it the elements glide back on the
+               spring — and either way the click the release
+               would otherwise land on a cover is swallowed
+               there, so a pull that ends over a row never
+               opens its album. An unengaged gesture (a tap,
+               a scroll) leaves nothing behind. */
+            if (wasEngaged) { endCharSwipe(); }
+          }
+          mount.addEventListener("touchend", bandPullEnd, { passive: true });
+          mount.addEventListener("touchcancel", bandPullEnd, { passive: true });
           albums.forEach(function (album, i) {
             var b = document.createElement("button");
             b.type = "button";
