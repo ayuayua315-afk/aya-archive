@@ -1876,7 +1876,7 @@
       /* the single photograph: its head floats over the top
          of the photograph on a soft black gradient, in the
          Photos app's manner — a back chevron at the left and
-         the photograph's place in its album at the centre. */
+         nothing else: no position counter (owner, 2026-12-13). */
       .pv-head {
         position: absolute; top: 0; left: 0; right: 0; z-index: 3;
         display: flex; align-items: center;
@@ -1886,11 +1886,6 @@
         pointer-events: none;
       }
       .pv-head .pv-back { pointer-events: auto; }
-      .pv-count {
-        position: absolute; left: 50%; transform: translateX(-50%);
-        font-size: .8rem; letter-spacing: .22em; color: var(--ink-soft);
-        white-space: nowrap;
-      }
       .pv-stage {
         flex: 1 1 auto; min-height: 0; position: relative;
         overflow: hidden; touch-action: none;
@@ -2426,7 +2421,6 @@
       </div>
       <div class="pv-head">
         <button class="pv-back" id="photoViewBack" type="button" aria-label="アルバムの写真一覧へ戻る"><span class="pv-back-chev" aria-hidden="true"></span></button>
-        <span class="pv-count" id="photoCount"></span>
       </div>
       <button class="pv-nav pv-nav-prev" id="photoPrev" type="button" aria-label="前の写真"><span class="pv-nav-chev" aria-hidden="true"></span></button>
       <button class="pv-nav pv-nav-next" id="photoNext" type="button" aria-label="次の写真"><span class="pv-nav-chev" aria-hidden="true"></span></button>
@@ -5348,7 +5342,6 @@
         var photoView = document.getElementById("photoView");
         var photoStage = document.getElementById("photoStage");
         var photoTrack = document.getElementById("photoTrack");
-        var photoCount = document.getElementById("photoCount");
         var photoPrevBtn = document.getElementById("photoPrev");
         var photoNextBtn = document.getElementById("photoNext");
         var pv = { photos: [], index: 0, charLabel: "", imgs: [], videos: [] };
@@ -5779,7 +5772,6 @@
         }
         document.getElementById("photoViewBack").addEventListener("click", closePhoto);
         function updatePhotoChrome() {
-          photoCount.textContent = (pv.index + 1) + " / " + pv.photos.length;
           photoPrevBtn.classList.toggle("is-off", pv.index <= 0);
           photoNextBtn.classList.toggle("is-off", pv.index >= pv.photos.length - 1);
         }
