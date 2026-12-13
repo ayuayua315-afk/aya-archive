@@ -240,10 +240,20 @@
       .top-photo {
         position: absolute; left: 0; top: 0; z-index: 0;
         height: 100%; aspect-ratio: 1400 / 2100;
-        /* portfolio page change (owner, 2026-12-13): the cover
-           photograph no longer slides off the left edge — it
-           fades out in place while the index fades in. */
-        opacity: calc(1 - var(--p, 0));
+        /* one wide panel (owner, 2026-12-13): the cover
+           photograph SLIDES off the left edge with the Enter
+           move — it does not fade in place. The shift is the
+           select page's width (--sw), the same distance the
+           track, the shade and the incoming thumbnail column
+           all travel, so the whole move reads as a single
+           horizontal panel whose visible window is being
+           switched: the top screen flows out to the left
+           while the select screen flows in from the right,
+           and the return move is the exact mirror. Because
+           --sw is never less than the photo layer's own
+           width (--pw), the photograph is fully off the left
+           edge when the move lands. */
+        transform: translateX(calc(var(--p, 0) * -1 * var(--sw)));
       }
       .top-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
       /* a second black layer that RIDES WITH the photo: it
@@ -279,8 +289,10 @@
       }
       /* black layer above the photo: its own layer in the
          panel, over the fixed photo layer — it does not live
-         in the photo's box and does not follow it; the photo
-         slides beneath it on the Enter move. Its left edge
+         in the photo's box, but it travels with the photo on
+         the Enter move (the same --p shift, see its rule), so
+         the gradient keeps its place over the photograph for
+         the whole slide. Its left edge
          is a gradient that starts on the photo (the photo
          spans 0 to ~66.7svh wide) and reaches solid black at
          58.7svh, before the photo's right edge. Stops follow
@@ -298,6 +310,16 @@
          survives at every viewport size. */
       .top-shade {
         position: absolute; inset: 0; z-index: 1; pointer-events: none;
+        /* the shade travels WITH the photo by the same --sw
+           shift (owner, 2026-12-13, the panel slide): the
+           gradient's stops keep their exact positions
+           relative to the photograph for the whole move, so
+           the photo's right portion is darkened exactly as
+           at rest at every point of the slide, in both
+           directions, and the stretch of the shade still
+           on screen at the landing is its solid-black end,
+           indistinguishable from the black beyond it. */
+        transform: translateX(calc(var(--p, 0) * -1 * var(--sw)));
         background: linear-gradient(90deg,
           rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, 0) min(31.6svh, 25.3vw),
           rgba(10, 10, 12, .03) min(33.9svh, 27.1vw), rgba(10, 10, 12, .11) min(37.1svh, 29.6vw),
@@ -453,6 +475,12 @@
       .top-track {
         position: absolute; top: 0; bottom: 0; left: 0; right: auto;
         display: flex; width: calc(100vw + var(--sw));
+        /* the band itself makes the move (owner, 2026-12-13):
+           the whole track shifts left by the select page's
+           width as --p runs, in lockstep with the photo
+           layer, the shade, the CHARACTERS head and the
+           thumbnail column — one wide panel, one shift. */
+        transform: translateX(calc(var(--p, 0) * -1 * var(--sw)));
       }
       .scene { position: relative; overflow: hidden; }
       /* transparent and empty, so the photograph and the
@@ -487,6 +515,14 @@
       .select-head-fixed {
         position: fixed; z-index: 3; pointer-events: none;
         top: 0; left: calc(100vw - var(--sw)); width: var(--sw);
+        /* rides the panel slide (owner, 2026-12-13): at
+           --p = 0 the strip stands one select-page width to
+           the right of its landing place — off the screen's
+           right edge — and flows in with the thumbnail
+           column beneath it, at the same speed, landing
+           exactly where it rests. On the way back it flows
+           out to the right again. */
+        transform: translateX(calc((1 - var(--p, 0)) * var(--sw)));
         padding: 28px 24px 12px;
         background: linear-gradient(180deg, var(--bg) calc(100% - 16px), rgba(10, 10, 12, 0));
         opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1);
@@ -539,6 +575,11 @@
         bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         display: flex; justify-content: center;
         pointer-events: none;
+        /* the hints ride the panel slide on the separate
+           `translate` property, so their own transform (the
+           small show / hide rise) and its .35s transition
+           never lag or smooth the --p-driven offset. */
+        translate: calc((1 - var(--p, 0)) * var(--sw)) 0;
         opacity: 0; visibility: hidden; transform: translateY(6px);
         transition: opacity .35s ease, transform .35s ease, visibility 0s linear .35s;
       }
@@ -576,7 +617,7 @@
         @keyframes hint-bob { 0%, 100% { transform: rotate(45deg) translate(0, 0); } 50% { transform: rotate(45deg) translate(2px, 2px); } }
       }
       @media (max-width: 859px) {
-        .scroll-hint { left: 20vw; width: 80vw; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .scroll-hint { left: 20vw; width: 80vw; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); translate: calc((1 - var(--p, 0)) * 100vw) 0; }
         .scroll-hint-btn { width: 38px; height: 38px; min-height: 38px; }
       }
       /* ---------- scroll hint: more above ----------
@@ -627,6 +668,17 @@
       .thumb-layer {
         position: relative; z-index: 2;
         margin-left: calc(100vw - var(--sw) + 24px); width: calc(var(--sw) - 48px);
+        /* rides the panel slide (owner, 2026-12-13): the
+           column starts one select-page width to the right
+           of its landing place and flows in from the right
+           as --p runs — the same shift, at the same speed,
+           as the photograph flowing out to the left — and
+           flows back out to the right on the way home. The
+           --p opacity ramp stays as it was, so the column
+           also firms up as it arrives; the transform is a
+           pure offset of the flow box, so the document's
+           scroll geometry is untouched. */
+        transform: translateX(calc((1 - var(--p, 0)) * var(--sw)));
         opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1);
         visibility: hidden; transition: visibility 0s linear .88s;
       }
@@ -909,6 +961,9 @@
         .thumb-list li { min-height: 92px; }
         .thumb-layer {
           margin-left: 20vw; width: calc(80vw - 18px);
+          /* the phone panel shifts by exactly one viewport
+             width (see the track rule below), not by --sw. */
+          transform: translateX(calc((1 - var(--p, 0)) * 100vw));
           opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear .88s;
         }
         .thumb { gap: 7px; padding: 8px 16px; --tname-fs: 1.12rem; --twork-fs: .66rem; }
@@ -921,12 +976,16 @@
            sits at about 66%, so the shade is already solid black before
            the title begins and the whole title rests on black. The band
            starts just right of the subject, so she is never dimmed. */
-        .top-photo { transform: translateX(-18%); }
-        /* the shade is a panel layer of its own (it does
-           not travel with the photo), so on phones its stops
-           are plain screen positions: the fade runs from 36%
-           to 60% of the width. */
+        .top-photo { transform: translateX(calc(-18% - var(--p, 0) * 100vw)); }
+        /* the shade is a panel layer of its own; on phones
+           it travels with the photo by the same 100vw shift
+           as everything else in the panel, so its stops —
+           plain positions across its own box, the fade
+           running from 36% to 60% of the width — keep their
+           places relative to the photograph for the whole
+           slide. */
         .top-shade {
+          transform: translateX(calc(var(--p, 0) * -100vw));
           background: linear-gradient(90deg,
             rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, 0) 36vw,
             rgba(10, 10, 12, .03) 38vw, rgba(10, 10, 12, .11) 41vw,
@@ -1000,7 +1059,7 @@
            fully opaque while sliding (no fade layered on top of
            the slide), and on the way back it stays visible until
            the slide-out has finished. */
-        .top-track { width: 200vw; }
+        .top-track { width: 200vw; transform: translateX(calc(var(--p, 0) * -100vw)); }
         .scene-select {
           flex: 0 0 100vw; opacity: 1;
           padding: 28px 18px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 20vw;
@@ -1009,6 +1068,7 @@
         main.entered .scene-select { transition-delay: 0s; }
         .select-head-fixed {
           left: 0; width: 100vw;
+          transform: translateX(calc((1 - var(--p, 0)) * 100vw));
           padding: 28px 18px 12px 20vw;
           opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear .88s;
         }
@@ -1043,8 +1103,9 @@
          the resting page are the same elements at the same
          geometry by construction, and nothing is ever doubled.
          While a morph runs, the panel takes no clicks. On phones
-         a horizontal return swipe (rightward only — vertical
-         drags are the page's scroll) drags the photo and
+         a return swipe in any of five directions — right,
+         left, down, down-right and down-left (upward drags
+         alone stay the page's scroll) — drags the photo and
          texts with the finger, then hands over to the same
          morph the back button runs. */
       /* a held finger on a character page does nothing: no
@@ -1058,7 +1119,7 @@
          every touch themselves (touch-action: none there)
          and the script's swipe judgement owns their drags
          from the first move, scrolling the panel itself
-         for the ones that turn out vertical. */
+         for the ones that turn out upward. */
       .panel-chars { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
       .panel-chars.active { animation: fadein .42s cubic-bezier(.22,.8,.3,1) both; }
       @media (prefers-reduced-motion: reduce) { .panel-chars.active { animation: none; } }
@@ -1442,9 +1503,10 @@
            The script's handler therefore owns the drags
            that begin here outright: it judges them over
            their whole travel, runs the return swipe for
-           the horizontal ones, and scrolls the panel
-           itself, finger for finger, for the vertical
-           ones (see the swipe code in the script). The
+           the ones that travel right, left, down or
+           diagonally down, and scrolls the panel itself,
+           finger for finger, for the upward ones (see
+           the swipe code in the script). The
            photograph's element box fills this whole region
            (see fitCharPhotos in the script). */
         .char-visual { flex: 1.25 1 0; order: 2; touch-action: none; }
@@ -1753,7 +1815,7 @@
          drag beginning there is the script's from its
          first move — judged for the return swipe, and
          scrolled by the script itself when it turns out
-         vertical — because under pan-y the native scroll
+         upward — because under pan-y the native scroll
          claimed those drags before the judgement could
          engage (see .char-visual above and the swipe
          code in the script).
@@ -2367,9 +2429,9 @@
            large photo on the right, on that character's own base
            colour. No catch copy, no number, no index of the
            others, and no back link (owner, 2026-12-12): the way
-           back is a return swipe on phones (rightward and
-           horizontal only — the tall portrait photo region
-           included) and, on wide screens, a click anywhere
+           back is a return swipe on phones (right, left,
+           down, down-right or down-left — the tall portrait
+           photo region included) and, on wide screens, a click anywhere
            that is neither the photograph nor the album list.
            Opening one is a shared-element morph (owner,
            2026-12-13): the photograph, the name and the
@@ -4746,16 +4808,17 @@
           else { window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 480); }
         }
         /* Phones: a return swipe on the character page also goes
-           back — a RIGHTWARD, horizontal swipe only (owner,
-           2026-12-13, narrowing the same day's down-right
-           quadrant rule): the page scrolls vertically as one
-           page, so vertical and diagonal drags belong to
-           that scroll and never to this gesture — a drag
-           turns into the return swipe only while it stays
-           clearly horizontal (rightward, with the sideways
-           travel well ahead of the vertical), and the moment
-           it tips vertical the swipe stands down and the
-           scroll takes the finger. The tall portrait region
+           back — in five directions (owner, 2026-12-13):
+           right, left, down, down-right and down-left. The
+           page scrolls vertically as one page, and the
+           UPWARD drags alone belong to that scroll: a drag
+           turns into the return swipe when its travel is
+           rightward or leftward with the sideways travel
+           ahead of the vertical, or downward in any mix
+           (straight down and both downward diagonals
+           included), and only a drag that tips decisively
+           upward stands the swipe down and gives the finger
+           to the scroll. The tall portrait region
            on the page's right — the photo area, black
            margins above and below the picture included,
            whose whole span the photograph's element box now
@@ -4766,12 +4829,13 @@
            the album band answers the same horizontal rule.
            The PAGE itself never moves: while the gesture
            lasts, only the photograph and the text block
-           (name, rule, work title) follow the finger —
-           sideways only, never up or down — everything else
+           (name, rule, work title) follow the finger, in
+           the drag's own direction — everything else
            on the page stays exactly where it is, and the
            page's background simply switches away when the
            return morph takes over. On release past the
-           threshold (or with a clear rightward flick) the
+           threshold (or with a clear flick in the drag's
+           own direction) the
            drag offset and the finger's velocity are handed
            to that same morph: it starts from where the
            finger left the page and keeps the finger's
@@ -4807,7 +4871,7 @@
            stretch and cancelled the rest of the gesture,
            so the swipe simply never fired. The
            price of owning the drag is that a drag which
-           turns out vertical cannot be handed back to the
+           turns out upward cannot be handed back to the
            native scroll mid-gesture: the handler scrolls
            the panel itself for those, finger for finger,
            with a momentum glide on release (see the
@@ -4960,7 +5024,7 @@
              judgement whole, from its start (see the
              claim note below), and is
              never taken by the page's scroll mid-judgement;
-             a drag that turns out vertical is scrolled by
+             a drag that turns out upward is scrolled by
              the handler itself (see the mechanism note
              above the swipe state). */
           var viewGate = charPanel.querySelector(".char-view.active");
@@ -4992,7 +5056,7 @@
              off above, before this point; the name column
              and the photograph answer no tap; and the
              wide-screen click-back never runs at phone
-             widths. A drag that turns out vertical is
+             widths. A drag that turns out upward is
              scrolled by the handler itself, exactly as
              before (see the mechanism note above the
              swipe state), so the page's scroll is not
@@ -5018,19 +5082,22 @@
           charSwipe = {
             x: e.touches[0].clientX, y: e.touches[0].clientY,
             baseX: baseX, baseY: baseY,
-            /* horizontal only: dy / s are kept at 0 / dx —
-               the vertical travel is measured solely to
-               hand the drag to the script's own scroll
-               when it tips vertical (see the move handler).
-               mode is the judgement's state: "undecided"
-               until a bar below clears, then "swipe" or
-               "scroll" for the rest of the gesture.
-               scrollTop0 is the panel's scroll position
-               when the finger landed — the anchor the
-               script-driven scroll measures from. */
-            dx: baseX, dy: 0, s: baseX,
+            /* dx / dy are the dragged elements' full
+               offset — the base the glide back left them
+               at, plus the finger's travel in both axes —
+               and s is that offset's length, the distance
+               the completion judgement reads. mode is the
+               judgement's state: "undecided" until a bar
+               below clears, then "swipe" or "scroll" for
+               the rest of the gesture. scrollTop0 and
+               scrollY are the panel's scroll position and
+               the finger's height at the moment the
+               script-driven scroll takes the drag — the
+               anchors it measures from (the gesture's own
+               start, x / y above, never moves). */
+            dx: baseX, dy: baseY, s: Math.sqrt(baseX * baseX + baseY * baseY),
             active: wasGliding, mode: wasGliding ? "swipe" : "undecided",
-            scrollTop0: charPanel.scrollTop, els: els,
+            scrollTop0: charPanel.scrollTop, scrollY: e.touches[0].clientY, els: els,
             hist: [{ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp }]
           };
           if (wasGliding) {
@@ -5055,83 +5122,97 @@
              while the judgement is still undecided — the
              claim that killed the swipe on the real device
              (see the mechanism note above the swipe state).
-             A drag that turns out vertical is therefore
+             A drag that turns out upward is therefore
              scrolled by this handler itself (the "scroll"
              mode below); there is no point in the gesture
              at which the native scroll is handed the
              finger, and no touchcancel can strand the
              judgement. */
           e.preventDefault();
-          var dx = charSwipe.baseX + (e.touches[0].clientX - charSwipe.x);
-          var dy = charSwipe.baseY + (e.touches[0].clientY - charSwipe.y);
-          var moveY = e.touches[0].clientY - charSwipe.y;
+          var mx = e.touches[0].clientX - charSwipe.x;
+          var my = e.touches[0].clientY - charSwipe.y;
+          var dx = charSwipe.baseX + mx;
+          var dy = charSwipe.baseY + my;
           charSwipe.hist.push({ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp });
           while (charSwipe.hist.length > 2 && e.timeStamp - charSwipe.hist[0].t > 120) { charSwipe.hist.shift(); }
           if (charSwipe.mode === "scroll") {
-            charPanel.scrollTop = charSwipe.scrollTop0 - moveY;
+            charPanel.scrollTop = charSwipe.scrollTop0 - (e.touches[0].clientY - charSwipe.scrollY);
             return;
           }
           /* direction judgement (owner, 2026-12-13): the
              drag is judged over its whole travel, not its
-             first pixels, and the bars are gentle ones —
-             the swipe engages as soon as the rightward
-             travel is clearly ahead of the vertical (past
-             10px, and more than 1.15× |dy|), a bar an
-             ordinary, slightly diagonal rightward swipe
-             clears within its first stretch; the scroll
-             takes the drag when the vertical is clearly
-             ahead by the same measure (past 14px, and more
-             than 1.15× |dx|). Anything in between stays
-             undecided and keeps being judged on the next
-             move, so the slight vertical wobble a real
-             finger starts with can no longer kill the
-             gesture before it engages — and, under the
-             mechanism above, nothing outside this handler
-             can kill it either. Nothing here consults the
-             scroll position: the swipe is armed wherever
-             the photograph's region is on screen (see the
+             first pixels, and the bars are gentle ones.
+             Five directions answer the return swipe:
+             right and left, where the sideways travel is
+             clearly ahead of the vertical (past 10px, and
+             more than 1.15× the other axis) — a bar an
+             ordinary, slightly diagonal sideways swipe
+             clears within its first stretch; and down,
+             down-right and down-left, where the downward
+             travel is past 12px and at least 0.45× the
+             sideways travel, a bar every downward drag
+             from straight down to a shallow diagonal
+             clears (the shallowest downward drags engage
+             by the sideways bar instead). The scroll
+             takes the drag only when it tips decisively
+             UPWARD — upward travel past 14px, and more
+             than 1.15× the sideways: up is the page's
+             scroll, and the one direction that never
+             returns. Anything in between stays undecided
+             and keeps being judged on the next move, so
+             the slight wobble a real finger starts with
+             can no longer kill the gesture before it
+             engages — and, under the mechanism above,
+             nothing outside this handler can kill it
+             either. Nothing here consults the scroll
+             position: the swipe is armed wherever the
+             photograph's region is on screen (see the
              start handler), and a return begun mid-scroll
              is the close's own affair. */
           if (charSwipe.mode === "undecided") {
-            if (dx > 10 && dx > Math.abs(dy) * 1.15) {
+            var amx = Math.abs(mx), amy = Math.abs(my);
+            if ((amx > 10 && amx > amy * 1.15) || (my > 12 && my > amx * 0.45 && Math.sqrt(mx * mx + my * my) > 16)) {
               charSwipe.mode = "swipe";
               charSwipe.active = true;
               charPanel.classList.add("swiping");
               charSwipe.els.forEach(function (el) { el.style.transition = "none"; });
-            } else if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+            } else if (my < 0 && amy > 14 && amy > amx * 1.15) {
               /* the drag is the scroll's: re-anchor here,
                  so the travel spent undecided is consumed
                  as slop (as a native scroll's own claim
                  consumes it) and the panel follows the
-                 finger 1:1 from this point with no jump. */
+                 finger 1:1 from this point with no jump.
+                 Only the scroll's anchor moves — the
+                 gesture's own start (x / y) stays where
+                 the finger landed. */
               charSwipe.mode = "scroll";
               charSwipe.scrollTop0 = charPanel.scrollTop;
-              charSwipe.y = e.touches[0].clientY;
+              charSwipe.scrollY = e.touches[0].clientY;
               return;
             } else {
               return;
             }
           }
-          if (Math.abs(dy) > Math.max(40, dx * 1.2)) {
+          if (my < 0 && -my > Math.max(40, Math.abs(mx) * 1.2)) {
             /* an engaged swipe that tips decisively
-               vertical hands the drag to the script's own
+               UPWARD hands the drag to the script's own
                scroll: the dragged elements glide home, the
                panel takes up the finger's travel from
                where it stands, and the rest of the gesture
-               scrolls. */
-            var gels = charSwipe.els, gdx = charSwipe.dx;
+               scrolls. A downward tip never does this —
+               down is one of the swipe's own directions. */
+            var gels = charSwipe.els, gdx = charSwipe.dx, gdy = charSwipe.dy;
             charSwipe.mode = "scroll";
             charSwipe.active = false;
             charPanel.classList.remove("swiping");
-            springCharBack(gels, gdx, 0, 0, 0);
+            springCharBack(gels, gdx, gdy, 0, 0);
             charSwipe.scrollTop0 = charPanel.scrollTop;
-            charSwipe.y = e.touches[0].clientY;
+            charSwipe.scrollY = e.touches[0].clientY;
             return;
           }
-          var cx = Math.max(dx, 0);
-          charSwipe.dx = cx; charSwipe.dy = 0;
-          charSwipe.s = cx;
-          charSwipe.els.forEach(function (el) { el.style.transform = "translate(" + cx + "px, 0px)"; });
+          charSwipe.dx = dx; charSwipe.dy = dy;
+          charSwipe.s = Math.sqrt(dx * dx + dy * dy);
+          charSwipe.els.forEach(function (el) { el.style.transform = "translate(" + dx + "px, " + dy + "px)"; });
         }, { passive: false });
         function endCharSwipe() {
           if (!charSwipe) { return; }
@@ -5176,14 +5257,16 @@
           suppressCharClick = true;
           window.setTimeout(function () { suppressCharClick = false; }, 350);
           var w = charPanel.clientWidth || window.innerWidth;
-          /* horizontal only: completion is judged on the
-             rightward travel and the rightward flick alone
-             — the vertical velocity the finger happened to
-             carry plays no part. The handoff below likewise
-             zeroes the vertical axis, so the morph and the
-             glide-back spring both travel sideways only. */
-          var vs = vx;
-          vy = 0; dy = 0;
+          /* completion is judged on the drag's own length
+             and on the flick along the drag's own
+             direction — the finger's velocity projected
+             onto the offset it left behind — whichever of
+             the five directions the swipe travelled. The
+             handoff below passes both axes through
+             untouched, so the morph and the glide-back
+             spring both continue in the direction the
+             finger was travelling. */
+          var vs = s > 0 ? (vx * dx + vy * dy) / s : 0;
           var complete = s > w * 0.18 || (s > 40 && vs > 0.35);
           /* the drag transforms come off NOW, in this same
              frame — the morph measures the elements at rest —
