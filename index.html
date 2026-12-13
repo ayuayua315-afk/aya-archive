@@ -1710,7 +1710,7 @@
       }
       .album-head .label { font-size: 1.02rem; }
       @media (max-width: 859px) {
-        .album-head { padding: 12px 14px 8px; }
+        .album-head { padding: 6px 14px 6px; }
       }
       .album-rows {
         flex: 1 1 auto; min-height: 0;
@@ -1878,6 +1878,11 @@
           overflow-x: hidden; overflow-y: auto;
           touch-action: pan-y;
           overscroll-behavior: contain;
+          /* the black strip between the screen's top edge
+             and the photograph is kept minimal (owner,
+             2026-12-13): the panel's top padding gives up
+             most of the shared panel padding on phones. */
+          padding-top: 12px;
         }
         .char-stage { flex: 0 0 auto; }
         .char-view {
@@ -1911,11 +1916,35 @@
            column and the photograph keeps the stage's
            full height. */
         .char-visual {
-          height: calc(min(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)), 82vw + 64px));
+          height: calc(min(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)), 83.4vw - 26px) * (1 - 0.5 * var(--hdr-p, 0)));
         }
         .char-visual.c2 {
-          height: calc(min(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)), 37vw + 64px));
+          height: calc(min(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)), 37.1vw - 4px) * (1 - 0.5 * var(--hdr-p, 0)));
         }
+        /* the header shrink (owner, 2026-12-13): --hdr-p
+           is the character panel's scroll progress toward
+           the shrink, written by the script from the
+           panel's own scroll position (0 at the top, 1
+           once the page has scrolled about 220px — see
+           updateHeaderShrink in the script). The photo
+           area's height above runs from its resting size
+           down to half of it, so the portrait areas end
+           LANDSCAPE (wider than tall) at full shrink; the
+           script answers the changed shape by moving the
+           photograph's fit from contain to a face-anchored
+           cover as the area passes the photograph's own
+           aspect, so the face is never cut. The caps
+           themselves are also tightened (owner,
+           2026-12-13): the resting area stands only about
+           14px taller than the photograph's own rendered
+           height (about 83.3vw less the panel padding's
+           share for the portrait frames, about 37vw for
+           Hifumi's landscape frame), so the black margins
+           above and below the photograph are minimal and
+           the photograph and the album below it ride that
+           much higher on the page. The name block shrinks
+           with the header too, as one body: */
+        .char-info { transform: scale(calc(1 - 0.3 * var(--hdr-p, 0))); }
         .album-list {
           position: relative; bottom: auto;
           /* last in the wrapped flow: the name column and
@@ -3723,6 +3752,92 @@
           }
           
         }
+        /* the shrinking header (owner, 2026-12-13,
+           phones only): as the character page scrolls,
+           the sticky header — name column and photo area
+           together — shrinks smoothly with the scroll.
+           The progress --hdr-p is a pure function of the
+           panel's scroll position (0 at the top, 1 at
+           about 220px of scroll, held there however far
+           the page travels afterwards), written on the
+           panel itself; the stylesheet derives the photo
+           area's height and the name block's scale from
+           it, and this function answers the area's
+           changing shape for the photograph inside it.
+           While the area is still at least as tall as the
+           photograph's own rendered height, the
+           photograph keeps its resting contain fit —
+           whole, centred, untouched. Once the shrinking
+           area passes the photograph's own aspect on its
+           way to landscape, the fit becomes cover and the
+           crop window is placed, frame by frame, so the
+           character's face region (FOOTPRINTS, the same
+           region the thumbnails frame on) stays wholly
+           inside the window at every step: the window
+           centres on the region and is clamped to never
+           slide past either of its edges, so the face —
+           the whole mask — is never cut at any point of
+           the shrink. Landscape photographs (Hifumi)
+           simply keep their contain fit and shrink with
+           the area. Back at the top everything is
+           restored: progress 0, the resting height, the
+           resting fit. While a morph flies the function
+           stays out of the way, exactly like
+           fitCharPhotos; the closing path scrolls the
+           panel back to the top first, so a flight always
+           measures the resting header. */
+        var hdrShrinkRaf = 0;
+        function updateHeaderShrink() {
+          hdrShrinkRaf = 0;
+          if (!phoneMq.matches) { charPanel.style.removeProperty("--hdr-p"); return; }
+          var p = charPanel.scrollTop / 220;
+          if (p < 0) { p = 0; }
+          if (p > 1) { p = 1; }
+          charPanel.style.setProperty("--hdr-p", p.toFixed(4));
+          /* the photo element's box is measured out by
+             fitCharPhotos from the area's own size: re-run
+             it so the box tracks the area's new height. */
+          fitCharPhotos();
+          if (morphBusy) { return; }
+          var view = charPanel.querySelector(".char-view.active");
+          var visual = view ? view.querySelector(".char-visual") : null;
+          var img = visual ? visual.querySelector("img") : null;
+          if (!visual || !img) { return; }
+          var name = view.id.replace(/^char-/, "");
+          var ph = CHAR_PHOTO[name];
+          if (!ph) { return; }
+          if (ph.w >= ph.h) {
+            img.style.removeProperty("object-fit");
+            img.style.removeProperty("object-position");
+            return;
+          }
+          var W = visual.clientWidth, H = visual.clientHeight;
+          if (W <= 0 || H <= 0) { return; }
+          var renderH = W * ph.h / ph.w;
+          if (H >= renderH - 0.5) {
+            if (img.style.objectFit === "cover") {
+              img.style.removeProperty("object-fit");
+              img.style.removeProperty("object-position");
+            }
+            return;
+          }
+          var f = H / renderH;
+          var foot = FOOTPRINTS[name] || [0, 0, 1, 1];
+          var top = (foot[1] + foot[3]) / 2 - f / 2;
+          var lo = foot[3] - f, hi = foot[1];
+          if (top < lo) { top = lo; }
+          if (top > hi) { top = hi; }
+          if (top < 0) { top = 0; }
+          if (top > 1 - f) { top = 1 - f; }
+          var posY = (1 - f) > 0.001 ? (top / (1 - f)) * 100 : 50;
+          img.style.objectFit = "cover";
+          img.style.objectPosition = "50% " + posY.toFixed(2) + "%";
+        }
+        function queueHeaderShrink() {
+          if (!hdrShrinkRaf) { hdrShrinkRaf = window.requestAnimationFrame(updateHeaderShrink); }
+        }
+        charPanel.addEventListener("scroll", queueHeaderShrink, { passive: true });
+        window.addEventListener("resize", queueHeaderShrink);
         function parseObjPos(v) {
           var parts = (v || "50% 50%").split(/\s+/);
           function num(s, dflt) { var n = parseFloat(s); return isNaN(n) ? dflt : n / 100; }
@@ -5170,13 +5285,13 @@
             /* the ALBUM band — heading and covers, one
                element — fades faster than the rest of the
                cast (owner, 2026-12-13): its coefficient is
-               3 against the others' 1.4, so at the same
+               5 against the others' 1.4, so at the same
                drag length the band is always further gone,
                while the photograph, the name, the rule and
                the work title keep the gentler fade. */
             var elOp = op;
             if (el.classList && el.classList.contains("album-list")) {
-              elOp = 1 - Math.min(1, t * 3) * 0.96;
+              elOp = 1 - Math.min(1, t * 5) * 0.96;
             }
             el.style.opacity = String(base * elOp);
           });
