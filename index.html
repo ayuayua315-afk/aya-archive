@@ -679,6 +679,20 @@
          guaranteed clear. */
       main.entered-doc .flow-bottom { height: calc(120px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       body.sub-active .flowpiece { display: none; }
+      /* while a character page's return swipe is dragging
+         (owner, 2026-12-13): the select screen stands back
+         up underneath the character panel for the drag's
+         whole run — the flow pieces return to the document
+         (this rule outranks the sub-active hide above) and
+         the script re-activates the top panel — so as the
+         character panel's ground and elements fade with
+         the drag, the WHOLE select screen emerges behind
+         them: every character's thumbnail, not only the
+         open character's. The class is the drag's alone:
+         the spring back and the morph handover both take
+         it off (see revealSelectBehind in the script), so
+         nothing of it survives at rest. */
+      body.sub-active.drag-reveal .flowpiece { display: block; }
       .thumb-layer {
         position: relative; z-index: 2;
         margin-left: calc(100vw - var(--sw) + 24px); width: calc(var(--sw) - 48px);
@@ -1671,6 +1685,13 @@
          furniture: it is visible only on the resting
          character page. */
       .panel-chars.morphing .album-list { opacity: 0; pointer-events: none; }
+      /* while the return swipe drags, the album list is
+         one of the dragged elements (see charDragEls in
+         the script): its resting opacity transition would
+         smooth and lag every drag paint, so it is off for
+         the drag's whole run and the list follows the
+         finger exactly, like the rest of the cast. */
+      .panel-chars.swiping .album-list { transition: none; }
       /* the ALBUM heading (owner, 2026-12-13): a small head
          in exactly the select screen's CHARACTERS style —
          the same .label type (Cormorant Garamond, the same
@@ -5041,17 +5062,66 @@
           var s = Math.sqrt(dx * dx + dy * dy);
           var ref = Math.max(140, Math.min(window.innerWidth || 360, window.innerHeight || 640) * 0.75);
           var t = Math.min(1, s / ref);
-          var op = 1 - t * 0.82;
+          var tf = Math.min(1, t * 2.0);
+          var op = 1 - tf * 0.96;
           charDragEls.forEach(function (el) {
             el.style.transform = tr;
             var base = (el.classList && el.classList.contains("char-rule")) ? 0.85 : 1;
             el.style.opacity = String(base * op);
           });
-          charPanel.style.backgroundColor = "rgba(10, 10, 12, " + (1 - t * 0.92) + ")";
+          charPanel.style.backgroundColor = "rgba(10, 10, 12, " + (1 - tf * 0.97) + ")";
         }
         function clearCharDrag() {
-          charDragEls.forEach(function (el) { el.style.removeProperty("transform"); el.style.removeProperty("opacity"); });
+          charDragEls.forEach(function (el) { el.style.removeProperty("transform"); el.style.removeProperty("opacity"); el.style.removeProperty("transition"); });
           charPanel.style.removeProperty("background-color");
+        }
+        /* the select screen behind the drag (owner,
+           2026-12-13): while the return swipe drags, the
+           whole select screen stands underneath the
+           character panel — the top panel re-activated
+           (its fade suppressed, exactly as the closing
+           morph brings it back) and the flow pieces back
+           in the document via the drag-reveal class (see
+           the stylesheet), at the select screen's own
+           remembered scroll position — so as the panel's
+           ground and the dragged elements fade with the
+           drag (see paintCharDrag), every character's
+           thumbnail emerges behind them, all six, not
+           only the open character's. The reveal is the
+           drag's alone: a drag that springs back takes it
+           down again as it lands (unrevealSelectBehind),
+           and a completed drag hands it over to the
+           closing morph (handOverDragReveal in
+           releaseCharDragToMorph), which restores the
+           flow for real and keeps the top panel up, so
+           the screen the drag revealed is simply the
+           screen the flight lands on — no step either
+           way. */
+        var charDragReveal = false;
+        function revealSelectBehind() {
+          if (charDragReveal) { return; }
+          charDragReveal = true;
+          document.body.classList.add("drag-reveal");
+          topPanel.classList.add("no-fade");
+          topPanel.classList.add("active");
+          if (savedScrollY !== null) {
+            try { window.scrollTo(0, savedScrollY); } catch (err) { /* the position is a nicety */ }
+          }
+        }
+        function unrevealSelectBehind() {
+          if (!charDragReveal) { return; }
+          charDragReveal = false;
+          document.body.classList.remove("drag-reveal");
+          if (charPanel.classList.contains("active") && !charPanel.classList.contains("morphing")) {
+            topPanel.classList.remove("active");
+            topPanel.classList.remove("no-fade");
+          }
+          try { window.scrollTo(0, 0); } catch (err) { /* hidden flow clamps it anyway */ }
+        }
+        function handOverDragReveal() {
+          if (!charDragReveal) { return; }
+          charDragReveal = false;
+          document.body.classList.remove("drag-reveal");
         }
         /* a completed swipe hands over to the morph
            (see endCharSwipe): only the translations come
@@ -5068,12 +5138,32 @@
            as they dock, so nothing faded is ever left
            behind at rest. */
         function releaseCharDragToMorph() {
-          charDragEls.forEach(function (el) { el.style.removeProperty("transform"); });
+          charDragEls.forEach(function (el) {
+            el.style.removeProperty("transform");
+            /* the album list is a drag-only member of the
+               cast, like the rule and the photo area: it
+               takes no part in the flight, so its drag
+               fade comes off here too — the morphing
+               class then steps it aside with the rest of
+               the page's furniture, exactly as a return
+               that never dragged does. The flying
+               elements keep their fade, as above. */
+            if (el.classList && el.classList.contains("album-list")) {
+              el.style.removeProperty("opacity");
+              el.style.removeProperty("transition");
+            }
+          });
+          /* the drag's reveal of the select screen hands
+             over to the morph: the class comes off, and
+             runCloseMorph's own restoreFlow / top-panel
+             activation keeps the very same screen standing
+             underneath the flight. */
+          handOverDragReveal();
         }
         function stopCharSpring(clear) {
           if (!charSpring) { return; }
           window.cancelAnimationFrame(charSpring.id);
-          if (clear) { clearCharDrag(); }
+          if (clear) { clearCharDrag(); handOverDragReveal(); }
           charSpring = null;
         }
         /* a completed swipe lets go by handing its offset
@@ -5144,6 +5234,10 @@
               charSpring = null;
               charPanel.classList.remove("swiping");
               clearCharDrag();
+              /* the drag is over and the page stays: the
+                 select screen the drag revealed goes back
+                 down with it. */
+              unrevealSelectBehind();
               return;
             }
             st.id = window.requestAnimationFrame(frame);
@@ -5181,6 +5275,17 @@
              the state below is built on is the one the
              finger actually found. */
           stopCharScrollAnim();
+          /* a second finger cancels an engaged drag: the
+             elements glide home on the spring (which also
+             takes the drag's reveal of the select screen
+             back down as it lands), instead of stranding
+             the drag mid-paint. */
+          if (e.touches.length > 1 && charSwipe && charSwipe.active && charPanel.classList.contains("active")) {
+            var cancelX = charSwipe.dx, cancelY = charSwipe.dy;
+            charSwipe = null;
+            springCharBack(cancelX, cancelY, 0, 0);
+            return;
+          }
           if (e.touches.length !== 1 || !phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { charSwipe = null; return; }
           if (e.target && e.target.closest && e.target.closest(".album-list")) { charSwipe = null; return; }
           /* the swipe is armed wherever the photograph's
@@ -5273,6 +5378,28 @@
           if (Sdrag) {
             [Sdrag.visual || Sdrag.img, Sdrag.name, Sdrag.rule, Sdrag.work].forEach(function (el) { if (el) { charDragEls.push(el); } });
           }
+          /* the ALBUM band travels and fades with the
+             drag too (owner, 2026-12-13): the active
+             view's album list — its ALBUM heading and the
+             covers under it, one element — joins the cast
+             here, so paintCharDrag writes the same
+             translation and the same fade on it as on the
+             photo area, the name, the rule and the work
+             title. It is a drag-only member, like the rule
+             and the photo area: the morph still flies the
+             photograph, the name and the work title alone
+             (see releaseCharDragToMorph, which clears the
+             list's drag traces in full). A touch that
+             BEGINS in the band never reaches this point —
+             the album-list gate at this handler's head
+             stood the swipe down for it, and the band's
+             touches stay the album scroll's, exactly as
+             before: the boundary is unchanged, the list
+             itself only ever moves under a drag that
+             began above it. */
+          var viewDrag = charPanel.querySelector(".char-view.active");
+          var albumDrag = viewDrag ? viewDrag.querySelector(".album-list") : null;
+          if (albumDrag) { charDragEls.push(albumDrag); }
           /* a finger landing while the glide back is still
              running picks the elements up at the glide's
              current offset, so the catch is as seamless as
@@ -5305,6 +5432,10 @@
           };
           if (wasGliding) {
             charPanel.classList.add("swiping");
+            /* a picked-up glide is already a swipe in
+               flight: the select screen stands back up
+               behind it with the catch. */
+            revealSelectBehind();
             paintCharDrag(baseX, baseY);
           }
           /* NOT passive: the claim at the touch's start
@@ -5375,6 +5506,12 @@
               charSwipe.mode = "swipe";
               charSwipe.active = true;
               charPanel.classList.add("swiping");
+              /* the drag is a return swipe from this
+                 frame: the whole select screen stands up
+                 behind the panel, so everything the
+                 drag's fade lets through is already there
+                 (see revealSelectBehind). */
+              revealSelectBehind();
             } else if (my < 0 && amy > 14 && amy > amx * 1.15) {
               /* the drag is the scroll's: re-anchor here,
                  so the travel spent undecided is consumed
@@ -6817,6 +6954,7 @@
           var h = photoStage.clientHeight || window.innerHeight;
           var dist = Math.sqrt(dx * dx + dy * dy);
           var t = Math.min(1, dist / (h * 0.55));
+          var tf = Math.min(1, t * 2.0);
           var sc = 1 - t * 0.30;
           var tr = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
           var trans = animate ? "transform .34s cubic-bezier(.22,.8,.3,1)" : "none";
@@ -6834,7 +6972,7 @@
              whatever opacity the finger left behind. A
              video slide's play button fades with its
              photograph. */
-          var mop = 1 - t * 0.85;
+          var mop = 1 - tf * 0.96;
           var media = pv.imgs[pv.index];
           if (media) {
             media.style.transition = trans;
@@ -6844,13 +6982,13 @@
             if (pb) { pb.style.transition = trans; pb.style.transform = tr; pb.style.opacity = String(mop); }
           }
           photoView.style.transition = animate ? "background-color .34s ease" : "none";
-          photoView.style.backgroundColor = "rgba(0, 0, 0, " + (1 - t) + ")";
+          photoView.style.backgroundColor = "rgba(0, 0, 0, " + (1 - tf) + ")";
           var head = photoView.querySelector(".pv-head");
-          if (head) { head.style.transition = animate ? "opacity .34s ease" : "none"; head.style.opacity = String(1 - t); }
+          if (head) { head.style.transition = animate ? "opacity .34s ease" : "none"; head.style.opacity = String(1 - tf); }
           photoPrevBtn.style.transition = animate ? "opacity .34s ease" : "none";
           photoNextBtn.style.transition = animate ? "opacity .34s ease" : "none";
-          photoPrevBtn.style.opacity = String(1 - t);
-          photoNextBtn.style.opacity = String(1 - t);
+          photoPrevBtn.style.opacity = String(1 - tf);
+          photoNextBtn.style.opacity = String(1 - tf);
         }
         function pvDismissCleanup() {
           if (pvCommitAnim) { try { pvCommitAnim.cancel(); } catch (err) { /* already gone */ } pvCommitAnim = null; }
