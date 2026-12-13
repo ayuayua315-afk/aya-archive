@@ -179,7 +179,13 @@
       @media (min-width: 820px) { .panel { padding: 40px 48px; padding-bottom: calc(40px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); } }
       .panel.active { display: flex; }
       @media (prefers-reduced-motion: no-preference) {
-        .panel.active { animation: fadein .55s cubic-bezier(.22,.8,.3,1) both; }
+        /* the page-change fade (owner, 2026-12-13): slowed
+           from .55s to 1.1s — travelling between the
+           character index and a character page felt too
+           quick. The script's input hold on those two
+           changes matches this length (see the 1150ms
+           timeouts in openCharacter / closeCharactersDirect). */
+        .panel.active { animation: fadein 1.1s cubic-bezier(.22,.8,.3,1) both; }
         @keyframes fadein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
       }
 
@@ -822,12 +828,17 @@
          briefly carried is removed, and each box is the one
          solid tone — the former gradient's resting mid
          colour — across its whole area. */
-      .thumb-ground.g1 { background: #1e1e23; }
-      .thumb-ground.g2 { background: #20161b; }
-      .thumb-ground.g3 { background: #171c26; }
-      .thumb-ground.g4 { background: #1e1828; }
-      .thumb-ground.g5 { background: #1f1a17; }
-      .thumb-ground.g6 { background: #23161c; }
+      /* no coloured box anywhere (owner, 2026-12-13): the
+         grounds are transparent in every place they live —
+         in the thumbnail, in flight, and docked in the
+         character page's photo area — so no character-colour
+         panel ever stands behind a photograph. */
+      .thumb-ground.g1 { background: transparent; }
+      .thumb-ground.g2 { background: transparent; }
+      .thumb-ground.g3 { background: transparent; }
+      .thumb-ground.g4 { background: transparent; }
+      .thumb-ground.g5 { background: transparent; }
+      .thumb-ground.g6 { background: transparent; }
       /* on the select screen itself the ground shows
          NOTHING (owner, 2026-12-13): the character selection
          is a portfolio index — the page's plain black, the
@@ -1017,10 +1028,25 @@
          vertical touches to its own scroll (pan-y) and only
          the return swipe's drags are the page's own. */
       .panel-chars { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
-      .panel-chars.active { animation: fadein .55s cubic-bezier(.22,.8,.3,1) both; }
+      .panel-chars.active { animation: fadein 1.1s cubic-bezier(.22,.8,.3,1) both; }
       @media (prefers-reduced-motion: reduce) { .panel-chars.active { animation: none; } }
       .panel-chars.swiping { animation: none; }
       .panel-chars.morphing { pointer-events: none; }
+      /* while a shared-element morph is flying (owner,
+         2026-12-13, restored): the character panel paints
+         no ground of its own and runs no panel fade — the
+         select screen stays visible beneath it and only
+         the flying shared elements (photograph, name, work
+         title, ground, frame, red rule) cross between the
+         two pages, so the move reads as one seamless
+         travel instead of a page swap. The panel's opaque
+         black returns the moment the flight lands and the
+         morphing class comes off. */
+      .panel-chars.morphing { background: transparent; animation: none; }
+      /* the panel beneath a morph (the select screen on
+         the way home) must not replay its page fade while
+         the flight crosses it: its presence is continuous. */
+      .panel.no-fade.active { animation: none; }
       /* the photo, while it flies: fixed to the viewport at an
          explicit rect (set inline by the script), the whole
          photograph filling that rect (its aspect never changes,
@@ -1074,7 +1100,11 @@
          frames are at rest. */
       .morph-frame-el {
         position: fixed; z-index: 0; pointer-events: none;
-        border: 1px solid rgba(236,234,240,.15);
+        /* no frame line (owner, 2026-12-13): the flight
+           element still travels with a morph, but it draws
+           nothing — there is no line to land on at either
+           end, the resting frames having been removed. */
+        border: none;
       }
       /* the shared ground in flight needs no rule of its own:
          it is the thumbnail's own .thumb-ground element, held
@@ -1102,20 +1132,19 @@
       .char-visual {
         flex: 1.35 1 0; min-width: 0; min-height: 0; position: relative; overflow: hidden;
         display: flex; align-items: center; justify-content: center;
-        /* one flat colour across the whole photo area: the
-           ground around the photograph is exactly as bright
-           on its left as on its right (and top as bottom) —
-           no gradient, radial or diagonal, may lighten one
-           side of the photo and darken the other. */
-        background: #141416;
+        /* no box behind the photograph (owner, 2026-12-13):
+           the photo area paints no ground of its own — the
+           page's plain black shows around the photograph,
+           exactly as it does behind the name column. */
+        background: transparent;
       }
-      /* the white frame layer sits UNDER the photo layer on
-         every page (here, on the thumbnails, in the gallery):
-         where the photograph overlaps the frame, the line is
-         simply not there — it never crosses the picture. */
+      /* no frame line around the photograph (owner,
+         2026-12-13): the inset white line the photo area
+         used to carry is removed — the pseudo-element draws
+         nothing now. */
       .char-visual::after {
         content: ""; position: absolute; inset: 16px;
-        border: 1px solid rgba(236,234,240,.12); pointer-events: none; z-index: 0;
+        border: none; pointer-events: none; z-index: 0;
       }
       .char-visual img {
         position: absolute; z-index: 1;
@@ -1218,12 +1247,12 @@
          photo's left and on its right — and at its top and
          bottom — is the same brightness on every character
          page. */
-      .char-visual.c1 { background: #1e1e23; }
-      .char-visual.c2 { background: #20161b; }
-      .char-visual.c3 { background: #171c26; }
-      .char-visual.c4 { background: #1e1828; }
-      .char-visual.c5 { background: #1f1a17; }
-      .char-visual.c6 { background: #23161c; }
+      .char-visual.c1 { background: transparent; }
+      .char-visual.c2 { background: transparent; }
+      .char-visual.c3 { background: transparent; }
+      .char-visual.c4 { background: transparent; }
+      .char-visual.c5 { background: transparent; }
+      .char-visual.c6 { background: transparent; }
       /* while a morph runs, the photo area's own ground steps
          aside entirely (this rule follows the c1–c6 rules so
          it wins over them): the ONE ground element flying
@@ -1260,7 +1289,11 @@
       .char-info { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
       .char-name {
         font-family: "Shippori Mincho B1", serif; font-weight: 500;
-        font-size: clamp(2.1rem, 4.6vw, 3.4rem); letter-spacing: .1em;
+        /* smaller on wide screens (owner, 2026-12-13: the
+           name read too large), with its letter-spacing a
+           touch wider on both wide screens and phones (the
+           phone rule below carries the same +0.04em step). */
+        font-size: clamp(1.65rem, 3.4vw, 2.55rem); letter-spacing: .14em;
         margin: 0; line-height: 1.35; color: var(--ink);
         /* the same soft shadow the texts carry in their
            thumbnail state: it is part of the element's one
@@ -1395,8 +1428,13 @@
            disapplied here so nothing can shrink it back. */
         .char-visual img { max-width: none; }
         .char-side { flex: 1 1 0; order: 1; min-width: 0; padding: 18px 14px; padding-bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
-        .char-info { justify-content: center; }
-        .char-name { font-size: clamp(1.25rem, 5.6vw, 1.6rem); letter-spacing: .06em; }
+        /* the name block is centred horizontally in its
+           column (owner, 2026-12-13): the column runs from
+           the screen's left edge to the photograph's left
+           edge, so the name now stands exactly midway
+           between the two instead of hugging the left. */
+        .char-info { justify-content: center; align-items: center; }
+        .char-name { font-size: clamp(1.25rem, 5.6vw, 1.6rem); letter-spacing: .10em; }
         .char-rule { margin: 14px 0 12px; }
         .char-work { font-size: .8rem; }
       }
@@ -1870,11 +1908,12 @@
         position: absolute; inset: 0; display: flex; will-change: transform;
         gap: clamp(20px, 7vw, 44px);
       }
-      /* the snap on release is firm (owner, 2026-12-13):
-         a shorter, harder ease-out than the old settle, so
-         the strip is pulled decisively onto the photograph
-         it lands on instead of drifting there. */
-      .pv-track.anim { transition: transform .28s cubic-bezier(.2,.9,.25,1); }
+      /* the snap on release is gentle (owner, 2026-12-13,
+         softening the same day's firm snap, which pulled
+         too hard): a longer, softer ease-out, so the strip
+         glides onto the photograph it lands on instead of
+         being yanked into place. */
+      .pv-track.anim { transition: transform .5s cubic-bezier(.22,.8,.3,1); }
       .pv-slide {
         flex: 0 0 100%; height: 100%; overflow: hidden;
         display: flex; align-items: center; justify-content: center;
@@ -4260,6 +4299,319 @@
           charHistName = null;
         });
 
+        /* ---------- the seamless shared-element morph,
+           restored (owner, 2026-12-13) ----------
+           Opening a character is once again a flight of the
+           SHARED elements themselves — the photograph, the
+           name, the work title, the ground, the frame, the
+           red rule — from the clicked thumbnail to their
+           places on the character page, and closing is the
+           same flight home. The select screen's portfolio
+           look (plain black, texts and photographs only) is
+           untouched: what flies is exactly what already
+           rests on the two pages, measured at both ends from
+           the elements themselves, so the first frame is the
+           resting thumbnail and the last frame is the
+           resting page. The AYA'S ARCHIVE title takes part
+           too: it drifts and fades out of the left column as
+           the flight leaves the select screen (the name
+           lands where it sits), and drifts back in as the
+           return flight lands. The red rule flies between
+           its home under the title and its place under the
+           character's name, on the same clock. While a
+           flight runs the character panel is transparent
+           (see .panel-chars.morphing), so the select screen
+           shows through around the flying elements; the
+           panel swap and the flow hiding happen only when
+           the flight lands. Reduced motion, and any flight
+           whose geometry cannot be measured, fall back to
+           the no-flight page change below. */
+        function plainRect(r) { return { left: r.left, top: r.top, width: r.width, height: r.height }; }
+        /* the AYA'S ARCHIVE title flies too (owner,
+           2026-12-13): a shared element of the morph like
+           the name and the red rule. It is never lifted out
+           of the hero block — its styling hangs on hero
+           selectors — so it flies IN PLACE: a transform on
+           the h1 itself carries its glyphs from one end's
+           measured glyph rect to the other's. Its two ends
+           are its select-screen glyph rect and the character
+           name's glyph rect on the page: title and name
+           occupy the same spot in the left column (see the
+           heroTitle note above), so the title glides into
+           the name's place as the name arrives, and back
+           out of it on the way home. titleBoxFor computes
+           the h1 box rect at which the h1's glyphs — their
+           offset and size inside the box measured at home —
+           land exactly on a given glyph rect. */
+        function titleBoxFor(box, glyph, target) {
+          var sx = target.width / glyph.width;
+          var sy = target.height / glyph.height;
+          return {
+            left: target.left - (glyph.left - box.left) * sx,
+            top: target.top - (glyph.top - box.top) * sy,
+            width: box.width * sx, height: box.height * sy
+          };
+        }
+        function runOpenMorph(name, btn, S, view) {
+          if (!S || !S.img || !S.name || !S.work || !S.visual || !S.ground) { return false; }
+          var btnRect = btn.getBoundingClientRect();
+          var imgRect0 = S.img ? S.img.getBoundingClientRect() : null;
+          if (!btnRect || btnRect.width <= 0 || !imgRect0 || imgRect0.width <= 0) { return false; }
+          /* --- start geometry, measured on the live
+             select screen: the thumbnail's own rendering. */
+          var box = thumbBoxFor(btn);
+          var imgStart = plainRect(imgRect0);
+          var clipStart = clipFor(imgStart, box);
+          var maskStart = maskThumbFull(imgStart, box);
+          var nameStart = textRectOf(S.name);
+          var workStart = plainRect(S.work.getBoundingClientRect());
+          var groundStart = plainRect(btnRect);
+          var frameStart = thumbFrameRect(btn);
+          var titleStart = heroTitle ? plainRect(heroTitle.getBoundingClientRect()) : null;
+          var titleGlyph = heroTitle ? textRectOf(heroTitle) : null;
+          var ruleStart = null;
+          var titleAnim = null;
+          try {
+            ruleStart = takeRuleFromHome();
+            /* --- landing layout: the panel comes up
+               (transparent, mid-morph) and the shared
+               elements take their page places, so their
+               resting geometry can be measured. */
+            charPanel.classList.add("morphing");
+            charPanel.classList.add("active");
+            charPanel.scrollTop = 0;
+            showChar(name);
+            groundIntoVisual(S);
+            photoIntoVisual(S, name);
+            textsHome(S);
+            fitCharPhotos();
+            layoutAlbumLists();
+            var geo = photoGeo(name, box, parseObjPos(S.thumbOp), S.img, S.visual);
+            var imgDest = geo.R1;
+            var nameDestText = textRectOf(S.name);
+            var nameDestBox = plainRect(S.name.getBoundingClientRect());
+            var workDestBox = plainRect(S.work.getBoundingClientRect());
+            var visualRect = plainRect(S.visual.getBoundingClientRect());
+            var frameDest = charFrameRect(S.visual);
+            var marker = view.querySelector(".char-rule");
+            var ruleDest = marker ? plainRect(marker.getBoundingClientRect()) : null;
+            /* --- freeze the elements at their landing
+               layout and fly them from the thumbnail. */
+            morphBusy = true;
+            S.img.classList.add("morph-fixed");
+            setImgRect(S.img, imgStart, clipStart);
+            S.img.style.maskImage = maskStart;
+            S.img.style.webkitMaskImage = maskStart;
+            var imgAnim = S.img.animate(
+              [imgKeyM(imgStart, clipStart, maskStart, THUMB_FILTER),
+               imgKeyM(imgDest, "inset(0px 0px 0px 0px)", MASK_PAGE, PAGE_FILTER)],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            groundToFlight(S, groundStart);
+            var groundAnim = flyRects(S.ground, [groundStart, visualRect]);
+            var frameFlight = makeFrameFlight([frameStart, frameDest]);
+            freezeEl(S.name, nameDestBox);
+            var heldName = textRectOf(S.name);
+            var nameAnim = S.name.animate(
+              [{ transform: flipFrom(S.name, heldName, nameStart) }, { transform: "translate(0px, 0px) scale(1, 1)" }],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            freezeEl(S.work, workDestBox);
+            var heldWork = plainRect(S.work.getBoundingClientRect());
+            var workAnim = S.work.animate(
+              [{ transform: flipFrom(S.work, heldWork, workStart) }, { transform: "translate(0px, 0px) scale(1, 1)" }],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            var ruleAnim = null;
+            if (ruleStart && ruleDest && sharedRule) { ruleAnim = flyRects(sharedRule, [ruleStart, ruleDest]); }
+            /* the title flies from its select-screen glyph
+               rect to the character name's glyph rect on
+               the page — the same spot in the left column —
+               on the same clock and easing as every other
+               element. */
+            if (titleStart && titleGlyph && titleStart.width > 0 && titleGlyph.width > 0) {
+              var titleDestBox = titleBoxFor(titleStart, titleGlyph, nameDestText);
+              titleAnim = heroTitle.animate(
+                [{ transform: "translate(0px, 0px) scale(1, 1)" }, { transform: flipFrom(heroTitle, titleStart, titleDestBox) }],
+                { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            }
+            var flightAnims = [imgAnim, groundAnim, frameFlight.anim, nameAnim, workAnim, ruleAnim, titleAnim];
+            finishMorph(flightAnims, function () {
+              /* every flight animation is fill:both — cancel
+                 them all before docking, or their last
+                 keyframes (viewport-coordinate geometry)
+                 would hold the landed elements off their
+                 resting places forever. */
+              flightAnims.forEach(function (a) { if (a) { a.cancel(); } });
+              unfixImg(S.img);
+              S.img.style.removeProperty("mask-image");
+              S.img.style.removeProperty("-webkit-mask-image");
+              unfreezeEl(S.name);
+              unfreezeEl(S.work);
+              groundIntoVisual(S);
+              if (ruleStart && marker) { dockRuleInChar(marker); }
+              else if (ruleStart) { dockRuleHome(); }
+              charPanel.classList.remove("morphing");
+              showPanel("characters");
+              fitCharPhotos();
+              layoutAlbumLists();
+              saveStateHash();
+            });
+            return true;
+          } catch (err) {
+            /* a flight that cannot be set up must never
+               strand the page mid-move: land everything
+               where the no-flight path would put it. */
+            morphBusy = false;
+            if (titleAnim) { titleAnim.cancel(); }
+            try { unfixImg(S.img); } catch (e1) {}
+            try { unfreezeEl(S.name); unfreezeEl(S.work); } catch (e2) {}
+            try { if (ruleStart) { dockRuleHome(); } } catch (e3) {}
+            charPanel.classList.remove("morphing");
+            return false;
+          }
+        }
+        function runCloseMorph(handoff) {
+          var name = currentCharName;
+          var S = SHARED[name];
+          var view = document.getElementById("char-" + name);
+          if (!S || !view || !S.img || !S.visual || !S.name || !S.work || !S.ground || !S.btn) { return false; }
+          var off = handoff ? { x: handoff.dx || 0, y: handoff.dy || 0 } : { x: 0, y: 0 };
+          /* --- start geometry, measured on the live
+             character page: the elements at rest there. */
+          var ph = CHAR_PHOTO[name] || { w: 1200, h: 1800 };
+          var elr = S.img.getBoundingClientRect();
+          if (!elr || elr.width <= 0) { return false; }
+          var sc = Math.min(elr.width / ph.w, elr.height / ph.h);
+          var imgStart = {
+            left: elr.left + (elr.width - ph.w * sc) / 2, top: elr.top + (elr.height - ph.h * sc) / 2,
+            width: ph.w * sc, height: ph.h * sc
+          };
+          var nameBoxStart = plainRect(S.name.getBoundingClientRect());
+          var nameTextStart = textRectOf(S.name);
+          var workBoxStart = plainRect(S.work.getBoundingClientRect());
+          var visualRect = plainRect(S.visual.getBoundingClientRect());
+          var frameStart = charFrameRect(S.visual);
+          var ruleStart = undockRuleFromChar();
+          /* --- the select screen comes back underneath
+             (its page fade suppressed — its presence is
+             continuous) and the character panel turns
+             transparent above it. The title's home rect is
+             measured now, while the hero block is back on
+             screen: it is the return flight's landing. */
+          topPanel.classList.add("no-fade");
+          topPanel.classList.add("active");
+          restoreFlow();
+          charPanel.classList.add("morphing");
+          var titleAnim = null;
+          try {
+            var titleBoxHome = heroTitle ? plainRect(heroTitle.getBoundingClientRect()) : null;
+            var titleGlyphHome = heroTitle ? textRectOf(heroTitle) : null;
+            /* --- landing geometry on the select screen:
+               the thumbnail's box, and the texts' docked
+               rendering (measured by docking them, then
+               bringing them home again for the flight). */
+            var btn = S.btn;
+            var btnRect = plainRect(btn.getBoundingClientRect());
+            if (btnRect.width <= 0) { throw new Error("thumbnail not measurable"); }
+            var box = thumbBoxFor(btn);
+            var imgDest = thumbRegion(name, box, parseObjPos(S.thumbOp));
+            var clipDest = clipFor(imgDest, box);
+            var maskDest = maskThumbFull(imgDest, box);
+            dockTextsInThumb(S);
+            var nameDest = textRectOf(S.name);
+            var workDest = plainRect(S.work.getBoundingClientRect());
+            textsHome(S);
+            var frameDest = thumbFrameRect(btn);
+            var ruleDest = ruleStart ? ruleHomeRect() : null;
+            /* --- freeze at the page layout and fly home,
+               starting from the return swipe's offset when
+               one was handed over. */
+            morphBusy = true;
+            var imgFrom = shiftedRect(imgStart, off);
+            var clipFrom = clipFor(imgFrom, imgFrom);
+            S.img.classList.add("morph-fixed");
+            setImgRect(S.img, imgFrom, clipFrom);
+            S.img.style.maskImage = MASK_PAGE;
+            S.img.style.webkitMaskImage = MASK_PAGE;
+            var imgAnim = S.img.animate(
+              [imgKeyM(imgFrom, clipFrom, MASK_PAGE, PAGE_FILTER),
+               imgKeyM(imgDest, clipDest, maskDest, THUMB_FILTER)],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            groundToFlight(S, shiftedRect(visualRect, off));
+            var groundAnim = flyRects(S.ground, [shiftedRect(visualRect, off), btnRect]);
+            var frameFlight = makeFrameFlight([shiftedRect(frameStart, off), frameDest]);
+            freezeEl(S.name, nameBoxStart);
+            var heldNameC = textRectOf(S.name);
+            var nameAnim = S.name.animate(
+              [{ transform: "translate(" + off.x + "px, " + off.y + "px)" }, { transform: flipFrom(S.name, heldNameC, nameDest) }],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            freezeEl(S.work, workBoxStart);
+            var heldWorkC = plainRect(S.work.getBoundingClientRect());
+            var workAnim = S.work.animate(
+              [{ transform: "translate(" + off.x + "px, " + off.y + "px)" }, { transform: flipFrom(S.work, heldWorkC, workDest) }],
+              { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            var ruleAnim = null;
+            if (ruleStart && ruleDest && sharedRule) { ruleAnim = flyRects(sharedRule, [shiftedRect(ruleStart, off), ruleDest]); }
+            /* the title flies home: from the character
+               name's glyph rect on the page (where the
+               opening flight landed it) back to its own
+               glyph rect in the hero block, on the same
+               clock and easing as every other element. */
+            if (titleBoxHome && titleGlyphHome && titleBoxHome.width > 0 && titleGlyphHome.width > 0) {
+              var titleFromBox = titleBoxFor(titleBoxHome, titleGlyphHome, shiftedRect(nameTextStart, off));
+              titleAnim = heroTitle.animate(
+                [{ transform: flipFrom(heroTitle, titleBoxHome, titleFromBox) }, { transform: "translate(0px, 0px) scale(1, 1)" }],
+                { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            }
+            var flightAnimsC = [imgAnim, groundAnim, frameFlight.anim, nameAnim, workAnim, ruleAnim, titleAnim];
+            finishMorph(flightAnimsC, function () {
+              /* cancel every fill:both flight animation
+                 before docking (see the opening morph). */
+              flightAnimsC.forEach(function (a) { if (a) { a.cancel(); } });
+              unfixImg(S.img);
+              S.img.style.removeProperty("mask-image");
+              S.img.style.removeProperty("-webkit-mask-image");
+              photoIntoThumb(S);
+              unfreezeEl(S.name);
+              unfreezeEl(S.work);
+              dockTextsInThumb(S);
+              groundIntoThumb(S);
+              S.visual.classList.remove("morph-noground");
+              S.visual.classList.remove("morph-noframe");
+              if (ruleStart) {
+                var marker = view.querySelector(".char-rule");
+                if (marker) { marker.style.removeProperty("display"); marker.style.removeProperty("visibility"); }
+                dockRuleHome();
+              }
+              charPanel.classList.remove("morphing");
+              charPanel.classList.remove("active");
+              topPanel.classList.remove("no-fade");
+              /* the returned photograph's resting thumbnail
+                 layout, laid out again now that the layer
+                 is back in the document (see the same
+                 second pass in the no-flight return). */
+              window.requestAnimationFrame(function () { layoutThumbPhoto(S); });
+              saveStateHash();
+              updateScrollHint();
+              window.setTimeout(updateScrollHint, 90);
+            });
+            return true;
+          } catch (err) {
+            morphBusy = false;
+            if (titleAnim) { titleAnim.cancel(); }
+            try { unfixImg(S.img); } catch (e1) {}
+            try { unfreezeEl(S.name); unfreezeEl(S.work); } catch (e2) {}
+            try {
+              if (ruleStart) {
+                var mk2 = view.querySelector(".char-rule");
+                if (mk2) { mk2.style.removeProperty("display"); }
+                dockRuleHome();
+              }
+            } catch (e3) {}
+            charPanel.classList.remove("morphing");
+            topPanel.classList.remove("no-fade");
+            return false;
+          }
+        }
+
         function openCharacters(name, btn) {
           if (morphBusy) { return; }
           /* the select screen's scroll hints go away the
@@ -4280,22 +4632,24 @@
              (see the character history block above). */
           charPush(name);
           var view = document.getElementById("char-" + name);
-          /* Portfolio page change (owner, 2026-12-13): a
-             character page is its own page, exactly as the
-             index is — opening one is a page change, not a
-             shared-element flight. The character-colour
-             ground no longer flies out of the thumbnail,
-             and neither do the photograph, the headings,
-             the frame or the red rule: the shared elements
-             simply take their places on the page (the same
-             no-flight docking the restore and reduced-motion
-             paths have always used), the panel swaps, and
-             the incoming page fades in with a slight rise —
-             the one page-change motion every panel on this
-             site now uses (see fadein in the stylesheet).
-             Input is held only for that fade, through the
-             same morphBusy gate the flights used, so a tap
-             landing mid-change can do nothing. */
+          /* Seamless shared-element morph (owner, 2026-12-13,
+             restored the same day): the shared photograph,
+             name, work title, ground, frame and red rule fly
+             from the clicked thumbnail to the character page
+             (see runOpenMorph above), with the AYA'S ARCHIVE
+             title drifting out of the left column as they
+             leave. The select screen keeps its portfolio
+             look throughout — the flight crosses it, nothing
+             about its resting rendering changes. Reduced
+             motion, a missing button, or a flight that
+             cannot be measured falls back to the no-flight
+             docking below: the shared elements simply take
+             their places, the panel swaps, and the page
+             fades in, with input held through the same
+             morphBusy gate so a tap landing mid-change can
+             do nothing. */
+          var Sm = SHARED[name];
+          if (view && Sm && btn && !reduceMotion.matches && runOpenMorph(name, btn, Sm, view)) { return; }
           if (view) { dockSharedInChar(name); placeRuleInCharNow(view); }
           showPanel("characters");
           var Sr = SHARED[name];
@@ -4305,7 +4659,7 @@
           saveStateHash();
           if (!reduceMotion.matches) {
             morphBusy = true;
-            window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 580);
+            window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 1150);
           }
         }
         /* the on-screen ways back from a character page
@@ -4376,15 +4730,21 @@
             return;
           }
           stopCharSpring(true);
-          /* Portfolio page change, the way home: the same
-             swap in reverse — the shared elements dock back
+          /* Seamless shared-element morph, the way home
+             (owner, 2026-12-13, restored the same day): the
+             shared elements fly back into their thumbnail
+             (see runCloseMorph above), starting from the
+             return swipe's drag offset when one is handed
+             over, and the AYA'S ARCHIVE title drifts back
+             into the left column as they land. Reduced
+             motion, or a flight that cannot be measured,
+             falls back to the no-flight return below. */
+          if (!reduceMotion.matches && runCloseMorph(handoff)) { return; }
+          /* No-flight return: the shared elements dock back
              into their thumbnail with no flight, the select
              page becomes the panel again, and it fades in
              with the same slight rise the character page
-             arrived with. A return swipe's drag offset is
-             no longer handed to a flight: the drag itself
-             was the feedback, and the page change follows
-             it directly. Input is held only for the fade,
+             arrived with. Input is held only for the fade,
              through the same morphBusy gate as before. */
           morphBusy = true;
           undockSharedToThumb(currentCharName);
@@ -4423,7 +4783,7 @@
           if (Sret) { layoutThumbPhoto(Sret); }
           saveStateHash();
           if (reduceMotion.matches) { morphBusy = false; }
-          else { window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 580); }
+          else { window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 1150); }
         }
         /* Phones: a return swipe on the character page also goes
            back — rightward, downward, or any diagonal between
@@ -5294,6 +5654,34 @@
           albumGrid.scrollTop += d;
         }, { passive: false });
 
+        /* preload the photographs either side of the
+           current one (owner, 2026-12-13): every slide's
+           <img> is created — and so requested — when the
+           view opens, but a browser still leaves an
+           off-screen photograph undecoded until it is
+           about to be shown, so a swipe onto it could
+           wait on that decode and flash blank. The two
+           neighbours are therefore raised to high fetch
+           priority and decoded ahead of time, and the
+           window rolls with the current index, so the
+           photograph a swipe lands on is already
+           paint-ready. Videos are left alone (their own
+           preload="metadata" stands). The files
+           themselves are untouched — same src, same
+           quality; only the timing of their load and
+           decode changes. */
+        function preloadNeighbours() {
+          [pv.index - 1, pv.index + 1].forEach(function (k) {
+            var img = pv.imgs[k];
+            if (!img || img.tagName !== "IMG") { return; }
+            try { img.fetchPriority = "high"; } catch (err) { /* older engines: the decode below still applies */ }
+            if (img.decode) {
+              var p = img.decode();
+              if (p && p.catch) { p.catch(function () { /* a failed decode is retried by the browser when the slide shows */ }); }
+            }
+          });
+        }
+
         function openPhoto(i) {
           var alreadyOpen = photoView && photoView.classList.contains("open");
           showPhoto(i);
@@ -5365,6 +5753,7 @@
           photoView.setAttribute("aria-hidden", "false");
           layoutTrack(false, 0, 0);
           updatePhotoChrome();
+          preloadNeighbours();
         }
         function closePhotoDirect() {
           if (!photoView) { return; }
@@ -5452,6 +5841,7 @@
           resetZoom(false);
           layoutTrack(true, 0, 0);
           updatePhotoChrome();
+          preloadNeighbours();
         }
         photoPrevBtn.addEventListener("click", function () { goPhoto(pv.index - 1); });
         photoNextBtn.addEventListener("click", function () { goPhoto(pv.index + 1); });
@@ -5645,15 +6035,18 @@
             var h1 = wasGesture.hist[wasGesture.hist.length - 1];
             if (h1.t > h0.t && performance.now() - h1.t <= 70) { vx = (h1.x - h0.x) / (h1.t - h0.t); }
           }
-          /* a stronger snap than before (owner, 2026-12-13):
-             the paging thresholds are lower — a drag of
-             14% of the width (was 22%), or a shorter flick
-             at a lower speed, already carries the strip to
-             the neighbouring photograph — and whichever
-             photograph it lands on, the .anim settle above
-             pulls it firmly into place. */
-          if (wasGesture.dx < -w * 0.14 || (wasGesture.dx < -20 && vx < -0.30)) { goPhoto(pv.index + 1); }
-          else if (wasGesture.dx > w * 0.14 || (wasGesture.dx > 20 && vx > 0.30)) { goPhoto(pv.index - 1); }
+          /* a weaker snap (owner, 2026-12-13, softening
+             the same day's stronger snap, which carried
+             too easily): the paging thresholds are higher —
+             a drag must pass 26% of the width, or a flick
+             must travel further (48px) at a higher speed
+             (0.55 px/ms), to carry the strip to the
+             neighbouring photograph; anything shorter
+             settles gently back onto the current one, and
+             the .anim settle itself is the longer, softer
+             glide in the stylesheet. */
+          if (wasGesture.dx < -w * 0.26 || (wasGesture.dx < -48 && vx < -0.55)) { goPhoto(pv.index + 1); }
+          else if (wasGesture.dx > w * 0.26 || (wasGesture.dx > 48 && vx > 0.55)) { goPhoto(pv.index - 1); }
           else { layoutTrack(true, 0, 0); }
         }
         photoStage.addEventListener("pointerup", pvPointerEnd);
