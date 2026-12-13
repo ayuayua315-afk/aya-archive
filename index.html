@@ -1138,6 +1138,18 @@
       .panel-chars.active { animation: fadein .42s cubic-bezier(.22,.8,.3,1) both; }
       @media (prefers-reduced-motion: reduce) { .panel-chars.active { animation: none; } }
       .panel-chars.swiping { animation: none; }
+      /* the return swipe moves the WHOLE panel as one
+         sheet (owner, 2026-12-13, the whole-page spec,
+         after the iOS Photos app's way back): the panel
+         itself follows the finger and shrinks around its
+         centre, so no element can slide out from behind
+         another or be cut off by the panel's own black —
+         the failure the old per-element drag showed on a
+         leftward swipe, where the name and work title slid
+         left and were clipped at the screen's edge while
+         the photograph and the album grid stayed put. */
+      .panel-chars { transform-origin: 50% 50%; }
+      .panel-chars.swiping { will-change: transform; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); }
       .panel-chars.morphing { pointer-events: none; }
       /* while a shared-element morph is flying (owner,
          2026-12-13, restored): the character panel paints
@@ -1897,7 +1909,10 @@
         background: var(--bg); color: var(--ink);
         overscroll-behavior: contain;
       }
-      .photo-view { background: #000; }
+      /* the single view's return swipe likewise moves the
+         whole view as one sheet around its centre (see the
+         whole-page note at .panel-chars.swiping). */
+      .photo-view { background: #000; transform-origin: 50% 50%; }
       /* while an album is open, the album-selection
          screen — the character page with its album list —
          shows faintly behind it (owner, 2026-12-13): the
@@ -4786,7 +4801,7 @@
              screen coming back underneath. Reduced
              motion, or a flight that cannot be measured,
              falls back to the no-flight return below. */
-          if (!reduceMotion.matches && runCloseMorph(handoff)) { return; }
+          if (!panelCommitClose && !reduceMotion.matches && runCloseMorph(handoff)) { return; }
           /* No-flight return: the shared elements dock back
              into their thumbnail with no flight, the select
              page becomes the panel again, and it fades in
@@ -4794,6 +4809,19 @@
              arrived with. Input is held only for the fade,
              through the same morphBusy gate as before. */
           morphBusy = true;
+          /* a whole-page swipe commit lands here (see
+             commitCharPanel): the sheet has already flown
+             away over the destination it revealed, so the
+             commit animation is cancelled, the panel's
+             inline sheet styles are cleared for its next
+             opening, and the panel swap below simply makes
+             the already-visible destination the screen. */
+          if (panelCommitClose) {
+            panelCommitClose = false;
+            charRevealOn = false;
+            if (charCommitAnim) { try { charCommitAnim.cancel(); } catch (err) { /* already gone */ } charCommitAnim = null; }
+            clearCharPanelVisual();
+          }
           undockSharedToThumb(currentCharName);
           topPanel.classList.remove("no-fade");
           showPanel("top");
@@ -4852,24 +4880,32 @@
            is judged exactly like one beginning on the
            picture itself, and the rest of the page above
            the album band answers the same horizontal rule.
-           The PAGE itself never moves: while the gesture
-           lasts, only the photograph and the text block
-           (name, rule, work title) follow the finger, in
-           the drag's own direction — everything else
-           on the page stays exactly where it is, and the
-           page's background simply switches away when the
-           return morph takes over. On release past the
-           threshold (or with a clear flick in the drag's
-           own direction) the
-           drag offset and the finger's velocity are handed
-           to that same morph: it starts from where the
-           finger left the page and keeps the finger's
-           momentum as it flies, so the two ways back never
-           differ and the release never hitches.
-           Releasing short of the threshold hands the offset
-           and velocity to a spring that glides the photo and
-           texts back into place, and a finger landing
-           mid-glide picks them up at the glide's own offset.
+           THE WHOLE PAGE MOVES (owner, 2026-12-13, the
+           whole-page spec, after the iOS Photos app's way
+           back — this supersedes the same day's per-element
+           drag): while the gesture lasts, the character
+           PANEL ITSELF — photograph, name column, album
+           list and all — follows the finger as one sheet,
+           in the drag's own direction, and shrinks around
+           its centre by the drag's length, with the select
+           screen (the destination) revealed underneath it
+           from the moment the swipe engages, showing around
+           the shrinking sheet. Because the page moves as
+           one body, no element can slide out from behind
+           another or be cut off by the page's own black —
+           the failure the per-element drag showed on a
+           leftward swipe, where the name and work title
+           slid left and were clipped at the screen's edge
+           while the photograph and the album grid stayed
+           put. On release past the threshold (or with a
+           clear flick in the drag's own direction) the
+           sheet keeps shrinking and fading in the finger's
+           direction until the destination stands alone
+           (see commitCharPanel below); releasing short of
+           it hands the offset and velocity to a spring that
+           glides the whole sheet back to its full size and
+           place, and a finger landing mid-glide picks the
+           sheet up at the glide's own offset.
            The panel scrolls as one page, and the panel's
            overscroll is contained, so the browser's own
            pull-to-refresh never engages here.
@@ -4910,17 +4946,86 @@
         var charSwipe = null;
         var charSpring = null;
         var suppressCharClick = false;
-        function clearCharEls(els) {
-          els.forEach(function (el) {
-            el.style.removeProperty("transform");
-            el.style.removeProperty("transition");
-          });
+        /* the whole-page sheet's paint and its destination
+           reveal (owner, 2026-12-13, the whole-page spec):
+           paintCharPanel writes ONE transform on the panel
+           itself — the finger's offset plus a shrink that
+           grows with the drag's length (down to 0.76 at a
+           pull of 55% of the screen height) and a corner
+           radius that grows with it, so the sheet reads as
+           a page being carried away over the screen beneath
+           it, exactly as in the Photos app. The destination
+           (the select screen) is brought back underneath the
+           panel when a swipe engages — the top panel made
+           active again and the document flow restored, the
+           same state runCloseMorph sets up at its start —
+           and is put away again when a swipe settles back
+           or hands over to the scroll, so at rest the page
+           behind is exactly as hidden as it always was. */
+        var charRevealOn = false;
+        var panelCommitClose = false;
+        var charCommitAnim = null;
+        function revealCharDestination() {
+          if (charRevealOn) { return; }
+          charRevealOn = true;
+          topPanel.classList.add("no-fade");
+          topPanel.classList.add("active");
+          restoreFlow();
+        }
+        function hideCharDestination() {
+          if (!charRevealOn) { return; }
+          charRevealOn = false;
+          if (!charPanel.classList.contains("active")) { return; }
+          topPanel.classList.remove("active");
+          hideFlow();
+        }
+        function paintCharPanel(dx, dy) {
+          var h = window.innerHeight || 800;
+          var d = Math.sqrt(dx * dx + dy * dy);
+          var t = Math.min(1, d / (h * 0.55));
+          var sc = 1 - t * 0.24;
+          charPanel.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
+          charPanel.style.borderRadius = (t * 26) + "px";
+        }
+        function clearCharPanelVisual() {
+          charPanel.style.removeProperty("transform");
+          charPanel.style.removeProperty("border-radius");
+          charPanel.style.removeProperty("opacity");
         }
         function stopCharSpring(clear) {
           if (!charSpring) { return; }
           window.cancelAnimationFrame(charSpring.id);
-          if (clear) { clearCharEls(charSpring.els); }
+          if (clear) { clearCharPanelVisual(); }
           charSpring = null;
+        }
+        /* a completed swipe lets go (owner, 2026-12-13,
+           the whole-page spec): the sheet keeps travelling
+           in the finger's own direction, shrinking further
+           (to 0.62) and fading out over the destination it
+           has already revealed, and only once it is gone
+           does the ordinary way back run — with the
+           panelCommitClose flag up, so the close takes the
+           no-flight path: the destination is already on
+           screen underneath, and a shared-element morph
+           measured against a sheet that has flown away
+           would only snap the page back into view. The
+           flag and the animation are cleared on that path
+           (see closeCharactersDirect). */
+        function commitCharPanel(dx, dy) {
+          panelCommitClose = true;
+          if (reduceMotion.matches) { closeCharacters(); return; }
+          var h = window.innerHeight || 800;
+          var d = Math.sqrt(dx * dx + dy * dy) || 1;
+          var tx = dx + (dx / d) * h * 0.16;
+          var ty = dy + (dy / d) * h * 0.16;
+          try {
+            charCommitAnim = charPanel.animate([
+              { transform: charPanel.style.transform || ("translate(" + dx + "px, " + dy + "px) scale(1)"), opacity: "1", borderRadius: charPanel.style.borderRadius || "0px" },
+              { transform: "translate(" + tx + "px, " + ty + "px) scale(0.62)", opacity: "0", borderRadius: "34px" }
+            ], { duration: 300, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
+          } catch (err) { charCommitAnim = null; }
+          if (!charCommitAnim) { charPanel.style.opacity = "0"; }
+          window.setTimeout(function () { closeCharacters(); }, 290);
         }
         /* the momentum glide for the script-driven scroll
            (see the mechanism note above): when a drag the
@@ -4952,14 +5057,14 @@
         }
         /* the glide back after a short swipe: a critically
            damped spring whose initial velocity is the finger's
-           own at release, so the photo and texts keep moving
-           at the speed the finger left them and decelerate
+           own at release, so the sheet keeps moving
+           at the speed the finger left it and decelerates
            into place — no pause at zero speed, no second
            start. A new touch picks the glide up where it is
            (see the touchstart below). */
-        function springCharBack(els, dx, dy, vxms, vyms) {
+        function springCharBack(dx, dy, vxms, vyms) {
           stopCharSpring(false);
-          var st = { els: els, x: dx, y: dy, vx: vxms * 1000, vy: vyms * 1000, id: 0 };
+          var st = { x: dx, y: dy, vx: vxms * 1000, vy: vyms * 1000, id: 0 };
           charSpring = st;
           var K = 210;
           var C = 2 * Math.sqrt(K);
@@ -4977,11 +5082,12 @@
               st.vy += (-K * st.y - C * st.vy) * h;
               st.y += st.vy * h;
             }
-            els.forEach(function (el) { el.style.transform = "translate(" + st.x + "px, " + st.y + "px)"; });
+            paintCharPanel(st.x, st.y);
             if (Math.abs(st.x) < 0.6 && Math.abs(st.y) < 0.6 && Math.abs(st.vx) < 24 && Math.abs(st.vy) < 24) {
               charSpring = null;
               charPanel.classList.remove("swiping");
-              clearCharEls(els);
+              clearCharPanelVisual();
+              hideCharDestination();
               return;
             }
             st.id = window.requestAnimationFrame(frame);
@@ -5019,7 +5125,7 @@
              the state below is built on is the one the
              finger actually found. */
           stopCharScrollAnim();
-          if (e.touches.length !== 1 || !phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { charSwipe = null; return; }
+          if (e.touches.length !== 1 || !phoneMq.matches || morphBusy || panelCommitClose || !charPanel.classList.contains("active")) { charSwipe = null; return; }
           if (e.target && e.target.closest && e.target.closest(".album-list")) { charSwipe = null; return; }
           /* the swipe is armed wherever the photograph's
              region is on screen (owner, 2026-12-13): the
@@ -5087,14 +5193,10 @@
              swipe state), so the page's scroll is not
              lost — it is the handler's, from the start. */
           e.preventDefault();
-          var view = charPanel.querySelector(".char-view.active");
-          var els = [];
-          if (view) {
-            var vimg = view.querySelector(".char-visual img");
-            var vinfo = view.querySelector(".char-info");
-            if (vimg) { els.push(vimg); }
-            if (vinfo) { els.push(vinfo); }
-          }
+          /* no element list is built any more: the drag
+             moves the panel itself as one sheet (see
+             paintCharPanel above), photograph, texts and
+             album list together. */
           /* a finger landing while the glide back is still
              running picks the elements up at the glide's
              current offset, so the catch is as seamless as
@@ -5122,15 +5224,13 @@
                start, x / y above, never moves). */
             dx: baseX, dy: baseY, s: Math.sqrt(baseX * baseX + baseY * baseY),
             active: wasGliding, mode: wasGliding ? "swipe" : "undecided",
-            scrollTop0: charPanel.scrollTop, scrollY: e.touches[0].clientY, els: els,
+            scrollTop0: charPanel.scrollTop, scrollY: e.touches[0].clientY,
             hist: [{ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp }]
           };
           if (wasGliding) {
             charPanel.classList.add("swiping");
-            els.forEach(function (el) {
-              el.style.transition = "none";
-              el.style.transform = "translate(" + baseX + "px, " + baseY + "px)";
-            });
+            revealCharDestination();
+            paintCharPanel(baseX, baseY);
           }
           /* NOT passive: the claim at the touch's start
              (see the claim note above) preventDefaults
@@ -5200,7 +5300,11 @@
               charSwipe.mode = "swipe";
               charSwipe.active = true;
               charPanel.classList.add("swiping");
-              charSwipe.els.forEach(function (el) { el.style.transition = "none"; });
+              /* the destination comes up underneath the
+                 sheet from this first engaged frame, so it
+                 is already there as the sheet shrinks away
+                 from the screen's edges. */
+              revealCharDestination();
             } else if (my < 0 && amy > 14 && amy > amx * 1.15) {
               /* the drag is the scroll's: re-anchor here,
                  so the travel spent undecided is consumed
@@ -5226,18 +5330,18 @@
                where it stands, and the rest of the gesture
                scrolls. A downward tip never does this —
                down is one of the swipe's own directions. */
-            var gels = charSwipe.els, gdx = charSwipe.dx, gdy = charSwipe.dy;
+            var gdx = charSwipe.dx, gdy = charSwipe.dy;
             charSwipe.mode = "scroll";
             charSwipe.active = false;
             charPanel.classList.remove("swiping");
-            springCharBack(gels, gdx, gdy, 0, 0);
+            springCharBack(gdx, gdy, 0, 0);
             charSwipe.scrollTop0 = charPanel.scrollTop;
             charSwipe.scrollY = e.touches[0].clientY;
             return;
           }
           charSwipe.dx = dx; charSwipe.dy = dy;
           charSwipe.s = Math.sqrt(dx * dx + dy * dy);
-          charSwipe.els.forEach(function (el) { el.style.transform = "translate(" + dx + "px, " + dy + "px)"; });
+          paintCharPanel(dx, dy);
         }, { passive: false });
         function endCharSwipe() {
           if (!charSwipe) { return; }
@@ -5245,7 +5349,6 @@
           var wasActive = charSwipe.active;
           var s = charSwipe.s;
           var dx = charSwipe.dx, dy = charSwipe.dy;
-          var els = charSwipe.els;
           var vx = 0, vy = 0; /* finger velocity per axis, px per ms */
           if (charSwipe.hist.length > 1) {
             var h0 = charSwipe.hist[0];
@@ -5293,18 +5396,16 @@
              finger was travelling. */
           var vs = s > 0 ? (vx * dx + vy * dy) / s : 0;
           var complete = s > w * 0.18 || (s > 40 && vs > 0.35);
-          /* the drag transforms come off NOW, in this same
-             frame — the morph measures the elements at rest —
-             but the offset itself is not dropped: it is handed
-             to the morph (or to the glide-back spring), which
-             carries it from its very first frame, so nothing
-             snaps back and nothing restarts from rest. */
-          clearCharEls(els);
+          /* the sheet's offset is not dropped at the
+             release: it is handed to the commit flight (or
+             to the glide-back spring), which carries it
+             from its very first frame, so nothing snaps
+             back and nothing restarts from rest. */
           if (complete) {
             charPanel.classList.remove("swiping");
-            closeCharacters({ dx: dx, dy: dy, vx: vx, vy: vy });
+            commitCharPanel(dx, dy);
           } else {
-            springCharBack(els, dx, dy, vx, vy);
+            springCharBack(dx, dy, vx, vy);
           }
         }
         charPanel.addEventListener("touchend", endCharSwipe, { passive: true });
@@ -5603,7 +5704,14 @@
             /* the cover shows the lightweight twin when
                the photograph has one (see setThumbImage):
                the character page's album list no longer
-               waits on a full-size file per album. */
+               waits on a full-size file per album. Covers
+               load lazily and decode off the main thread:
+               every character's list is built at startup,
+               and decoding all of their twins at once was
+               pure memory pressure before any album was
+               even opened. */
+            img.loading = "lazy";
+            img.decoding = "async";
             setThumbImage(img, album.cover);
             img.alt = "";
             img.style.objectPosition = album.pos;
@@ -5687,7 +5795,7 @@
         var photoTrack = document.getElementById("photoTrack");
         var photoPrevBtn = document.getElementById("photoPrev");
         var photoNextBtn = document.getElementById("photoNext");
-        var pv = { photos: [], index: 0, charLabel: "", imgs: [], videos: [] };
+        var pv = { photos: [], index: 0, charLabel: "", imgs: [], videos: [], slides: [] };
         var zoom = { s: 1, x: 0, y: 0 };
         /* a photograph entry in a ledger's photos array is a
            plain path string; a video entry is an object with
@@ -5887,11 +5995,19 @@
                video itself loads only in the single view.
                Either way the cell shows the lightweight
                twin (see setThumbImage), never the full-size
-               file — and the twins are small enough that
-               the whole grid loads at once, with no lazy
-               tail still arriving while the visitor
-               scrolls. The full-size file loads only when
-               a cell is tapped open (see showPhoto). */
+               file. The cells load LAZILY (and decode
+               async): a 41-photograph grid that decoded
+               every twin at once held tens of megabytes of
+               bitmaps under the single view as well, which
+               is part of the memory that crashed the Santa
+               album on iPhone (see the note at showPhoto).
+               With lazy loading only the cells near the
+               grid's viewport decode; the rest arrive as
+               the visitor scrolls. The full-size file loads
+               only when a cell is tapped open (see
+               showPhoto). */
+            img.loading = "lazy";
+            img.decoding = "async";
             setThumbImage(img, m.video ? (m.poster || "") : m.src);
             img.alt = "";
             /* no drag ghost off a grid photograph: a mouse
@@ -5950,6 +6066,12 @@
           if (!albumView) { return; }
           albumView.classList.remove("open");
           albumView.setAttribute("aria-hidden", "true");
+          /* release the grid's cells with the view: their
+             decoded thumbnails otherwise stayed in the
+             document for the whole character-page visit.
+             showAlbumGrid rebuilds the grid from the
+             ledger on every opening, so nothing is lost. */
+          if (albumGrid) { albumGrid.innerHTML = ""; }
         }
         function closeAlbum() {
           if (!albumView) { return; }
@@ -6135,18 +6257,18 @@
         });
 
         /* preload the photographs either side of the
-           current one (owner, 2026-12-13): every slide's
-           <img> is created — and so requested — when the
-           view opens, but a browser still leaves an
-           off-screen photograph undecoded until it is
-           about to be shown, so a swipe onto it could
-           wait on that decode and flash blank. The two
-           neighbours are therefore raised to high fetch
-           priority and decoded ahead of time, and the
-           window rolls with the current index, so the
-           photograph a swipe lands on is already
-           paint-ready. Videos are left alone (their own
-           preload="metadata" stands). The files
+           current one (owner, 2026-12-13): the windowed
+           slides either side of the current one carry
+           their media already (see buildSlideMedia), but
+           a browser still leaves an off-screen photograph
+           undecoded until it is about to be shown, so a
+           swipe onto it could wait on that decode and
+           flash blank. The two neighbours are therefore
+           raised to high fetch priority and decoded ahead
+           of time, and the window rolls with the current
+           index, so the photograph a swipe lands on is
+           already paint-ready. Videos are left alone
+           (their own preload="metadata" stands). The files
            themselves are untouched — same src, same
            quality; only the timing of their load and
            decode changes. */
@@ -6171,63 +6293,129 @@
              history note at openAlbum). */
           if (!alreadyOpen) { avPush(2, i); }
         }
+        /* ---------- the single view's memory window
+           ----------
+           The repair for the Santa album crash (owner's
+           report, 2026-12-13): opening one photograph of
+           the 2025_1202 album — 41 photographs — made
+           iPhone Safari give up on the page entirely
+           ("a problem repeatedly occurred", the WebKit
+           crash page, on #char-tsukasa). The cause was
+           memory, not the files: showPhoto used to build
+           a slide carrying the FULL-SIZE photograph for
+           every entry in the album at once. Each file is
+           1333×2000, which decodes to roughly 10.7 MB of
+           bitmap; 41 of them is over 400 MB held at once,
+           each promoted to its own layer by the slide
+           image's will-change — far past what WebKit
+           allows one page, so the process was killed and
+           Safari reloaded into the same trap. The grid's
+           eagerly decoded thumbnails underneath and the
+           closed view's never-released slides added more.
+           Now the track still holds one slide SHELL per
+           photograph (the strip's geometry — slide width
+           plus gap, resting offsets, the margin tap's
+           cell lookup — is exactly as it was), but only
+           the slides within PV_RADIUS of the current one
+           carry media; a slide that leaves the window has
+           its media element removed from the document, so
+           its decoded bitmap is released, and a slide
+           that enters is built on the spot. At most three
+           full-size photographs are ever decoded for this
+           view (the current one and the two a swipe can
+           land on), the photograph on screen is still the
+           untouched original file, and closing the view
+           empties the track outright (see
+           closePhotoDirect), so nothing full-size lingers
+           under the grid either. */
+        var PV_RADIUS = 1;
+        function buildSlideMedia(k) {
+          var s = pv.slides[k];
+          if (!s || pv.imgs[k]) { return; }
+          var m = mediaItem(pv.photos[k]);
+          var label = (pv.charLabel ? pv.charLabel + "の" : "") + (m.video ? "動画 " : "写真 ") + (k + 1) + " / " + pv.photos.length;
+          if (m.video) {
+            var vid = document.createElement("video");
+            /* the bundled-copy retry (see mediaFallback),
+               with the poster frame following the file. */
+            vid.addEventListener("error", function () {
+              if (vid.dataset.fbDone) { return; }
+              vid.dataset.fbDone = "1";
+              if (m.src.indexOf("photos/") === 0) {
+                if (m.poster) { vid.poster = "assets/" + m.poster; }
+                vid.src = "assets/" + m.src;
+                vid.load();
+              }
+            });
+            vid.src = m.src;
+            if (m.poster) { vid.poster = m.poster; }
+            vid.setAttribute("playsinline", "");
+            vid.preload = "metadata";
+            vid.draggable = false;
+            vid.setAttribute("aria-label", label);
+            s.appendChild(vid);
+            var pb = document.createElement("button");
+            pb.type = "button";
+            pb.className = "pv-play";
+            pb.setAttribute("aria-label", "動画を再生");
+            var tri = document.createElement("span");
+            tri.className = "pv-play-tri";
+            tri.setAttribute("aria-hidden", "true");
+            pb.appendChild(tri);
+            s.appendChild(pb);
+            pb.addEventListener("click", function () { toggleVideo(vid); });
+            vid.addEventListener("play", function () { pb.classList.add("is-hidden"); pb.setAttribute("aria-label", "動画を一時停止"); });
+            vid.addEventListener("pause", function () { pb.classList.remove("is-hidden"); pb.setAttribute("aria-label", "動画を再生"); });
+            vid.addEventListener("ended", function () { pb.classList.remove("is-hidden"); });
+            pv.videos.push(vid);
+            pv.imgs[k] = vid;
+          } else {
+            var img = document.createElement("img");
+            mediaFallback(img);
+            img.src = m.src;
+            img.alt = label;
+            img.draggable = false;
+            s.appendChild(img);
+            pv.imgs[k] = img;
+          }
+        }
+        function releaseSlideMedia(k) {
+          var el = pv.imgs[k];
+          if (!el) { return; }
+          pv.imgs[k] = null;
+          if (el.tagName === "VIDEO") {
+            try { el.pause(); } catch (err) { /* already silent */ }
+            pv.videos = pv.videos.filter(function (v) { return v !== el; });
+          }
+          /* detach the media (and, for a video, its play
+             button with it): out of the document, the
+             decoded bitmap has nothing keeping it alive
+             and the browser reclaims it. */
+          var s = pv.slides[k];
+          if (s) { s.innerHTML = ""; }
+        }
+        function ensurePhotoWindow() {
+          var k;
+          for (k = 0; k < pv.photos.length; k++) {
+            if (Math.abs(k - pv.index) <= PV_RADIUS) { buildSlideMedia(k); }
+            else { releaseSlideMedia(k); }
+          }
+        }
         function showPhoto(i) {
           pauseVideos();
           pv.index = i;
           photoTrack.innerHTML = "";
           pv.imgs = [];
           pv.videos = [];
-          pv.photos.forEach(function (entry, k) {
-            var m = mediaItem(entry);
+          pv.slides = [];
+          pv.photos.forEach(function () {
             var s = document.createElement("div");
             s.className = "pv-slide";
-            var label = (pv.charLabel ? pv.charLabel + "の" : "") + (m.video ? "動画 " : "写真 ") + (k + 1) + " / " + pv.photos.length;
-            if (m.video) {
-              var vid = document.createElement("video");
-              /* the bundled-copy retry (see mediaFallback),
-                 with the poster frame following the file. */
-              vid.addEventListener("error", function () {
-                if (vid.dataset.fbDone) { return; }
-                vid.dataset.fbDone = "1";
-                if (m.src.indexOf("photos/") === 0) {
-                  if (m.poster) { vid.poster = "assets/" + m.poster; }
-                  vid.src = "assets/" + m.src;
-                  vid.load();
-                }
-              });
-              vid.src = m.src;
-              if (m.poster) { vid.poster = m.poster; }
-              vid.setAttribute("playsinline", "");
-              vid.preload = "metadata";
-              vid.draggable = false;
-              vid.setAttribute("aria-label", label);
-              s.appendChild(vid);
-              var pb = document.createElement("button");
-              pb.type = "button";
-              pb.className = "pv-play";
-              pb.setAttribute("aria-label", "動画を再生");
-              var tri = document.createElement("span");
-              tri.className = "pv-play-tri";
-              tri.setAttribute("aria-hidden", "true");
-              pb.appendChild(tri);
-              s.appendChild(pb);
-              pb.addEventListener("click", function () { toggleVideo(vid); });
-              vid.addEventListener("play", function () { pb.classList.add("is-hidden"); pb.setAttribute("aria-label", "動画を一時停止"); });
-              vid.addEventListener("pause", function () { pb.classList.remove("is-hidden"); pb.setAttribute("aria-label", "動画を再生"); });
-              vid.addEventListener("ended", function () { pb.classList.remove("is-hidden"); });
-              pv.videos.push(vid);
-              pv.imgs.push(vid);
-            } else {
-              var img = document.createElement("img");
-              mediaFallback(img);
-              img.src = m.src;
-              img.alt = label;
-              img.draggable = false;
-              s.appendChild(img);
-              pv.imgs.push(img);
-            }
             photoTrack.appendChild(s);
+            pv.slides.push(s);
+            pv.imgs.push(null);
           });
+          ensurePhotoWindow();
           resetZoom(false);
           photoView.classList.add("open");
           photoView.setAttribute("aria-hidden", "false");
@@ -6242,6 +6430,18 @@
           photoView.classList.remove("open");
           photoView.setAttribute("aria-hidden", "true");
           resetZoom(false);
+          /* release the view's media outright (see the
+             memory-window note at buildSlideMedia): the
+             closed view used to keep every slide — and
+             every decoded full-size bitmap — in the
+             document under the grid, so stepping back
+             down freed nothing. The track is emptied and
+             the slide records dropped; the next opening
+             rebuilds them in showPhoto. */
+          photoTrack.innerHTML = "";
+          pv.imgs = [];
+          pv.videos = [];
+          pv.slides = [];
         }
         function closePhoto() {
           if (!photoView) { return; }
@@ -6295,6 +6495,7 @@
         function resetZoom(animate) {
           zoom = { s: 1, x: 0, y: 0 };
           pv.imgs.forEach(function (img, k) {
+            if (!img) { return; } /* an unloaded window slide has nothing to reset */
             if (k === pv.index) { applyZoom(animate); }
             else { img.classList.remove("anim"); img.style.transform = ""; }
           });
@@ -6318,6 +6519,12 @@
           if (n === pv.index) { layoutTrack(true, 0, 0); return; }
           pauseVideos();
           pv.index = n;
+          /* roll the memory window with the index (see
+             buildSlideMedia): the incoming photograph's
+             media is built and the far slide's released
+             before the strip glides, so the landing
+             photograph is present for the whole move. */
+          ensurePhotoWindow();
           resetZoom(false);
           layoutTrack(true, 0, 0);
           updatePhotoChrome();
@@ -6334,12 +6541,15 @@
            day's axis lock had removed, at the owner's
            renewed request): the gestures are axis-locked —
            paging to the horizontal, the dismissal to the
-           downward vertical, in the X photo viewer's
-           manner: the photograph follows the finger down,
-           shrinking as it goes, the black ground fading to
-           the grid behind, and letting go past the
-           threshold steps back to the grid while a shorter
-           pull glides back. The axis is judged over the
+           downward directions (straight down and both
+           downward diagonals), in the manner of the iOS
+           Photos app's way back (owner, 2026-12-13, the
+           whole-page spec): the WHOLE VIEW follows the
+           finger as one sheet, shrinking as it goes, with
+           the album grid behind it showing around the
+           sheet, and letting go past the threshold steps
+           back to the grid while a shorter pull glides the
+           sheet back to its full size and place. The axis is judged over the
            gesture's whole travel and re-judged until it
            resolves (see the move handler), so a slightly
            diagonal pull-down still dismisses once its
@@ -6462,64 +6672,73 @@
                settles on release. */
             if (!pvGesture.axis) {
               var adxA = Math.abs(dx), adyA = Math.abs(dy);
-              if (adxA > 18 && adxA > adyA * 1.3) { pvGesture.axis = "h"; }
-              else if (dy > 18 && adyA > adxA * 1.3) { pvGesture.axis = "v"; }
+              /* downward drags — straight down and both
+                 downward diagonals — are the dismissal,
+                 in the return swipe's five directions as
+                 on the character page (owner, 2026-12-13,
+                 the whole-page spec): a downward travel
+                 past 18px that is at least 0.45× the
+                 sideways travel resolves to the dismissal,
+                 so a diagonal pull-down steps back to the
+                 grid instead of paging. A purely sideways
+                 drag, whose downward travel stays under
+                 that bar, still pages to the neighbouring
+                 photograph, and an upward drag never
+                 resolves to anything. */
+              if (dy > 18 && adyA > adxA * 0.45) { pvGesture.axis = "v"; }
+              else if (adxA > 18 && adxA > adyA * 1.3) { pvGesture.axis = "h"; }
             }
             if (pvGesture.axis === "h") { layoutTrack(false, dx, 0); }
             else if (pvGesture.axis === "v") { pvDismissVisual(dx, dy, false); }
             else { layoutTrack(false, 0, 0); }
           }
         });
-        /* the downward dismissal's visuals (owner,
-           2026-12-13, after the X photo viewer):
-           pvDismissVisual paints one drag position — the
-           current photograph translated with the finger
-           (sideways as well as down) and shrunk by the
-           downward travel, the view's black ground faded
-           toward clear so the album grid behind the view
-           shows through, the head and the prev / next
-           circles faded with it, and a video slide's play
-           button carried along with its frame. With
-           animate set it glides to that position instead
-           (the release paths below). pvDismissCleanup
-           takes every inline trace away again, so the
-           view is exactly as it was for its next opening.
-           The dismissal runs only at the resting zoom:
-           the gesture that drives it is the paging mode,
-           which a zoomed photograph never enters (it
-           pans instead), so the transform painted here
-           never fights the zoom's. */
+        /* the dismissal's visuals are the whole-page
+           sheet's, painted by pvDismissVisual below (see
+           the whole-page note there). */
         function pvPlayBtn(media) {
           if (!media || !media.parentElement) { return null; }
           return media.parentElement.querySelector(".pv-play");
         }
+        /* the whole-page sheet (owner, 2026-12-13, the
+           whole-page spec, superseding the same day's
+           photograph-only dismissal): pvDismissVisual
+           paints one drag position on the VIEW ITSELF —
+           the whole single-photograph page (photograph,
+           head, navigation circles and its black ground
+           together) translated with the finger in the
+           drag's own direction and shrunk around its
+           centre by the drag's length, with a corner
+           radius growing alongside — so the album grid
+           standing open beneath the view shows around the
+           shrinking sheet, exactly as in the Photos app.
+           The photograph itself is never transformed by
+           the dismissal any more, so nothing inside the
+           sheet can slide against anything else or be cut
+           by the view's own black. The dismissal runs only
+           at the resting zoom: the gesture that drives it
+           is the paging mode, which a zoomed photograph
+           never enters (it pans instead), so the sheet's
+           transform never fights the zoom's. */
+        var pvCommitAnim = null;
         function pvDismissVisual(dx, dy, animate) {
-          var media = pv.imgs[pv.index];
-          if (!media) { return; }
           var h = photoStage.clientHeight || window.innerHeight;
-          var down = Math.max(0, dy);
-          var sc = 1 - Math.min(1, down / (h * 0.55)) * 0.28;
-          var alpha = Math.max(0, 1 - Math.min(1, down / (h * 0.45)));
-          media.classList.toggle("anim", !!animate);
-          media.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
-          var pb = pvPlayBtn(media);
-          if (pb) {
-            pb.style.transition = animate ? "transform .3s cubic-bezier(.22,.8,.3,1), opacity .3s ease" : "none";
-            pb.style.transform = "translate(-50%, -50%) translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
-            pb.style.opacity = alpha;
-          }
-          photoView.style.transition = animate ? "background-color .3s ease" : "none";
-          photoView.style.backgroundColor = "rgba(0, 0, 0, " + alpha.toFixed(3) + ")";
-          var head = photoView.querySelector(".pv-head");
-          if (head) { head.style.transition = animate ? "opacity .3s ease" : "none"; head.style.opacity = alpha; }
-          photoPrevBtn.style.transition = animate ? "opacity .3s ease" : "none";
-          photoNextBtn.style.transition = animate ? "opacity .3s ease" : "none";
-          photoPrevBtn.style.opacity = alpha;
-          photoNextBtn.style.opacity = alpha;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          var t = Math.min(1, dist / (h * 0.55));
+          var sc = 1 - t * 0.24;
+          photoView.style.transition = animate ? "transform .34s cubic-bezier(.22,.8,.3,1), border-radius .34s ease" : "none";
+          photoView.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
+          photoView.style.borderRadius = (t * 26) + "px";
+          photoView.style.overflow = "hidden";
         }
         function pvDismissCleanup() {
+          if (pvCommitAnim) { try { pvCommitAnim.cancel(); } catch (err) { /* already gone */ } pvCommitAnim = null; }
           photoView.style.removeProperty("background-color");
           photoView.style.removeProperty("transition");
+          photoView.style.removeProperty("transform");
+          photoView.style.removeProperty("border-radius");
+          photoView.style.removeProperty("overflow");
+          photoView.style.removeProperty("opacity");
           var head = photoView.querySelector(".pv-head");
           if (head) { head.style.removeProperty("opacity"); head.style.removeProperty("transition"); }
           photoPrevBtn.style.removeProperty("opacity");
@@ -6530,59 +6749,43 @@
           var pb = media ? pvPlayBtn(media) : null;
           if (pb) { pb.style.removeProperty("transform"); pb.style.removeProperty("opacity"); pb.style.removeProperty("transition"); }
         }
-        /* a short pull lets go: the photograph glides back
-           to its resting place and the ground and chrome
-           return with it. */
+        /* a short pull lets go: the whole sheet glides
+           back to its full size and place on a soft spring
+           curve, and every inline trace is taken away once
+           it has landed. */
         function pvDismissSettle() {
-          var media = pv.imgs[pv.index];
-          if (media) {
-            media.classList.add("anim");
-            media.style.transform = "translate(0px, 0px) scale(1)";
-            var pb = pvPlayBtn(media);
-            if (pb) {
-              pb.style.transition = "transform .3s cubic-bezier(.22,.8,.3,1), opacity .3s ease";
-              pb.style.transform = "";
-              pb.style.opacity = "";
-            }
-          }
-          photoView.style.transition = "background-color .3s ease";
-          photoView.style.backgroundColor = "rgba(0, 0, 0, 1)";
-          var head = photoView.querySelector(".pv-head");
-          if (head) { head.style.transition = "opacity .3s ease"; head.style.opacity = ""; }
-          photoPrevBtn.style.opacity = "";
-          photoNextBtn.style.opacity = "";
-          window.setTimeout(pvDismissCleanup, 340);
+          photoView.style.transition = "transform .45s cubic-bezier(.3,.9,.3,1.08), border-radius .45s ease";
+          photoView.style.transform = "translate(0px, 0px) scale(1)";
+          photoView.style.borderRadius = "0px";
+          window.setTimeout(pvDismissCleanup, 480);
         }
-        /* a full pull lets go: the photograph keeps the
-           finger's own motion — gliding the rest of the
-           way down, shrinking and fading with the ground —
-           and once it is under way the view itself steps
+        /* a full pull lets go: the sheet keeps the
+           finger's own motion — travelling on in the
+           drag's direction, shrinking further (to 0.6)
+           and fading — and once it is gone the view steps
            back to the grid, the same rung the back button
-           takes. The inline traces are cleared after the
-           close has landed, so the view reopens clean. */
-        function pvDismissCommit(dx) {
+           takes. The close's own cleanup (closePhotoDirect
+           runs pvDismissCleanup) cancels the flight and
+           clears the traces, so the view reopens clean. */
+        function pvDismissCommit(dx, dy) {
+          var reducePv = false;
+          try { reducePv = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reducePv = false; }
+          if (reducePv) { closePhoto(); window.setTimeout(pvDismissCleanup, 60); return; }
           var h = photoStage.clientHeight || window.innerHeight;
-          var media = pv.imgs[pv.index];
-          if (media) {
-            media.classList.add("anim");
-            media.style.transform = "translate(" + dx + "px, " + (h * 0.85) + "px) scale(0.7)";
-            var pb = pvPlayBtn(media);
-            if (pb) {
-              pb.style.transition = "transform .28s cubic-bezier(.22,.8,.3,1), opacity .28s ease";
-              pb.style.transform = "translate(-50%, -50%) translate(" + dx + "px, " + (h * 0.85) + "px) scale(0.7)";
-              pb.style.opacity = "0";
-            }
-          }
-          photoView.style.transition = "background-color .28s ease";
-          photoView.style.backgroundColor = "rgba(0, 0, 0, 0)";
-          var head = photoView.querySelector(".pv-head");
-          if (head) { head.style.transition = "opacity .28s ease"; head.style.opacity = "0"; }
-          photoPrevBtn.style.opacity = "0";
-          photoNextBtn.style.opacity = "0";
+          var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          var tx = dx + (dx / dist) * h * 0.16;
+          var ty = dy + (dy / dist) * h * 0.16;
+          try {
+            pvCommitAnim = photoView.animate([
+              { transform: photoView.style.transform || ("translate(" + dx + "px, " + dy + "px) scale(1)"), opacity: "1", borderRadius: photoView.style.borderRadius || "0px" },
+              { transform: "translate(" + tx + "px, " + ty + "px) scale(0.6)", opacity: "0", borderRadius: "34px" }
+            ], { duration: 300, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
+          } catch (err) { pvCommitAnim = null; }
+          if (!pvCommitAnim) { photoView.style.opacity = "0"; }
           window.setTimeout(function () {
             closePhoto();
-            window.setTimeout(pvDismissCleanup, 300);
-          }, 190);
+            window.setTimeout(function () { if (photoView.classList.contains("open")) { pvDismissCleanup(); } }, 700);
+          }, 290);
         }
         /* ---------- the margin tap's flight home ----------
            A tap on the black margin around the photograph
@@ -6746,22 +6949,29 @@
             layoutTrack(true, 0, 0);
             return;
           }
-          /* a downward drag that locked vertical is the
-             dismissal (owner, 2026-12-13): past a fifth of
-             the stage's height — or a shorter drag with a
-             real downward flick behind it — the photograph
-             is let go and the view steps back to the grid;
-             anything less glides back onto the resting
-             photograph. */
+          /* a downward drag that locked to the dismissal
+             is judged on the drag's own length, in
+             whichever of the downward directions it
+             travelled (owner, 2026-12-13, the whole-page
+             spec, as on the character page): past a fifth
+             of the stage's height of downward travel, or
+             a drag length past 30% of it, or a shorter
+             drag with a real flick along its own direction
+             behind it — the sheet is let go and the view
+             steps back to the grid; anything less glides
+             the whole sheet back to its full size and
+             place. */
           if (wasGesture.axis === "v") {
             var stageH = photoStage.clientHeight || window.innerHeight;
-            var vy = 0;
+            var vx2 = 0, vy = 0;
             if (wasGesture.hist.length > 1) {
               var g0 = wasGesture.hist[0];
               var g1 = wasGesture.hist[wasGesture.hist.length - 1];
-              if (g1.t > g0.t && performance.now() - g1.t <= 70) { vy = (g1.y - g0.y) / (g1.t - g0.t); }
+              if (g1.t > g0.t && performance.now() - g1.t <= 70) { vx2 = (g1.x - g0.x) / (g1.t - g0.t); vy = (g1.y - g0.y) / (g1.t - g0.t); }
             }
-            if (wasGesture.dy > stageH * 0.2 || (wasGesture.dy > 56 && vy > 0.45)) { pvDismissCommit(wasGesture.dx); }
+            var dragLen = Math.sqrt(wasGesture.dx * wasGesture.dx + wasGesture.dy * wasGesture.dy);
+            var vAlong = dragLen > 0 ? (vx2 * wasGesture.dx + vy * wasGesture.dy) / dragLen : 0;
+            if (wasGesture.dy > stageH * 0.2 || dragLen > stageH * 0.3 || (dragLen > 56 && vAlong > 0.45)) { pvDismissCommit(wasGesture.dx, wasGesture.dy); }
             else { pvDismissSettle(); }
             return;
           }
