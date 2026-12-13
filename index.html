@@ -1928,6 +1928,52 @@
           flex: 0 0 100%; width: 100%; height: auto;
         }
         .album-rows { overflow: visible; flex: 0 0 auto; }
+        /* the first screenful is a HEADER (owner,
+           2026-12-13): the name column (name, red rule,
+           work title) and the photograph's area are sticky
+           at the panel's top. Their tops already rest at
+           the screen's top edge, so from the first pixel
+           of the page's scroll they simply never leave:
+           the photograph's top edge stops at the screen's
+           top edge and goes no higher, and the album list
+           below scrolls on underneath them. Their
+           containing block is the whole view — album list
+           included — so the stick has the page's full
+           travel to hold across, and their sizes, the
+           photograph's rendered fit and the face's place
+           inside it are exactly the resting rules above:
+           nothing about the header is re-measured or
+           re-sized. Both halves carry the page's own black
+           as a solid ground (the photograph area's c1–c6
+           rules name a transparent ground, so the second
+           rule below is written at the same strength and
+           stands later) and stand above the list (its
+           z-index is 6), so the covers slide UNDER the
+           header and are hidden by it instead of showing
+           through the black margins around the photograph
+           or behind the name column. */
+        .char-side, .char-visual {
+          position: sticky; top: 0; z-index: 8;
+        }
+        .char-side { background: var(--bg); }
+        .char-view .char-visual { background: var(--bg); }
+        /* while the return swipe drags, and while a morph
+           flies, the header's solid ground steps aside:
+           the drag's cast (the photo area itself, the
+           name, the rule, the work title) is translated
+           and faded by the script over the panel's own
+           fading ground so the select screen shows
+           through, exactly as it did when the header
+           halves painted no ground of their own, and a
+           morph's flight crosses a transparent panel. The
+           stick itself is untouched by either state — the
+           moment the drag springs back or the flight
+           lands, the ground and the header are simply
+           there again. */
+        .panel-chars.swiping .char-side,
+        .panel-chars.swiping .char-view .char-visual,
+        .panel-chars.morphing .char-side,
+        .panel-chars.morphing .char-view .char-visual { background: transparent; }
       }
 
       /* ---------- album contents: the grid and the single
