@@ -1684,8 +1684,9 @@
          panning the enlarged photograph. The way back steps
          down the same ladder: photograph to grid, grid to
          the character page — by the back button at the top
-         left of each view, by a rightward swipe on the grid,
-         or by the
+         left of each view, by a tap on the black margin
+         around the single photograph, by a rightward swipe
+         on the grid, or by the
          Escape key. Neither view shows an album name or a
          date: the grid carries only its back button, and the
          single view only the photograph's own place in its
@@ -4389,6 +4390,37 @@
           undockSharedToThumb(currentCharName);
           placeRuleHomeNow();
           showPanel("top");
+          /* the returned photograph's resting thumbnail
+             layout, laid out AGAIN now that the flow is
+             restored (owner's report, 2026-12-13): the
+             dock above ran while the thumbnail layer was
+             still out of the document — sub-active hides
+             the flow pieces for the whole visit — so the
+             button measured zero width there and
+             layoutThumbPhoto, called from inside the dock,
+             had to leave the photograph unplaced. What
+             showed in the button then was the stylesheet's
+             bare fallback for .thumb-img: the whole file
+             cover-cropped into the photo box at the
+             thumbnail's object-position — for Tsukasa the
+             middle of her full-length photograph, her face
+             cropped away — instead of the framed region
+             the thumbnail exists to show. The longer way
+             home (album list scrolled, album opened,
+             photograph opened, back rung by rung) is simply
+             where it was caught; every return left the same
+             fallback behind. showPanel has now put the
+             layer back and restored the select screen's
+             scroll, so the button measures true again: lay
+             the photograph out from those measurements and
+             it rests exactly as it did before the visit,
+             however far the page behind it had scrolled.
+             The texts need no such second pass — their
+             placement already falls back on the button
+             height remembered from when the layer was last
+             in the document (see placeThumbTexts). */
+          var Sret = SHARED[currentCharName];
+          if (Sret) { layoutThumbPhoto(Sret); }
           saveStateHash();
           if (reduceMotion.matches) { morphBusy = false; }
           else { window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 580); }
@@ -4999,6 +5031,35 @@
             if (p && p.catch) { p.catch(function () { /* playback refused: the play button stays up */ }); }
           } else { vid.pause(); }
         }
+        /* whether a tap at (clientX, clientY) fell on the
+           black MARGIN around the current photograph rather
+           than on the photograph itself (owner, 2026-12-13).
+           The media element fills its whole slide and the
+           photograph is contain-fitted inside it, so the
+           margin is part of the element's own box: the
+           photograph's rendered rect is the element's box
+           shrunk to the media's own aspect and centred,
+           which is what the tap is tested against. Judged
+           only at the resting zoom — zoomed in, the
+           photograph owns every tap (it is panned, not
+           dismissed). Until the media's own size is known
+           there is no margin to speak of, so the tap counts
+           as landing on the photograph. */
+        function pvTapInMargin(clientX, clientY) {
+          if (zoom.s > 1.01) { return false; }
+          var media = pv.imgs[pv.index];
+          if (!media) { return false; }
+          var nw = media.naturalWidth || media.videoWidth || 0;
+          var nh = media.naturalHeight || media.videoHeight || 0;
+          if (!nw || !nh) { return false; }
+          var r = media.getBoundingClientRect();
+          if (!r.width || !r.height) { return false; }
+          var sc = Math.min(r.width / nw, r.height / nh);
+          var cw = nw * sc, ch = nh * sc;
+          var cx = r.left + (r.width - cw) / 2;
+          var cy = r.top + (r.height - ch) / 2;
+          return !(clientX >= cx && clientX <= cx + cw && clientY >= cy && clientY <= cy + ch);
+        }
 
         /* ---------- browser history for the album views
            ----------
@@ -5208,6 +5269,30 @@
         function gridSwipeEnd() { gridSwipe = null; }
         albumView.addEventListener("pointerup", gridSwipeEnd);
         albumView.addEventListener("pointercancel", gridSwipeEnd);
+        /* the wheel scrolls the grid from anywhere in the
+           view, the margins included (owner, 2026-12-13):
+           the grid is the view's only scroller, but it does
+           not fill the view — the head strip above it and,
+           on wide screens, the bands beside its centred
+           column belong to the view itself, which cannot
+           scroll, and the view's overscroll containment
+           swallows a wheel rolled there instead of passing
+           it on. So a wheel that lands outside the grid is
+           forwarded to the grid's own scroll position, with
+           line- and page-mode deltas read as the grid's
+           lines and pages; a wheel over the grid itself is
+           left to the browser's native scrolling, exactly
+           as before. */
+        albumView.addEventListener("wheel", function (e) {
+          if (!albumView.classList.contains("open")) { return; }
+          if (e.target && albumGrid.contains(e.target)) { return; }
+          var d = e.deltaY;
+          if (e.deltaMode === 1) { d *= 33; }
+          else if (e.deltaMode === 2) { d *= albumGrid.clientHeight; }
+          if (!d) { return; }
+          e.preventDefault();
+          albumGrid.scrollTop += d;
+        }, { passive: false });
 
         function openPhoto(i) {
           var alreadyOpen = photoView && photoView.classList.contains("open");
@@ -5379,7 +5464,8 @@
            input is not accepted (it neither follows the
            finger, nor pages, nor dismisses), and there is
            no downward-pull dismissal any more; the way back
-           to the grid is the back button, the browser's
+           to the grid is the back button, a tap on the
+           black margin around the photograph, the browser's
            back, or Escape. While zoomed, one pointer still
            pans the enlarged photograph (that is not paging);
            a second pointer turns the gesture into a pinch
@@ -5510,6 +5596,21 @@
              tapped point, out to the whole photograph. */
           var adx = Math.abs(wasGesture.dx), ady = Math.abs(wasGesture.dy);
           if (adx < 8 && ady < 8 && e.timeStamp - wasGesture.t < 300) {
+            /* a tap on the black margin around the
+               photograph steps back to the album's grid
+               (owner, 2026-12-13) — the same rung the back
+               button takes. It is judged before the
+               double-tap test, so a margin tap never starts
+               a zoom, and it clears the tap memory, so the
+               next tap on a photograph is read as a first
+               tap again. A tap ON the photograph keeps the
+               behaviours below, untouched. */
+            if (pvTapInMargin(e.clientX, e.clientY)) {
+              pvLastTap = 0;
+              layoutTrack(true, 0, 0);
+              closePhoto();
+              return;
+            }
             if (e.timeStamp - pvLastTap < 320) {
               pvLastTap = 0;
               var rect = photoStage.getBoundingClientRect();
@@ -5558,8 +5659,20 @@
         photoStage.addEventListener("pointerup", pvPointerEnd);
         photoStage.addEventListener("pointercancel", pvPointerEnd);
         /* the wheel zooms the current photograph around the
-           pointer, on the screens that have one. */
-        photoStage.addEventListener("wheel", function (e) {
+           pointer, on the screens that have one. The
+           listener sits on the whole view, not the stage
+           (owner, 2026-12-13, checking the grid's dead
+           margins here too): the stage fills the view, so
+           the photograph's own margins were always covered —
+           a wheel rolled there reaches the stage directly —
+           but the floating head and the prev / next circles
+           stand above the stage, and a wheel over those few
+           pixels reached no listener at all. On the view,
+           every wheel in it lands here; the geometry below
+           still reads the stage's rect, so a wheel over the
+           stage behaves exactly as it did when the stage
+           itself held the listener. */
+        photoView.addEventListener("wheel", function (e) {
           if (!photoView.classList.contains("open")) { return; }
           e.preventDefault();
           var rect = photoStage.getBoundingClientRect();
