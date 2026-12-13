@@ -1141,7 +1141,16 @@
       /* the return swipe moves the shared elements
          themselves — the photograph, the name and the
          work title — with the finger (see the swipe code
-         in the script): the panel itself never moves, so
+         in the script), and two drag-only companions
+         travel with them at the same offset: the page's
+         own red rule (drag only — it is never part of
+         the morph flight), and the photo AREA itself
+         (.char-visual, the box that holds the photograph
+         together with the black margin and clip region
+         around it) in place of the bare <img>, so a
+         leftward drag carries the whole box and the
+         photograph is never clipped by its own area.
+         The panel itself never moves, so
          its black ground stays exactly where it stands
          for the whole drag, and on release the same
          elements fly home in the shared-element morph. */
@@ -3132,6 +3141,13 @@
                  return puts them back. */
               name: view ? view.querySelector(".char-name") : null,
               work: view ? view.querySelector(".char-work") : null,
+              /* the page's own red rule: NOT a shared /
+                 morph element (it never flies — see
+                 hideCharRule / growCharRule), held here
+                 only so the character page's return-swipe
+                 drag can carry it with the name and work
+                 title it rests between. */
+              rule: view ? view.querySelector(".char-rule") : null,
               thumbSrc: img ? img.getAttribute("src") : "",
               thumbOp: img ? (img.style.objectPosition || "50% 50%") : "50% 50%",
               /* the thumbnail and the page share ONE photo
@@ -4935,15 +4951,32 @@
         var charSwipe = null;
         var charSpring = null;
         var suppressCharClick = false;
-        /* the drag's paint (owner, 2026-12-13, restored):
-           paintCharDrag writes ONE translation on each of
-           the shared elements — the photograph, the name
-           and the work title, gathered into charDragEls at
-           the touch's start — so the three travel together
-           with the finger, in the drag's own direction, at
-           exactly the finger's travel: no shrink, no panel
-           motion, nothing else on the page moves. At rest
-           on the page the three carry no transform of their
+        /* the drag's paint (owner, 2026-12-13, restored;
+           the cast widened the same day at the owner's
+           word): paintCharDrag writes ONE translation on
+           each of the dragged elements, gathered into
+           charDragEls at the touch's start — the photo
+           AREA (.char-visual: the photograph together
+           with the black margin and the clip region of
+           its box, so the box travels whole and a
+           leftward drag never lets the area's fixed edge
+           cut into the photograph), the name, the page's
+           own red rule and the work title — so they all
+           travel together with the finger, in the drag's
+           own direction, at exactly the finger's travel:
+           no shrink, no panel motion, nothing else on
+           the page moves. The rule and the photo area are
+           DRAG-ONLY members of this cast: neither joins
+           the shared-element morph (the morph still
+           flies the bare photograph, the name and the
+           work title alone, and the rule still grows in
+           from nothing at a landing), and because a
+           completed swipe clears these translations
+           before the morph measures its resting geometry
+           and hands the offset over itself (see
+           endCharSwipe), neither can drift the flight or
+           the spring back. At rest
+           on the page the elements carry no transform of their
            own (see textsHome and the photograph's resting
            rule), so the translation is the whole of their
            dragged state, and clearing it puts them back
@@ -5136,9 +5169,18 @@
              lost — it is the handler's, from the start. */
           e.preventDefault();
           /* the element list is built here, at the start:
-             the drag moves the page's shared elements —
-             the photograph, the name and the work title —
-             and nothing else (see paintCharDrag above).
+             the drag moves the photo area as a whole —
+             .char-visual, the box that holds the
+             photograph, its black margin and its clip
+             region, in place of the bare <img>, so the
+             photograph is never cut by its own area as
+             it travels — together with the name, the
+             page's own red rule and the work title, and
+             nothing else (see paintCharDrag above). The
+             rule and the area are drag-only: the morph
+             that a completed swipe hands over to still
+             flies the photograph, the name and the work
+             title alone.
              The photograph's element itself takes no touch
              (see the phone rules in the stylesheet: the
              image is pointer-events: none there), so the
@@ -5148,7 +5190,7 @@
           var Sdrag = SHARED[currentCharName];
           charDragEls = [];
           if (Sdrag) {
-            [Sdrag.img, Sdrag.name, Sdrag.work].forEach(function (el) { if (el) { charDragEls.push(el); } });
+            [Sdrag.visual || Sdrag.img, Sdrag.name, Sdrag.rule, Sdrag.work].forEach(function (el) { if (el) { charDragEls.push(el); } });
           }
           /* a finger landing while the glide back is still
              running picks the elements up at the glide's
