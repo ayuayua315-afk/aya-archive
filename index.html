@@ -1455,6 +1455,39 @@
            area now; the global img max-width stays
            disapplied here so nothing can shrink it back. */
         .char-visual img { max-width: none; }
+        /* the photograph is PAINT ONLY on phones (owner,
+           2026-12-13, the swipe regression and its repair):
+           the tall-region fit above widened this element's
+           box to the whole photo area, and with that the
+           touch target everywhere in the region became the
+           <img> itself — the element the finger negotiates
+           its gesture with was no longer the region that
+           carries the return swipe's claim (touch-action:
+           none on .char-visual), but a replaced element
+           interposed between the finger and that claim,
+           and on the real phone the panel's scroll took
+           the drags and the judgement never received a
+           live gesture: the return swipe, which had worked
+           on the real device up to that change, was gone
+           from the whole region at once, and no handler-
+           side repair could reach it. The working version
+           negotiated with the region element itself (and,
+           inside the photograph's own smaller box, with
+           the picture). So the element is taken out of
+           hit-testing altogether here: touches anywhere
+           in the region — on the picture or on its black
+           margins — land on .char-visual itself, exactly
+           as they did before the box was widened, while
+           the rendering is untouched: the same box, the
+           same contain fit, the same tall region. The
+           element's own touch-action is set as a second
+           fence for any path that still reaches it. On
+           phones the photograph answers no tap of its own
+           (the click-back is a wide-screen behaviour,
+           gated off at these widths), so nothing is lost:
+           the album covers below are other elements, in
+           the album list, and are not affected. */
+        .char-visual img { pointer-events: none; touch-action: none; }
         /* the name column stands under the same touch
            regime as the photograph's region beside it
            (touch-action: none): the return swipe is armed
