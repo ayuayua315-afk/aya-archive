@@ -4580,6 +4580,19 @@
           topPanel.classList.add("active");
           restoreFlow();
           charPanel.classList.add("morphing");
+          /* a return swipe's drag fade painted the
+             panel's ground inline (see paintCharDrag):
+             it comes off here, so the morphing class's
+             own transparent ground is what the flight
+             crosses — the select screen underneath was
+             already showing through the fade, and stays
+             showing through, with no step at the handoff.
+             The flying elements keep their inline drag
+             opacity for the flight itself (the photograph
+             through its photo area, the headings their
+             own), and the landing cleanup below takes it
+             off as they dock. */
+          charPanel.style.removeProperty("background-color");
           mainEl.classList.remove("morph-leaving");
           holdTitleStill();
           try {
@@ -4637,6 +4650,13 @@
               photoIntoThumb(S);
               unfreezeEl(S.name);
               unfreezeEl(S.work);
+              /* the return swipe's drag fade comes off
+                 the elements as they dock (see
+                 releaseCharDragToMorph): the thumbnail
+                 rendering carries its own opacity, and
+                 the character page the elements return to
+                 on the next visit must rest fully opaque. */
+              [S.visual, S.name, S.work, S.rule].forEach(function (el) { if (el) { el.style.removeProperty("opacity"); } });
               dockTextsInThumb(S);
               /* the character page's rule was held invisible
                  for the flight and leaves with the panel
@@ -4679,6 +4699,13 @@
             try {
               var failedRuleC = view.querySelector(".char-rule");
               if (failedRuleC) { failedRuleC.style.removeProperty("visibility"); }
+              /* a failed flight leaves the page open:
+                 the drag fade that was handed over (see
+                 releaseCharDragToMorph) comes off the
+                 elements and the panel alike, so the page
+                 that stays rests fully opaque. */
+              [S.visual, S.name, S.work, S.rule].forEach(function (el) { if (el) { el.style.removeProperty("opacity"); } });
+              charPanel.style.removeProperty("background-color");
             } catch (e3) {}
             charPanel.classList.remove("morphing");
             topPanel.classList.remove("no-fade");
@@ -4834,6 +4861,14 @@
              through the same morphBusy gate as before. */
           morphBusy = true;
           undockSharedToThumb(currentCharName);
+          /* the no-flight return takes a handed-over
+             drag fade off as well (see
+             releaseCharDragToMorph): the elements dock
+             fully opaque and the panel's inline ground
+             goes with them, so neither page rests faded. */
+          var Sclr = SHARED[currentCharName];
+          if (Sclr) { [Sclr.visual, Sclr.name, Sclr.work, Sclr.rule].forEach(function (el) { if (el) { el.style.removeProperty("opacity"); } }); }
+          charPanel.style.removeProperty("background-color");
           topPanel.classList.remove("no-fade");
           showPanel("top");
           /* the returned photograph's resting thumbnail
@@ -4982,11 +5017,57 @@
            dragged state, and clearing it puts them back
            exactly where the page had them. */
         var charDragEls = [];
+        /* the drag's fade (owner, 2026-12-13): the more
+           the return swipe travels, the more the dragged
+           elements — photo area, name, red rule, work
+           title — turn transparent, and the character
+           panel's own black ground fades with them, so
+           the select screen standing underneath shows
+           through as the background while the drag runs.
+           The fade is a pure function of the drag's
+           length, painted here beside the translation, so
+           the glide-back spring (which repaints shrinking
+           offsets) restores full opacity on its own as it
+           lands, and a finger picking the glide up
+           mid-flight finds the fade exactly where the
+           offset says it should be. The rule's resting
+           opacity is .85, so its fade is scaled from
+           there; everything else fades from 1. Neither
+           the elements nor the ground ever reach a full
+           zero mid-drag — a last trace of the page stays
+           visible however far the finger travels. */
         function paintCharDrag(dx, dy) {
           var tr = "translate(" + dx + "px, " + dy + "px)";
-          charDragEls.forEach(function (el) { el.style.transform = tr; });
+          var s = Math.sqrt(dx * dx + dy * dy);
+          var ref = Math.max(140, Math.min(window.innerWidth || 360, window.innerHeight || 640) * 0.75);
+          var t = Math.min(1, s / ref);
+          var op = 1 - t * 0.82;
+          charDragEls.forEach(function (el) {
+            el.style.transform = tr;
+            var base = (el.classList && el.classList.contains("char-rule")) ? 0.85 : 1;
+            el.style.opacity = String(base * op);
+          });
+          charPanel.style.backgroundColor = "rgba(10, 10, 12, " + (1 - t * 0.92) + ")";
         }
         function clearCharDrag() {
+          charDragEls.forEach(function (el) { el.style.removeProperty("transform"); el.style.removeProperty("opacity"); });
+          charPanel.style.removeProperty("background-color");
+        }
+        /* a completed swipe hands over to the morph
+           (see endCharSwipe): only the translations come
+           off here — the morph measures resting geometry,
+           which a translation would shift — while the
+           drag's fade stays ON the elements and on the
+           panel, so the flight home begins at exactly the
+           transparency the finger left behind and the
+           select screen is already showing through
+           underneath it. runCloseMorph takes the panel's
+           inline ground off as it turns the panel
+           transparent for the flight, and its landing
+           cleanup takes the elements' inline opacity off
+           as they dock, so nothing faded is ever left
+           behind at rest. */
+        function releaseCharDragToMorph() {
           charDragEls.forEach(function (el) { el.style.removeProperty("transform"); });
         }
         function stopCharSpring(clear) {
@@ -5398,7 +5479,7 @@
              the offset itself as its flight's first frame. */
           if (complete) {
             charPanel.classList.remove("swiping");
-            clearCharDrag();
+            releaseCharDragToMorph();
             closeCharacters({ dx: dx, dy: dy });
           } else {
             springCharBack(dx, dy, vx, vy);
@@ -6739,12 +6820,28 @@
           var sc = 1 - t * 0.30;
           var tr = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
           var trans = animate ? "transform .34s cubic-bezier(.22,.8,.3,1)" : "none";
+          /* the drag's fade (owner, 2026-12-13): the
+             photograph itself turns transparent with the
+             same progress that shrinks it — the further
+             the pull, the fainter the photograph — so the
+             album grid underneath, already showing through
+             the fading black ground, shows through the
+             photograph too as the drag runs. The fade is
+             a pure function of the drag's length, like the
+             shrink, so the settle below (which repaints
+             the identity) restores full opacity on its
+             own, and the commit flight starts from
+             whatever opacity the finger left behind. A
+             video slide's play button fades with its
+             photograph. */
+          var mop = 1 - t * 0.85;
           var media = pv.imgs[pv.index];
           if (media) {
             media.style.transition = trans;
             media.style.transform = tr;
+            media.style.opacity = String(mop);
             var pb = pvPlayBtn(media);
-            if (pb) { pb.style.transition = trans; pb.style.transform = tr; }
+            if (pb) { pb.style.transition = trans; pb.style.transform = tr; pb.style.opacity = String(mop); }
           }
           photoView.style.transition = animate ? "background-color .34s ease" : "none";
           photoView.style.backgroundColor = "rgba(0, 0, 0, " + (1 - t) + ")";
@@ -6773,10 +6870,10 @@
           var pb = media ? pvPlayBtn(media) : null;
           if (pb) { pb.style.removeProperty("transform"); pb.style.removeProperty("opacity"); pb.style.removeProperty("transition"); }
           /* the photograph's own drag traces (the X-style
-             dismissal above): its transform and transition
-             come off too, so the slide rests exactly as
-             the zoom left it. */
-          if (media) { media.style.removeProperty("transform"); media.style.removeProperty("transition"); }
+             dismissal above): its transform, transition
+             and drag fade come off too, so the slide rests
+             exactly as the zoom left it. */
+          if (media) { media.style.removeProperty("transform"); media.style.removeProperty("transition"); media.style.removeProperty("opacity"); }
         }
         /* a short pull lets go: the photograph glides
            back to its full size and place on a soft spring
@@ -6786,10 +6883,11 @@
         function pvDismissSettle() {
           var media = pv.imgs[pv.index];
           if (media) {
-            media.style.transition = "transform .45s cubic-bezier(.3,.9,.3,1.08)";
+            media.style.transition = "transform .45s cubic-bezier(.3,.9,.3,1.08), opacity .45s ease";
             media.style.transform = "translate(0px, 0px) scale(1)";
+            media.style.opacity = "1";
             var pb = pvPlayBtn(media);
-            if (pb) { pb.style.transition = "transform .45s cubic-bezier(.3,.9,.3,1.08)"; pb.style.transform = "translate(0px, 0px) scale(1)"; }
+            if (pb) { pb.style.transition = "transform .45s cubic-bezier(.3,.9,.3,1.08), opacity .45s ease"; pb.style.transform = "translate(0px, 0px) scale(1)"; pb.style.opacity = "1"; }
           }
           photoView.style.transition = "background-color .45s ease";
           photoView.style.backgroundColor = "rgba(0, 0, 0, 1)";
@@ -6822,7 +6920,7 @@
           if (media) {
             try {
               pvCommitAnim = media.animate([
-                { transform: media.style.transform || ("translate(" + dx + "px, " + dy + "px) scale(1)"), opacity: "1" },
+                { transform: media.style.transform || ("translate(" + dx + "px, " + dy + "px) scale(1)"), opacity: media.style.opacity || "1" },
                 { transform: "translate(" + tx + "px, " + ty + "px) scale(0.7)", opacity: "0" }
               ], { duration: 280, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
             } catch (err) { pvCommitAnim = null; }
