@@ -5116,7 +5116,7 @@
           var s = Math.sqrt(dx * dx + dy * dy);
           var ref = Math.max(140, Math.min(window.innerWidth || 360, window.innerHeight || 640) * 0.75);
           var t = Math.min(1, s / ref);
-          var tf = Math.min(1, t * 2.0);
+          var tf = Math.min(1, t * 1.4);
           var op = 1 - tf * 0.96;
           charDragEls.forEach(function (el) {
             el.style.transform = tr;
@@ -5656,7 +5656,7 @@
              spring both continue in the direction the
              finger was travelling. */
           var vs = s > 0 ? (vx * dx + vy * dy) / s : 0;
-          var complete = s > w * 0.09 || (s > 24 && vs > 0.22);
+          var complete = s > w * 0.06 || (s > 18 && vs > 0.22);
           /* the drag's offset is not dropped at the
              release: on completion it is handed to the
              morph (see closeCharacters' handoff), which
@@ -7014,7 +7014,7 @@
           var h = photoStage.clientHeight || window.innerHeight;
           var dist = Math.sqrt(dx * dx + dy * dy);
           var t = Math.min(1, dist / (h * 0.55));
-          var tf = Math.min(1, t * 2.0);
+          var tf = Math.min(1, t * 1.4);
           var sc = 1 - t * 0.30;
           var tr = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
           var trans = animate ? "transform .34s cubic-bezier(.22,.8,.3,1)" : "none";
@@ -7299,9 +7299,9 @@
              is judged on the drag's own length, in
              whichever of the downward directions it
              travelled (owner, 2026-12-13, as on the
-             character page): past 9%
+             character page): past 6%
              of the stage's height of downward travel, or
-             a drag length past 14% of it, or a shorter
+             a drag length past 10% of it, or a shorter
              drag with a real flick along its own direction
              behind it — the photograph is let go and the
              view steps back to the grid; anything less
@@ -7317,7 +7317,7 @@
             }
             var dragLen = Math.sqrt(wasGesture.dx * wasGesture.dx + wasGesture.dy * wasGesture.dy);
             var vAlong = dragLen > 0 ? (vx2 * wasGesture.dx + vy * wasGesture.dy) / dragLen : 0;
-            if (wasGesture.dy > stageH * 0.09 || dragLen > stageH * 0.14 || (dragLen > 32 && vAlong > 0.28)) { pvDismissCommit(wasGesture.dx, wasGesture.dy); }
+            if (wasGesture.dy > stageH * 0.06 || dragLen > stageH * 0.10 || (dragLen > 24 && vAlong > 0.28)) { pvDismissCommit(wasGesture.dx, wasGesture.dy); }
             else { pvDismissSettle(); }
             return;
           }
