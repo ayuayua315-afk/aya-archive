@@ -2098,15 +2098,15 @@
          or the wheel) spreading it larger, one finger then
          panning the enlarged photograph. The way back steps
          down the same ladder: photograph to grid, grid to
-         the character page — by the back button at the top
-         left of each view, by a tap on the black margin
+         the character page — by a tap on the black margin
          around the single photograph, by a downward swipe
-         on the single photograph, by a rightward swipe
+         on either view (on the grid, a pull down at its
+         top), by a rightward swipe
          on the grid, or by the
-         Escape key. Neither view shows an album name or a
-         date: the grid carries only its back button, and the
-         single view only the photograph's own place in its
-         album. Both views are fixed full-screen layers above
+         Escape key. The grid's own back arrow was removed
+         (owner, 2026-12-14): its top is margin alone.
+         Neither view shows an album name or a
+         date. Both views are fixed full-screen layers above
          the character page, in the page's own black. */
       .album-view, .photo-view {
         position: fixed; inset: 0; z-index: 40;
@@ -2162,24 +2162,40 @@
       .album-view.open, .photo-view.open { display: flex; }
       @media (prefers-reduced-motion: no-preference) {
         .album-view.open { animation: fadein .35s cubic-bezier(.22,.8,.3,1) both; }
+        /* an opening carried by the cover-to-grid morph
+           (owner, 2026-12-14) does not fade the whole view
+           in: the flyer is the entrance, and a view fade
+           under it would double the first cell. */
+        .album-view.open.av-morph-open { animation: none; }
         .photo-view.open { animation: fadein .3s ease both; }
       }
+      /* the grid's head is now only its top margin
+         (owner, 2026-12-14): the back arrow that stood at
+         its left is removed — the way back is the grid's
+         downward pull, a tap on the margins, or the
+         browser's back — and the strip stands taller than
+         the side margins, so the grid opens with a
+         generous space above it. It stays in the layout
+         (and in the margin-tap and fade logic) as an
+         empty spacer. */
       .av-head {
         flex: 0 0 auto;
-        display: flex; align-items: center;
-        min-height: 52px; padding: 6px 10px;
-        padding-top: calc(6px + env(safe-area-inset-top, 0px));
+        min-height: calc(84px + env(safe-area-inset-top, 0px));
+        padding: 0;
       }
-      .av-back, .pv-back {
+      @media (min-width: 860px) {
+        .av-head { min-height: calc(104px + env(safe-area-inset-top, 0px)); }
+      }
+      .pv-back {
         width: 44px; height: 44px; min-height: 44px; padding: 0;
         display: flex; align-items: center; justify-content: center;
         color: var(--ink); border-radius: 50%; cursor: pointer;
         transition: background .25s ease;
       }
-      .av-back:hover, .pv-back:hover { background: rgba(236,234,240,.08); }
+      .pv-back:hover { background: rgba(236,234,240,.08); }
       /* the back chevron: the scroll hints' chevron, turned
          to point left. */
-      .av-back-chev, .pv-back-chev, .pv-nav-chev {
+      .pv-back-chev, .pv-nav-chev {
         display: block; width: 12px; height: 12px;
         border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
         transform: rotate(135deg); margin-left: 4px;
@@ -2196,7 +2212,19 @@
            .av-cell below) instead of being left to the
            cells' aspect-ratio. */
         container-type: inline-size;
-        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        /* the grid stands smaller than the screen, with
+           margins on every side (owner, 2026-12-14): the
+           side padding below (28px on phones, 32px on
+           wide screens inside a narrowed column) and the
+           bottom padding here hold it off the edges, and
+           the tall .av-head spacer above it gives it the
+           largest margin of all, at the top. The padding
+           is the grid's own, so the columns narrow inside
+           it and the cells' definite heights — priced
+           from the content-box inline size — narrow with
+           them, exactly as the earlier 16px inset did. */
+        padding-top: 4px;
+        padding-bottom: calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         scrollbar-width: none; touch-action: pan-y;
         /* none, not merely contain (owner, 2026-12-14):
            at the grid's top a downward pull overscrolls
@@ -2211,7 +2239,9 @@
       @media (min-width: 860px) {
         .av-grid {
           grid-template-columns: repeat(5, 1fr); gap: 4px;
-          width: 100%; max-width: 1120px; margin: 0 auto;
+          width: 100%; max-width: 980px; margin: 0 auto;
+          padding-left: 32px; padding-right: 32px;
+          padding-bottom: calc(40px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         }
       }
       /* phones: the grid stands INSET from the screen's
@@ -2226,10 +2256,13 @@
          the grid's content-box inline size in container
          units (see .av-cell) — narrows with them: the
          cells stay exact 3-by-4 portraits, three across,
-         and the vertical scroll is untouched. Wide
+         and the vertical scroll is untouched. The inset
+         was widened the same day, at the owner's renewed
+         request, from 16px to 28px a side, as part of the
+         smaller grid with margins on every side. Wide
          screens keep their centred column above. */
       @media (max-width: 859px) {
-        .av-grid { padding-left: 16px; padding-right: 16px; }
+        .av-grid { padding-left: 28px; padding-right: 28px; }
       }
       .av-cell {
         /* the album's photographs stand in 4:3 PORTRAIT
@@ -2282,6 +2315,26 @@
          2026-12-13). */
       @media (min-width: 860px) {
         .av-cell { height: calc((100cqw - 16px) * 4 / 15); }
+      }
+      /* the opening's sequential reveal (owner,
+         2026-12-14): cells the opening has not reached
+         yet stand hidden, and each cell eases in — a
+         short fade with a small settle — as the reveal
+         reaches it, in reading order from the top left,
+         so the grid fills one photograph at a time and
+         the stagger buys the later photographs their
+         loading time. The states are classes the script
+         drives (see revealAlbumCells); a grid opened
+         without the sequence (reduced motion, a history
+         restore) never carries them and simply stands. */
+      .av-cell.av-pending { opacity: 0; pointer-events: none; }
+      .av-cell.av-in {
+        opacity: 1;
+        transition: opacity .38s ease, transform .38s cubic-bezier(.22,.8,.3,1);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .av-cell.av-pending { transform: translateY(10px) scale(.97); }
+        .av-cell.av-in { transform: none; }
       }
       .av-cell img {
         position: absolute; inset: 0; width: 100%; height: 100%;
@@ -2871,9 +2924,7 @@
          character page and close back onto it, step by step
          (photograph to grid, grid to character page). -->
     <div class="album-view" id="albumView" aria-hidden="true" role="dialog" aria-label="アルバムの写真一覧">
-      <div class="av-head">
-        <button class="av-back" id="albumViewBack" type="button" aria-label="キャラクターページへ戻る"><span class="av-back-chev" aria-hidden="true"></span></button>
-      </div>
+      <div class="av-head" aria-hidden="true"></div>
       <div class="av-grid" id="albumGrid"></div>
     </div>
     <div class="photo-view" id="photoView" aria-hidden="true" role="dialog" aria-label="写真">
@@ -4555,6 +4606,39 @@
               { duration: 640, delay: 140, easing: "cubic-bezier(.22,.8,.24,1)", fill: "backwards" });
           } catch (err) { /* the rule simply rests at full width */ }
         }
+        /* the select screen's own red rule grows in the
+           same way when a character page's return LANDS
+           on the select screen (owner, 2026-12-14): the
+           rule under "AYA'S ARCHIVE" is a separate element
+           from every character page's rule and still takes
+           no part in any flight — but at the landing, on
+           the morph's landing and on the no-flight return
+           alike, it grows in from nothing on its own
+           screen, with growCharRule's own numbers (640ms
+           after a 140ms beat, the same easing, from zero
+           width and no opacity to its resting width and
+           .85), so the two screens' landings read the
+           same. Its resting width here is the entered
+           state's --p width (38px at --p = 1), measured
+           from the rule itself at the landing rather than
+           restated, so the growth ends exactly where the
+           stylesheet rests it at any screen size. The
+           first-load entrance (hero-rule-in) is a different
+           animation and is untouched: this runs only on a
+           character page's return, never on the Enter move
+           or a restore. Reduced motion skips the growth:
+           the rule simply rests at full width. */
+        function growHeroRule() {
+          if (!heroRule) { return; }
+          if (reduceMotion.matches || !heroRule.animate) { return; }
+          try {
+            var w = heroRule.getBoundingClientRect().width;
+            if (!w || w <= 0) { w = 38; }
+            heroRule.animate(
+              [{ width: "0px", opacity: "0" }, { width: w + "px", opacity: "0.85" }],
+              { duration: 640, delay: 140, easing: "cubic-bezier(.22,.8,.24,1)", fill: "backwards" });
+          } catch (err) { /* the rule simply rests at full width */ }
+        }
 
         /* ---------- browser history for the select screen
            ----------
@@ -5024,6 +5108,10 @@
                  is back in the document (see the same
                  second pass in the no-flight return). */
               window.requestAnimationFrame(function () { layoutThumbPhoto(S); });
+              /* the select screen's own red rule grows in
+                 at this landing, in the character page's
+                 rule's own manner (see growHeroRule). */
+              growHeroRule();
               saveStateHash();
               updateScrollHint();
               window.setTimeout(updateScrollHint, 90);
@@ -5245,6 +5333,10 @@
              in the document (see placeThumbTexts). */
           var Sret = SHARED[currentCharName];
           if (Sret) { layoutThumbPhoto(Sret); }
+          /* the no-flight landing grows the select
+             screen's red rule in too (see growHeroRule):
+             both ways home land the same way. */
+          growHeroRule();
           saveStateHash();
           if (reduceMotion.matches) { morphBusy = false; }
           else { window.setTimeout(function () { morphBusy = false; updateScrollHint(); }, 480); }
@@ -5360,13 +5452,17 @@
            dragged state, and clearing it puts them back
            exactly where the page had them. */
         var charDragEls = [];
-        /* the drag's fade (owner, 2026-12-13): the more
-           the return swipe travels, the more the dragged
+        /* the drag's fade (owner, 2026-12-13; the album
+           band's part corrected 2026-12-14): the more
+           the return swipe travels, the more the header
            elements — photo area, name, red rule, work
            title — turn transparent, and the character
            panel's own black ground fades with them, so
            the select screen standing underneath shows
            through as the background while the drag runs.
+           The album band is NOT part of this proportional
+           fade: it is fully transparent from the moment
+           the swipe begins (see paintCharDrag).
            The fade is a pure function of the drag's
            length, painted here beside the translation, so
            the glide-back spring (which repaints shrinking
@@ -5425,17 +5521,28 @@
             el.style.transform = tr;
             var base = (el.classList && el.classList.contains("char-rule")) ? 0.85 : 1;
             /* the ALBUM band — heading and covers, one
-               element — fades faster than the rest of the
-               cast (owner, 2026-12-13): its coefficient is
-               5 against the others' 1.4, so at the same
-               drag length the band is always further gone,
-               while the photograph, the name, the rule and
-               the work title keep the gentler fade. */
-            var elOp = op;
-            if (el.classList && el.classList.contains("album-list")) {
-              elOp = 1 - Math.min(1, t * 5) * 0.96;
-            }
-            el.style.opacity = String(base * elOp);
+               element — does not fade with the rest at
+               all (owner, 2026-12-14, correcting the same
+               day's alignment to the header's fade, which
+               itself corrected the band's earlier faster
+               coefficient): from the moment the return
+               swipe begins — the first paint with any
+               travel at all — the band stands at opacity
+               zero, 100% transparent, for the drag's whole
+               run, while the header elements (photograph,
+               name, red rule, work title) keep the
+               proportional fade above, the 1.4 coefficient,
+               exactly as before. At a resting paint (no
+               travel) the band keeps its ordinary opacity,
+               so a mere touch hides nothing; the glide-back
+               spring repaints shrinking offsets with the
+               band still gone, and its landing clear
+               (clearCharDrag) restores the band with the
+               rest of the cast. The drag's limit is
+               untouched: it is still set by the header's
+               fade reaching zero (see clampCharDrag). */
+            var isAlbum = el.classList && el.classList.contains("album-list");
+            el.style.opacity = String(isAlbum && s > 0 ? 0 : base * op);
           });
           charPanel.style.backgroundColor = "rgba(10, 10, 12, " + (1 - tf) + ")";
         }
@@ -6481,8 +6588,11 @@
               for (k = 0; k < sib.length; k++) { sib[k].classList.toggle("is-selected", sib[k] === b); }
               /* the tap also opens the album itself: its
                  photographs as a grid (see the album
-                 contents views below). */
-              openAlbum(mount.getAttribute("data-album-for"), album);
+                 contents views below). The tapped cover
+                 itself goes with the call, so the opening
+                 can fly it into the grid's first cell (see
+                 openAlbum). */
+              openAlbum(mount.getAttribute("data-album-for"), album, b);
             });
             rows.appendChild(b);
           });
@@ -6724,19 +6834,94 @@
             avHistEnabled = false;
           }
         }
-        function openAlbum(charName, album) {
+        /* ---------- the album opening: the cover flies
+           into the grid, then the grid fills in order
+           (owner, 2026-12-14) ----------
+           Tapping an album cover flies that very cover
+           into the grid's first (top-left) cell — a flyer
+           standing exactly over the tapped cover glides to
+           the first cell's rect, its frame travelling from
+           the cover's square to the cell's portrait while
+           the image cover-crops as it goes, exactly as the
+           margin tap's flight home does on the way back
+           (see closePhotoToGrid) — and only once it has
+           landed do the remaining photographs appear, one
+           by one in reading order from the top left, each
+           easing in as the reveal reaches it. The stagger
+           is the point: the later photographs gain their
+           loading time while the earlier ones are already
+           being looked at. A history restore carries no
+           tapped cover, so it opens the grid standing, as
+           before; reduced motion skips both the flight and
+           the stagger. Closing the grid by any road runs
+           avCloseCleanup, which cancels a flight or a
+           reveal still running, so nothing of the opening
+           can land on a later visit. */
+        var avOpenFlyer = null;
+        var avOpenAnim = null;
+        var avRevealTimers = [];
+        var avOpenToken = 0;
+        function avOpenCleanup() {
+          avOpenToken++;
+          if (avOpenAnim) { try { avOpenAnim.cancel(); } catch (err) { /* already gone */ } avOpenAnim = null; }
+          if (avOpenFlyer) { avOpenFlyer.remove(); avOpenFlyer = null; }
+          avRevealTimers.forEach(function (t) { window.clearTimeout(t); });
+          avRevealTimers = [];
+          if (albumGrid) { albumGrid.style.removeProperty("pointer-events"); }
+          if (albumView) { albumView.classList.remove("av-morph-open"); }
+        }
+        function revealAlbumCells(fromIndex) {
+          if (!albumGrid) { return; }
+          var cells = albumGrid.children;
+          var token = avOpenToken;
+          var step = 48;
+          for (var i = fromIndex; i < cells.length; i++) {
+            (function (cell, idx) {
+              var delay = (idx - fromIndex) * step;
+              if (delay <= 0) {
+                cell.classList.remove("av-pending");
+                cell.classList.add("av-in");
+              } else {
+                var t = window.setTimeout(function () {
+                  if (token !== avOpenToken) { return; }
+                  if (!albumView || !albumView.classList.contains("open")) { return; }
+                  cell.classList.remove("av-pending");
+                  cell.classList.add("av-in");
+                }, delay);
+                avRevealTimers.push(t);
+              }
+            })(cells[i], i);
+          }
+        }
+        function openAlbum(charName, album, sourceEl) {
           if (!albumView || !album) { return; }
           var alreadyOpen = albumView.classList.contains("open");
           avChar = charName;
           avAlbum = album;
           var list = ALBUMS[charName] || [];
           avAlbumIndex = list.indexOf(album);
-          showAlbumGrid(charName, album);
+          /* the tapped cover's geometry and image, read
+             before the grid opens over the character page:
+             the opening flight starts from exactly here. */
+          var sourceRect = null, sourceSrc = "", sourcePos = "";
+          if (sourceEl) {
+            try {
+              var sr = sourceEl.getBoundingClientRect();
+              if (sr.width > 0 && sr.height > 0) { sourceRect = { left: sr.left, top: sr.top, width: sr.width, height: sr.height }; }
+              var simg = sourceEl.querySelector ? sourceEl.querySelector("img") : null;
+              if (simg) { sourceSrc = simg.currentSrc || simg.src || ""; sourcePos = simg.style.objectPosition || ""; }
+            } catch (err) { sourceRect = null; sourceSrc = ""; }
+          }
+          showAlbumGrid(charName, album, { sourceRect: sourceRect, sourceSrc: sourceSrc, sourcePos: sourcePos });
           if (!alreadyOpen) { avPush(1, 0); }
         }
-        function showAlbumGrid(charName, album) {
+        function showAlbumGrid(charName, album, openOpts) {
           if (!albumView || !album) { return; }
           avCloseCleanup();
+          var tapOpen = !!openOpts;
+          var reduceOpen = false;
+          try { reduceOpen = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reduceOpen = false; }
+          var doSeq = tapOpen && !reduceOpen;
           pv.photos = (album.photos && album.photos.length) ? album.photos.slice() : [album.cover];
           var view = document.getElementById("char-" + charName);
           var nameEl = view ? view.querySelector(".char-name") : null;
@@ -6747,7 +6932,7 @@
             var m = mediaItem(entry);
             var b = document.createElement("button");
             b.type = "button";
-            b.className = "av-cell";
+            b.className = "av-cell" + (doSeq ? " av-pending" : "");
             b.setAttribute("aria-label", (pv.charLabel ? pv.charLabel + "の" : "") + (m.video ? "動画 " : "写真 ") + (i + 1) + " を開く");
             var img = document.createElement("img");
             /* a video's cell shows its poster frame; the
@@ -6784,12 +6969,80 @@
             b.addEventListener("click", function () { if (!gridSwiped) { openPhoto(i); } });
             albumGrid.appendChild(b);
           });
+          if (doSeq && openOpts.sourceRect) { albumView.classList.add("av-morph-open"); }
           albumView.classList.add("open");
           albumView.setAttribute("aria-hidden", "false");
           /* the character page behind the grid is
              darkened while the grid stands open (see
              .av-dimmed in the stylesheet). */
           if (charPanel) { charPanel.classList.add("av-dimmed"); }
+          /* the opening's flight and sequence (see the
+             note at openAlbum): the cells stand hidden
+             (av-pending) until the reveal reaches them.
+             With a tapped cover to fly, the first cell is
+             landed by the flyer and the reveal runs from
+             the second cell; without one, the reveal runs
+             from the first cell itself. */
+          if (doSeq) {
+            var firstCell = albumGrid.children[0] || null;
+            var targetRect = null;
+            if (firstCell) {
+              try {
+                var tr = firstCell.getBoundingClientRect();
+                if (tr.width > 0 && tr.height > 0) { targetRect = { left: tr.left, top: tr.top, width: tr.width, height: tr.height }; }
+              } catch (err) { targetRect = null; }
+            }
+            if (openOpts.sourceRect && openOpts.sourceSrc && targetRect && firstCell) {
+              var flyer = document.createElement("img");
+              flyer.src = openOpts.sourceSrc;
+              flyer.alt = "";
+              flyer.draggable = false;
+              if (openOpts.sourcePos) { flyer.style.objectPosition = openOpts.sourcePos; }
+              flyer.style.cssText = "position:fixed;z-index:85;pointer-events:none;object-fit:cover;margin:0;left:" + openOpts.sourceRect.left + "px;top:" + openOpts.sourceRect.top + "px;width:" + openOpts.sourceRect.width + "px;height:" + openOpts.sourceRect.height + "px;";
+              document.body.appendChild(flyer);
+              avOpenFlyer = flyer;
+              /* the grid takes no taps while its first
+                 cell is still in flight: a tap through the
+                 flyer would otherwise land on the grid's
+                 margin rule and close the album it is
+                 opening. The landing restores it. */
+              albumGrid.style.pointerEvents = "none";
+              var openToken = avOpenToken;
+              try {
+                avOpenAnim = flyer.animate([
+                  { left: openOpts.sourceRect.left + "px", top: openOpts.sourceRect.top + "px", width: openOpts.sourceRect.width + "px", height: openOpts.sourceRect.height + "px" },
+                  { left: targetRect.left + "px", top: targetRect.top + "px", width: targetRect.width + "px", height: targetRect.height + "px" }
+                ], { duration: 460, easing: "cubic-bezier(.22,.8,.3,1)", fill: "forwards" });
+              } catch (err) { avOpenAnim = null; }
+              if (!avOpenAnim) {
+                avOpenCleanup();
+                revealAlbumCells(0);
+              } else {
+                var landed = false;
+                var land = function () {
+                  if (landed) { return; }
+                  landed = true;
+                  if (openToken !== avOpenToken) { return; }
+                  if (!albumView.classList.contains("open")) { return; }
+                  avOpenAnim = null;
+                  if (avOpenFlyer) { avOpenFlyer.remove(); avOpenFlyer = null; }
+                  albumGrid.style.removeProperty("pointer-events");
+                  albumView.classList.remove("av-morph-open");
+                  /* the first cell stands in the flyer's
+                     place in the same frame the flyer goes:
+                     no av-in transition on it — the flight
+                     was its entrance. */
+                  firstCell.classList.remove("av-pending");
+                  revealAlbumCells(1);
+                };
+                if (avOpenAnim.finished) { avOpenAnim.finished.then(land, land); }
+                window.setTimeout(land, 580);
+              }
+            } else {
+              albumView.classList.remove("av-morph-open");
+              revealAlbumCells(0);
+            }
+          }
         }
         /* the margin tap's fade on the grid (see
            closeAlbumAnimated below) works through inline
@@ -6807,6 +7060,10 @@
         function avCloseCleanup() {
           avFadeToken++;
           avFading = false;
+          /* an opening flight or reveal still running is
+             cancelled with any close (and before any new
+             opening), so it can never land afterwards. */
+          avOpenCleanup();
           if (!albumView) { return; }
           albumView.style.removeProperty("background-color");
           albumView.style.removeProperty("transition");
@@ -6814,9 +7071,17 @@
           if (albumGrid) {
             albumGrid.style.removeProperty("opacity");
             albumGrid.style.removeProperty("transition");
+            albumGrid.style.removeProperty("transform");
           }
           var head = albumView.querySelector(".av-head");
           if (head) { head.style.removeProperty("opacity"); head.style.removeProperty("transition"); }
+          /* a grid pull-down drag still running (see the
+             grid pull mechanism below) is cancelled with
+             any close, and the character page's drag
+             brightening comes off with it, so no trace of
+             the drag survives the view it belonged to. */
+          if (typeof resetGridPullVisual === "function") { resetGridPullVisual(); }
+          if (charPanel) { charPanel.style.removeProperty("filter"); charPanel.style.removeProperty("transition"); }
         }
         function closeAlbumDirect() {
           avCloseCleanup();
@@ -6946,9 +7211,8 @@
           }
           avHistLevel = target;
         });
-        document.getElementById("albumViewBack").addEventListener("click", closeAlbum);
         /* a rightward swipe across the grid is the grid's
-           own way back, beside the back button: a drag that
+           own way back: a drag that
            runs clearly more sideways than down, and far
            enough, closes the grid — and swallows the click
            the same touch would otherwise land on a cell. */
@@ -6972,57 +7236,250 @@
         albumView.addEventListener("pointerup", gridSwipeEnd);
         albumView.addEventListener("pointercancel", gridSwipeEnd);
         /* a downward pull at the grid's very top is the
-           grid's second way back (owner, 2026-12-14): the
-           grid scrolls vertically, so the pull is honoured
-           only while the grid stands scrolled all the way
-           up — a touch that begins there and travels
-           clearly downward, with the content never having
-           scrolled during the gesture, steps back to the
-           album selection on the character page. A gesture
-           that begins away from the top, or that scrolls
-           the content at any point, is the scroll's alone,
-           exactly as before: mid-scroll positions always
-           keep the ordinary scroll. The step back is the
-           margin tap's own (see closeAlbumAnimated): the
-           same fade, and through it the same history step
-           — closeAlbum consumes the visit's pushed entries
-           as the fade lands — so the pull, the margin tap
-           and the browser's back all arrive at the same
-           place by the same road. The listeners are
-           passive: the pull never has to fight the scroll,
-           because at the top a downward drag has no scroll
-           to take (the grid's overscroll containment keeps
-           it from chaining anywhere else). */
+           grid's second way back — with the character
+           page's return swipe's whole mechanism (owner,
+           2026-12-14, completing the same day's pull):
+           the grid scrolls vertically, so the pull is
+           honoured only while the grid stands scrolled
+           all the way up — a touch that begins there and
+           turns clearly downward, with the content never
+           having scrolled during the gesture, engages the
+           drag; a gesture that begins away from the top,
+           that scrolls the content at any point, or that
+           starts upward or sideways, is the scroll's
+           alone for its whole remainder, exactly as
+           before. Once engaged, the drag is the character
+           page's own, one rung up (see paintCharDrag /
+           clampCharDrag / springCharBack / endCharSwipe):
+           — the grid FOLLOWS THE FINGER, translated by
+             the finger's travel and nothing more;
+           — its fade is PROPORTIONAL to the drag's
+             length on the same terms — the same ref, the
+             same 1.4 coefficient — the grid, the view's
+             translucent ground and the character page
+             beneath (brightening out of its .45 dim as
+             the fade runs) all thinning together, so the
+             page behind SHOWS THROUGH as the pull runs;
+           — the drag STOPS AT THE SAME LIMIT, the travel
+             at which the fade reaches zero (clampCharDrag
+             is shared, not copied), in position and in
+             transparency alike;
+           — released SHORT of the character page's own
+             bar (13% of the width, or its flick), the
+             grid glides back on the same critically damped
+             SPRING, from the finger's own velocity;
+           — released PAST it, the drag glides on to the
+             limit as the fade completes, and the ordinary
+             way back runs (see closeAlbum), history and
+             all — the same landing the margin tap and the
+             browser's back arrive at.
+           Reduced motion keeps the pull's earlier simple
+           form: past the old bar it steps back at once,
+           with no follow, no fade and no spring. */
         var gridPull = null;
+        var gridSpring = null;
+        var gridCommit = null;
+        function stopGridSpring() {
+          if (gridSpring) { window.cancelAnimationFrame(gridSpring.id); gridSpring = null; }
+        }
+        function stopGridCommit() {
+          if (gridCommit) { window.cancelAnimationFrame(gridCommit.id); gridCommit = null; }
+        }
+        function paintGridPull(dx, dy) {
+          var cd = clampCharDrag(dx, dy);
+          dx = cd[0]; dy = cd[1];
+          var s = Math.sqrt(dx * dx + dy * dy);
+          var ref = Math.max(140, Math.min(window.innerWidth || 360, window.innerHeight || 640) * 0.75);
+          var t = Math.min(1, s / ref);
+          var tf = Math.min(1, t * 1.4);
+          albumGrid.style.transform = "translate(" + dx + "px, " + dy + "px)";
+          albumGrid.style.opacity = String(1 - tf);
+          albumView.style.backgroundColor = "rgba(10, 10, 12, " + (0.84 * (1 - tf)) + ")";
+          if (charPanel) {
+            charPanel.style.transition = "none";
+            charPanel.style.filter = "brightness(" + (0.45 + 0.55 * tf) + ")";
+          }
+          return [dx, dy];
+        }
+        function clearGridPullPaint() {
+          if (albumGrid) { albumGrid.style.removeProperty("transform"); albumGrid.style.removeProperty("opacity"); }
+          if (albumView) { albumView.style.removeProperty("background-color"); }
+          if (charPanel) { charPanel.style.removeProperty("filter"); charPanel.style.removeProperty("transition"); }
+        }
+        function resetGridPullVisual() {
+          stopGridSpring();
+          stopGridCommit();
+          gridPull = null;
+          clearGridPullPaint();
+        }
+        /* the glide back after a short pull: the same
+           critically damped spring as the character
+           page's (see springCharBack) — same stiffness,
+           same damping, the finger's own velocity handed
+           over — repainting shrinking offsets until it
+           lands, where the paint comes off and the grid
+           rests exactly as it stood. */
+        function springGridBack(dx, dy, vxms, vyms) {
+          stopGridSpring();
+          stopGridCommit();
+          var st = { x: dx, y: dy, vx: vxms * 1000, vy: vyms * 1000, id: 0 };
+          gridSpring = st;
+          var K = 210;
+          var C = 2 * Math.sqrt(K);
+          var last = performance.now();
+          function frame(now) {
+            if (gridSpring !== st) { return; }
+            var dt = Math.min((now - last) / 1000, 0.05);
+            last = now;
+            var steps = Math.max(1, Math.ceil(dt / 0.008));
+            var h = dt / steps;
+            var i;
+            for (i = 0; i < steps; i++) {
+              st.vx += (-K * st.x - C * st.vx) * h;
+              st.x += st.vx * h;
+              st.vy += (-K * st.y - C * st.vy) * h;
+              st.y += st.vy * h;
+            }
+            paintGridPull(st.x, st.y);
+            if (Math.abs(st.x) < 0.6 && Math.abs(st.y) < 0.6 && Math.abs(st.vx) < 24 && Math.abs(st.vy) < 24) {
+              gridSpring = null;
+              clearGridPullPaint();
+              return;
+            }
+            st.id = window.requestAnimationFrame(frame);
+          }
+          st.id = window.requestAnimationFrame(frame);
+        }
+        /* a full pull lets go: the drag glides on from
+           where the finger left it to the limit — the
+           fade's zero — on a short ease-out, and at the
+           limit the ordinary way back runs. */
+        function commitGridPull(dx, dy) {
+          stopGridSpring();
+          stopGridCommit();
+          var ref = Math.max(140, Math.min(window.innerWidth || 360, window.innerHeight || 640) * 0.75);
+          var cap = ref / 1.4;
+          var s = Math.sqrt(dx * dx + dy * dy);
+          var ux = s > 0 ? dx / s : 0;
+          var uy = s > 0 ? dy / s : 1;
+          var sx = dx, sy = dy;
+          var tx = ux * cap, ty = uy * cap;
+          var st = { id: 0 };
+          gridCommit = st;
+          var t0 = performance.now();
+          var dur = 260;
+          function frame(now) {
+            if (gridCommit !== st) { return; }
+            var k = Math.min(1, (now - t0) / dur);
+            var e = 1 - Math.pow(1 - k, 3);
+            paintGridPull(sx + (tx - sx) * e, sy + (ty - sy) * e);
+            if (k < 1) { st.id = window.requestAnimationFrame(frame); return; }
+            gridCommit = null;
+            closeAlbum();
+            window.setTimeout(function () {
+              if (albumView && !albumView.classList.contains("open")) { clearGridPullPaint(); }
+            }, 80);
+          }
+          st.id = window.requestAnimationFrame(frame);
+        }
         albumGrid.addEventListener("touchstart", function (e) {
-          if (e.touches.length !== 1 || !albumView.classList.contains("open") || avVisualLevel() !== 1) { gridPull = null; return; }
+          if (!albumView.classList.contains("open") || avVisualLevel() !== 1) { gridPull = null; return; }
+          if (gridCommit) { gridPull = null; return; }
+          if (e.touches.length !== 1) {
+            /* a second finger cancels an engaged pull as
+               it cancels the character page's swipe: the
+               grid glides home on the spring. */
+            if (gridPull && gridPull.engaged) {
+              var cgx = gridPull.dx, cgy = gridPull.dy;
+              gridPull = null;
+              springGridBack(cgx, cgy, 0, 0);
+            } else { gridPull = null; }
+            return;
+          }
+          /* a glide back still running is picked up at
+             its offset, as the character page's is. */
+          var baseX = 0, baseY = 0;
+          if (gridSpring) { baseX = gridSpring.x; baseY = gridSpring.y; stopGridSpring(); }
           gridPull = {
             x: e.touches[0].clientX, y: e.touches[0].clientY,
-            atTop: albumGrid.scrollTop <= 0, scrolled: false, fired: false
+            baseX: baseX, baseY: baseY, dx: baseX, dy: baseY,
+            s: Math.sqrt(baseX * baseX + baseY * baseY),
+            atTop: albumGrid.scrollTop <= 0, scrolled: false, dead: false,
+            engaged: !!(baseX || baseY),
+            hist: [{ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp }]
           };
+          if (gridPull.engaged) { paintGridPull(baseX, baseY); }
         }, { passive: true });
         albumGrid.addEventListener("touchmove", function (e) {
-          if (!gridPull || gridPull.fired || e.touches.length !== 1) { return; }
+          if (!gridPull || gridCommit || e.touches.length !== 1) { return; }
+          var mx = e.touches[0].clientX - gridPull.x;
+          var my = e.touches[0].clientY - gridPull.y;
+          gridPull.hist.push({ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp });
+          while (gridPull.hist.length > 2 && e.timeStamp - gridPull.hist[0].t > 120) { gridPull.hist.shift(); }
           /* any travel of the content itself — the finger
              first dragged the grid up, or the grid was
              never at its top — makes the gesture the
              scroll's for its whole remainder, however far
              down it later runs. */
           if (albumGrid.scrollTop > 2) { gridPull.scrolled = true; }
-          if (!gridPull.atTop || gridPull.scrolled) { return; }
-          var pdx = e.touches[0].clientX - gridPull.x;
-          var pdy = e.touches[0].clientY - gridPull.y;
-          if (pdy > 64 && pdy > Math.abs(pdx) * 1.7) {
-            gridPull.fired = true;
-            /* swallow the click this touch would otherwise
-               land on a cell as the finger lifts, as the
-               grid's rightward swipe does. */
-            gridSwiped = true;
-            window.setTimeout(function () { gridSwiped = false; }, 350);
-            closeAlbumAnimated();
+          if (!gridPull.atTop || gridPull.scrolled || gridPull.dead) { return; }
+          if (!gridPull.engaged) {
+            /* a start that tips upward, or sideways ahead
+               of downward, stands the pull down for the
+               gesture's whole remainder. */
+            if (my < -10 || (Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.2)) { gridPull.dead = true; return; }
+            if (my > 12 && my > Math.abs(mx) * 1.2) {
+              if (reduceMotion.matches) {
+                /* reduced motion: the pull's earlier
+                   simple form — past the old bar, step
+                   back at once. */
+                if (my > 64 && my > Math.abs(mx) * 1.7) {
+                  gridPull.dead = true;
+                  gridSwiped = true;
+                  window.setTimeout(function () { gridSwiped = false; }, 350);
+                  closeAlbumAnimated();
+                }
+                return;
+              }
+              gridPull.engaged = true;
+            } else { return; }
           }
-        }, { passive: true });
-        function gridPullEnd() { gridPull = null; }
+          e.preventDefault();
+          var dx = gridPull.baseX + mx;
+          var dy = gridPull.baseY + my;
+          if (dy < 0) { dy = 0; }
+          var cd = clampCharDrag(dx, dy);
+          gridPull.dx = cd[0]; gridPull.dy = cd[1];
+          gridPull.s = Math.sqrt(cd[0] * cd[0] + cd[1] * cd[1]);
+          paintGridPull(dx, dy);
+        }, { passive: false });
+        function gridPullEnd(e) {
+          if (!gridPull) { return; }
+          var gp = gridPull;
+          gridPull = null;
+          if (!gp.engaged) { return; }
+          /* swallow the click this touch would otherwise
+             land on a cell as the finger lifts, as the
+             grid's rightward swipe does. */
+          gridSwiped = true;
+          window.setTimeout(function () { gridSwiped = false; }, 350);
+          var vx = 0, vy = 0;
+          if (gp.hist.length > 1) {
+            var h0 = gp.hist[0];
+            var h1 = gp.hist[gp.hist.length - 1];
+            if (h1.t > h0.t) { vx = (h1.x - h0.x) / (h1.t - h0.t); vy = (h1.y - h0.y) / (h1.t - h0.t); }
+            if (performance.now() - h1.t > 70) { vx = 0; vy = 0; }
+          }
+          /* completion is judged exactly as the character
+             page's release is: on the drag's own (clamped)
+             length against 13% of the width, or on a flick
+             along the drag's own direction. */
+          var w = albumView.clientWidth || window.innerWidth;
+          var vs = gp.s > 0 ? (vx * gp.dx + vy * gp.dy) / gp.s : 0;
+          var complete = gp.s > w * 0.13 || (gp.s > 32 && vs > 0.22);
+          if (complete) { commitGridPull(gp.dx, gp.dy); }
+          else { springGridBack(gp.dx, gp.dy, vx, vy); }
+        }
         albumGrid.addEventListener("touchend", gridPullEnd, { passive: true });
         albumGrid.addEventListener("touchcancel", gridPullEnd, { passive: true });
         /* the wheel scrolls the grid from anywhere in the
@@ -7055,7 +7512,8 @@
            already follows, one rung up: a click that lands
            on the view itself, on the grid's empty ground
            (its gaps and the space below the last row), or
-           on the head strip away from its back button
+           on the head strip — now margin alone, its back
+           arrow removed (owner, 2026-12-14) —
            closes the album onto the character page, whose
            album list is the selection. A click on a
            photograph's cell is never a margin click, and a
@@ -7065,7 +7523,7 @@
           if (gridSwiped) { return; }
           var t = e.target;
           if (!t || !t.closest) { return; }
-          if (t.closest(".av-cell") || t.closest("#albumViewBack")) { return; }
+          if (t.closest(".av-cell")) { return; }
           if (t === albumView || t === albumGrid || t.closest(".av-head")) { closeAlbumAnimated(); }
         });
 
@@ -7655,19 +8113,28 @@
           photoNextBtn.style.opacity = "1";
           window.setTimeout(pvDismissCleanup, 480);
         }
-        /* a full pull lets go: the photograph keeps the
-           finger's own motion — travelling on in the
-           drag's direction, shrinking further and fading —
-           while the ground finishes fading away over the
-           grid, and once it is gone the view steps back to
-           the grid, the same rung the back button takes.
-           The close's own cleanup (closePhotoDirect runs
-           pvDismissCleanup) cancels the flight and clears
-           the traces, so the view reopens clean. */
-        function pvDismissCommit(dx, dy) {
-          var reducePv = false;
-          try { reducePv = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reducePv = false; }
-          if (reducePv) { closePhoto(); window.setTimeout(pvDismissCleanup, 60); return; }
+        /* a full pull lets go (owner, 2026-12-14, the
+           swipe home): the photograph is sucked into its
+           own cell in the grid — from the exact place and
+           size the finger left it (pvDismissVisual's
+           translated, shrunk, faded rendering, whose
+           bounding rect pvRenderedRect reads back through
+           the drag's transform), a flyer glides to the
+           cell's rect and full opacity, on the margin
+           tap's own flight (see closePhotoToGrid below:
+           the same 460ms, the same easing, the same
+           ground-and-chrome fade), so a release and a
+           margin tap land on the grid in exactly the same
+           way. The cell is scrolled into the grid's view
+           first, as the margin tap's flight does, so the
+           landing is always in sight. When no flight can
+           be built — no cell, no rendered rect, no image
+           — the older fade flight below takes over, and
+           reduced motion simply steps back. The flight
+           rides the margin tap's own pvFlyer / pvReturnAnim
+           pair, so any other close mid-flight lands on
+           the same cleanup and clears it the same way. */
+        function pvDismissCommitFade(dx, dy) {
           var h = photoStage.clientHeight || window.innerHeight;
           var dist = Math.sqrt(dx * dx + dy * dy) || 1;
           var tx = dx + (dx / dist) * h * 0.16;
@@ -7691,6 +8158,67 @@
             window.setTimeout(function () { if (photoView.classList.contains("open")) { pvDismissCleanup(); } }, 700);
           }, 270);
         }
+        function pvDismissCommit(dx, dy) {
+          var reducePv = false;
+          try { reducePv = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reducePv = false; }
+          if (reducePv) { closePhoto(); window.setTimeout(pvDismissCleanup, 60); return; }
+          if (pvReturnAnim) { return; }
+          var media = pv.imgs[pv.index];
+          var cell = albumGrid ? albumGrid.children[pv.index] : null;
+          var pr = (media && cell && albumView && albumView.classList.contains("open")) ? pvRenderedRect(media) : null;
+          if (!pr || !pr.width || !pr.height) { pvDismissCommitFade(dx, dy); return; }
+          var startOpacity = parseFloat(media.style.opacity || "1");
+          if (isNaN(startOpacity)) { startOpacity = 1; }
+          var gr = albumGrid.getBoundingClientRect();
+          var cr = cell.getBoundingClientRect();
+          if (cr.top < gr.top || cr.bottom > gr.bottom) {
+            albumGrid.scrollTop += (cr.top - gr.top) - (gr.height - cr.height) / 2;
+            cr = cell.getBoundingClientRect();
+          }
+          if (!cr.width || !cr.height) { pvDismissCommitFade(dx, dy); return; }
+          var entry = mediaItem(pv.photos[pv.index]);
+          var src = "";
+          if (media.tagName === "VIDEO") { src = media.poster || entry.poster || ""; }
+          else { src = media.currentSrc || media.src || entry.src || ""; }
+          if (!src) { pvDismissCommitFade(dx, dy); return; }
+          var flyer = document.createElement("img");
+          flyer.src = src;
+          flyer.alt = "";
+          flyer.draggable = false;
+          flyer.style.cssText = "position:fixed;z-index:80;pointer-events:none;object-fit:cover;margin:0;left:" + pr.left + "px;top:" + pr.top + "px;width:" + pr.width + "px;height:" + pr.height + "px;opacity:" + startOpacity + ";";
+          document.body.appendChild(flyer);
+          pvFlyer = flyer;
+          if (media.tagName === "VIDEO") { try { media.pause(); } catch (err) { /* a detached video is already silent */ } }
+          media.style.opacity = "0";
+          var pb = pvPlayBtn(media);
+          if (pb) { pb.style.transition = "opacity .3s ease"; pb.style.opacity = "0"; }
+          photoView.style.transition = "background-color .45s ease";
+          photoView.style.backgroundColor = "rgba(0, 0, 0, 0)";
+          var head = photoView.querySelector(".pv-head");
+          if (head) { head.style.transition = "opacity .3s ease"; head.style.opacity = "0"; }
+          photoPrevBtn.style.transition = "opacity .3s ease";
+          photoNextBtn.style.transition = "opacity .3s ease";
+          photoPrevBtn.style.opacity = "0";
+          photoNextBtn.style.opacity = "0";
+          try {
+            pvReturnAnim = flyer.animate([
+              { left: pr.left + "px", top: pr.top + "px", width: pr.width + "px", height: pr.height + "px", opacity: String(startOpacity) },
+              { left: cr.left + "px", top: cr.top + "px", width: cr.width + "px", height: cr.height + "px", opacity: "1" }
+            ], { duration: 460, easing: "cubic-bezier(.22,.8,.3,1)", fill: "forwards" });
+          } catch (err) { pvReturnAnim = null; }
+          if (!pvReturnAnim) { pvReturnCleanup(); closePhoto(); return; }
+          var settled = false;
+          var finish = function () {
+            if (settled) { return; }
+            settled = true;
+            if (!pvReturnAnim) { return; }
+            pvReturnAnim = null;
+            if (pvFlyer) { pvFlyer.remove(); pvFlyer = null; }
+            closePhoto();
+          };
+          if (pvReturnAnim.finished) { pvReturnAnim.finished.then(finish, finish); }
+          window.setTimeout(finish, 580);
+        }
         /* ---------- the margin tap's flight home ----------
            A tap on the black margin around the photograph
            steps back to the grid with a flight (owner,
@@ -7711,8 +8239,9 @@
            mid-flight — the back button, Escape, the
            browser's back — lands on closePhotoDirect, whose
            cleanup below cancels the flight and clears its
-           traces, and the down-swipe dismissal above is
-           untouched. */
+           traces, and the down-swipe dismissal above
+           rides this same flight and cleanup (see
+           pvDismissCommit). */
         var pvFlyer = null;
         var pvReturnAnim = null;
         function pvReturnCleanup() {
