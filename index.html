@@ -960,6 +960,25 @@
           font-size: calc(clamp(1.3rem, 6.2vw, 1.8rem) + (.60rem - clamp(1.3rem, 6.2vw, 1.8rem)) * var(--p, 0));
           letter-spacing: calc(.12em - .10em * var(--p, 0));
         }
+        /* the title is ONE element shared by the top
+           screen and the select screen (owner, 2026-12-13,
+           restored): on the Enter move it never fades —
+           it glides left with .top-copy and only its size
+           changes (the h1 font-size and letter-spacing
+           above, both driven by --p), travelling visibly
+           for the whole move in both directions, exactly
+           as the desktop title does. An earlier same-day
+           fix had it fade out in place early in the move
+           and fade back in at the end so it could never
+           cross a character's name mid-move; the owner
+           asked for the shared movement back, so that
+           fade is removed and nothing on the title or the
+           block under it touches opacity here. (The Enter
+           button still collapses away early by its own
+           --p rule below, and the select → character-page
+           morph keeps its own quick in-place fade of the
+           whole title block via main.morph-leaving — the
+           title takes no part in that move, as before.) */
         .hero-rule { margin: calc(14px - 2px * var(--p, 0)) 0 calc(22px - 8px * var(--p, 0)); }
         /* the Enter button is gone early in the move (by --p ≈ .38),
            long before the incoming thumbnail column can reach it. */
@@ -4733,22 +4752,27 @@
            overscroll is contained, so the browser's own
            pull-to-refresh never engages here.
            THE MECHANISM (owner, 2026-12-13, the swipe
-           repair — a change of mechanism, not of tuning):
-           the judgement owns the drag from its first move.
-           The first screenful's regions (the photograph's
-           region and the name column) carry touch-action:
-           none, and the move handler below preventDefaults
-           every move from the very first one, before any
-           direction has been read — so the browser's
+           repairs — changes of mechanism, not of tuning):
+           the judgement owns the drag from the touch's
+           very start. The start handler below
+           preventDefaults every armed touchstart, so for
+           such a touch the browser's scroll cannot even
+           begin; the first screenful's regions (the
+           photograph's region and the name column) also
+           carry touch-action: none, and the move handler
+           preventDefaults every move from the very first
+           one as a second fence — so the browser's
            scroll can never claim the finger while the
            direction is still undecided. That claim was
-           the real device's failure: the panel is a
-           vertical scroller, the old handler stopped the
-           scroll only once the swipe had ENGAGED, and on
-           the phone the browser took slightly diagonal
-           rightward drags for its scroll during the
-           undecided stretch and cancelled the rest of the
-           gesture, so the swipe simply never fired. The
+           the real device's failure, twice over: the
+           panel is a vertical scroller, the original
+           handler stopped the scroll only once the swipe
+           had ENGAGED, and the first repair claimed the
+           drag only at its first move — and on the phone
+           the browser took slightly diagonal rightward
+           drags for its scroll during the undecided
+           stretch and cancelled the rest of the gesture,
+           so the swipe simply never fired. The
            price of owning the drag is that a drag which
            turns out vertical cannot be handed back to the
            native scroll mid-gesture: the handler scrolls
@@ -4900,7 +4924,8 @@
              screenful's regions carry touch-action: none
              (see the phone rules in the stylesheet), so a
              drag beginning there is delivered to this
-             judgement whole, from its first move, and is
+             judgement whole, from its start (see the
+             claim note below), and is
              never taken by the page's scroll mid-judgement;
              a drag that turns out vertical is scrolled by
              the handler itself (see the mechanism note
@@ -4910,6 +4935,36 @@
           if (!visualGate) { charSwipe = null; return; }
           var visualRect = visualGate.getBoundingClientRect();
           if (visualRect.bottom <= 0 || visualRect.top >= window.innerHeight) { charSwipe = null; return; }
+          /* the touch is claimed HERE, at its start
+             (owner, 2026-12-13, the second swipe repair):
+             this start is preventDefaulted, so no browser
+             gesture — the panel's own scroll above all —
+             can begin for this touch at all, and every one
+             of its moves is delivered to the judgement
+             below. The first repair claimed the drag at
+             its first MOVE (touch-action: none on the
+             regions, a preventDefault on every move), and
+             on the owner's phone the return swipe still
+             never engaged: the browser's scroll could
+             still take the gesture in the stretch between
+             the start and the first move, and once taken,
+             the moves stopped reaching the handler.
+             Claiming the start itself leaves the browser
+             nothing to negotiate with. The price of a
+             prevented start is that the touch fires no
+             click, and in the territory armed here that
+             price is zero: at phone widths the first
+             screenful holds no tap target at all — the
+             album band, the page's only one, is fenced
+             off above, before this point; the name column
+             and the photograph answer no tap; and the
+             wide-screen click-back never runs at phone
+             widths. A drag that turns out vertical is
+             scrolled by the handler itself, exactly as
+             before (see the mechanism note above the
+             swipe state), so the page's scroll is not
+             lost — it is the handler's, from the start. */
+          e.preventDefault();
           var view = charPanel.querySelector(".char-view.active");
           var els = [];
           if (view) {
@@ -4952,7 +5007,11 @@
               el.style.transform = "translate(" + baseX + "px, " + baseY + "px)";
             });
           }
-        }, { passive: true });
+          /* NOT passive: the claim at the touch's start
+             (see the claim note above) preventDefaults
+             this event, which a passive listener cannot
+             do. */
+        }, { passive: false });
         charPanel.addEventListener("touchmove", function (e) {
           if (!charSwipe || e.touches.length !== 1) { return; }
           /* the drag is the page's own from its first move
