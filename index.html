@@ -1623,8 +1623,11 @@
          read the rows' scroll position) simply never show.
          The panel takes vertical touches for its scroll
          (pan-y): the return swipe keeps the horizontal
-         drag, and the script's swipe handler stands down
-         whenever the page is scrolled away from its top.
+         drag — it is armed wherever the photograph's
+         region is on screen, at any scroll position, and
+         a return begun mid-scroll scrolls back to the
+         top first (see closeCharactersDirect in the
+         script).
          Wide screens are untouched: there the page is
          still one fixed screen and the list scrolls in
          its own box in the left column. */
@@ -1665,7 +1668,8 @@
          of 4:3 portrait cells (3 wide by 4 tall) with
          hairline gaps, then — on a tap — one
          photograph alone on black, a purely sideways swipe
-         or drag alone moving to its neighbours (diagonal
+         or drag alone moving to its neighbours and a
+         downward swipe stepping back to the grid (diagonal
          input is not accepted there — see the gesture code
          in the script), a pinch (or a double tap,
          or the wheel) spreading it larger, one finger then
@@ -1673,7 +1677,8 @@
          down the same ladder: photograph to grid, grid to
          the character page — by the back button at the top
          left of each view, by a tap on the black margin
-         around the single photograph, by a rightward swipe
+         around the single photograph, by a downward swipe
+         on the single photograph, by a rightward swipe
          on the grid, or by the
          Escape key. Neither view shows an album name or a
          date: the grid carries only its back button, and the
@@ -1696,6 +1701,20 @@
          by a solid screen. The single-photograph view
          above it keeps its solid black. */
       .album-view { background: rgba(10, 10, 12, .84); }
+      /* while the album grid stands open over a character
+         page, the page behind it is darkened (owner,
+         2026-12-13): it still ghosts through the grid's
+         translucent ground above, but at a lowered
+         brightness, so the grid reads against a quieter,
+         darker page. The script toggles the class with
+         the grid's open state (see showAlbumGrid /
+         closeAlbumDirect in the script); the single-
+         photograph view above the grid has a solid ground
+         of its own, so the dim simply waits underneath it
+         and is still in place when the view steps back
+         down to the grid. */
+      .panel-chars { transition: filter .35s ease; }
+      .panel-chars.av-dimmed { filter: brightness(.45); }
       .album-view.open, .photo-view.open { display: flex; }
       @media (prefers-reduced-motion: no-preference) {
         .album-view.open { animation: fadein .35s cubic-bezier(.22,.8,.3,1) both; }
@@ -4706,20 +4725,48 @@
            bubbling up at all (see the note where its rows
            are built); the test here is the second fence, so
            the exclusion holds however the touch reaches
-           this handler. Everywhere else the direction test
-           in the move handler below is the only gate, so
-           the left side and the lower-left answer the swipe
-           exactly like the rest of the page. */
+           this handler. Everywhere else the gates are the
+           photograph region's on-screen test in the start
+           handler and the direction test in the move
+           handler below, so the left side and the
+           lower-left answer the swipe exactly like the
+           rest of the page, at any scroll position where
+           the region still shows. */
         charPanel.addEventListener("touchstart", function (e) {
           if (e.touches.length !== 1 || !phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { charSwipe = null; return; }
           if (e.target && e.target.closest && e.target.closest(".album-list")) { charSwipe = null; return; }
-          /* the page itself scrolls now (owner, 2026-12-13):
-             a touch that begins while the page stands
-             scrolled away from its top belongs to that
-             scroll alone — the return swipe is armed only
-             at the page's top, where a rightward
-             drag has no scroll left to serve. */
-          if (charPanel.scrollTop > 2) { charSwipe = null; return; }
+          /* the swipe is armed wherever the photograph's
+             region is on screen (owner, 2026-12-13): the
+             page scrolls as one now, and the judgement is
+             NOT stood down for the page standing scrolled
+             — an earlier version armed the swipe only at
+             the page's very top (scrollTop of 2px or
+             less), which on the real device read as the
+             return swipe simply being gone: any scroll at
+             all, even the few pixels a browsing hand
+             leaves behind, disarmed it before the finger
+             moved. The gate is the region's own rect
+             instead: while any of the photograph's area
+             stands inside the viewport, a touch that
+             begins on the page's first region (the
+             photograph, or the name column beside it) arms
+             the judgement — a touch can only land on what
+             is on screen, so a touch on the region is on
+             its visible part by construction. A return
+             begun while the page stands scrolled is the
+             close's own affair: it scrolls back to the
+             top first, then morphs (see the scroll-first
+             return in closeCharactersDirect). The photo
+             region's touch-action is pan-y (see the phone
+             rules in the stylesheet), so a horizontal drag
+             there is delivered to this judgement and never
+             taken by the page's scroll; only vertical
+             drags scroll. */
+          var viewGate = charPanel.querySelector(".char-view.active");
+          var visualGate = viewGate ? viewGate.querySelector(".char-visual") : null;
+          if (!visualGate) { charSwipe = null; return; }
+          var visualRect = visualGate.getBoundingClientRect();
+          if (visualRect.bottom <= 0 || visualRect.top >= window.innerHeight) { charSwipe = null; return; }
           var view = charPanel.querySelector(".char-view.active");
           var els = [];
           if (view) {
@@ -4760,27 +4807,40 @@
           if (!charSwipe || e.touches.length !== 1) { return; }
           var dx = charSwipe.baseX + (e.touches[0].clientX - charSwipe.x);
           var dy = charSwipe.baseY + (e.touches[0].clientY - charSwipe.y);
-          /* horizontal-only judgement (owner, 2026-12-13):
-             the drag counts as the return swipe only while
-             its rightward travel is well ahead of its
-             vertical travel (dx beyond 12px and more than
-             1.6× |dy|). A drag that tips vertical — |dy|
-             past 14px while not clearly horizontal, or any
-             clear leftward / upward start — stands the
-             swipe down for good, so the page's vertical
-             scroll keeps the finger and the two never
-             fight. */
+          /* direction judgement (owner, 2026-12-13,
+             relaxed the same day): the drag is judged over
+             its whole travel, not its first pixels, and
+             the bar is a gentle one — the swipe engages as
+             soon as the rightward travel is clearly ahead
+             of the vertical (past 10px, and more than
+             1.15× |dy|), a bar an ordinary, slightly
+             diagonal rightward swipe clears within its
+             first stretch. It stands down only when the
+             drag is decisively something else: clearly
+             vertical (|dy| past 16px and more than 1.5×
+             the rightward travel) or clearly leftward —
+             anything in between stays undecided and keeps
+             being judged, so the slight vertical wobble a
+             real finger starts with can no longer kill the
+             gesture before it engages. The earlier test —
+             engage only past 1.6×, stand down the moment
+             |dy| passed 14px — did exactly that on the
+             real device, and the return swipe stopped
+             answering altogether. Nothing here consults
+             the scroll position: the swipe is armed
+             wherever the photograph's region is on screen
+             (see the start handler), and a return begun
+             mid-scroll is the close's own affair. */
           if (!charSwipe.active) {
-            if (charPanel.scrollTop > 2) { charSwipe = null; return; }
-            if (dx > 12 && dx > Math.abs(dy) * 1.6) {
+            if (dx > 10 && dx > Math.abs(dy) * 1.15) {
               charSwipe.active = true;
               charPanel.classList.add("swiping");
               charSwipe.els.forEach(function (el) { el.style.transition = "none"; });
             } else {
-              if (dx < -14 || Math.abs(dy) > 14) { charSwipe = null; }
+              if ((Math.abs(dy) > 16 && Math.abs(dy) > Math.max(dx, 0) * 1.5) || (dx < -16 && -dx > Math.abs(dy) * 1.5)) { charSwipe = null; }
               return;
             }
-          } else if (Math.abs(dy) > Math.max(28, dx * 0.9)) {
+          } else if (Math.abs(dy) > Math.max(40, dx * 1.2)) {
             /* an engaged swipe that tips decisively
                vertical hands the finger back to the scroll:
                the dragged elements glide home and the rest
@@ -5437,9 +5497,14 @@
           });
           albumView.classList.add("open");
           albumView.setAttribute("aria-hidden", "false");
+          /* the character page behind the grid is
+             darkened while the grid stands open (see
+             .av-dimmed in the stylesheet). */
+          if (charPanel) { charPanel.classList.add("av-dimmed"); }
         }
         function closeAlbumDirect() {
           closePhotoDirect();
+          if (charPanel) { charPanel.classList.remove("av-dimmed"); }
           if (!albumView) { return; }
           albumView.classList.remove("open");
           albumView.setAttribute("aria-hidden", "true");
@@ -5784,15 +5849,24 @@
 
         /* the single view's gestures, on pointer events so
            a mouse drag pages and zooms exactly as a finger
-           does. One pointer pages — by a purely LEFT / RIGHT
-           swipe alone (owner, 2026-12-13): the paging
-           gesture is axis-locked to the horizontal, diagonal
-           input is not accepted (it neither follows the
-           finger, nor pages, nor dismisses), and there is
-           no downward-pull dismissal any more; the way back
-           to the grid is the back button, a tap on the
-           black margin around the photograph, the browser's
-           back, or Escape. While zoomed, one pointer still
+           does. One pointer pages by a LEFT / RIGHT swipe,
+           and dismisses by a DOWNWARD swipe (owner,
+           2026-12-13, restoring the pull-down the same
+           day's axis lock had removed, at the owner's
+           renewed request): the gestures are axis-locked —
+           paging to the horizontal, the dismissal to the
+           downward vertical, in the X photo viewer's
+           manner: the photograph follows the finger down,
+           shrinking as it goes, the black ground fading to
+           the grid behind, and letting go past the
+           threshold steps back to the grid while a shorter
+           pull glides back. Diagonal input is not accepted
+           (it neither follows the finger, nor pages, nor
+           dismisses), and an upward drag does nothing. The
+           other ways back to the grid stand as they were:
+           the back button, a tap on the black margin
+           around the photograph, the browser's back, or
+           Escape. While zoomed, one pointer still
            pans the enlarged photograph (that is not paging);
            a second pointer turns the gesture into a pinch
            around the fingers' midpoint. */
@@ -5820,7 +5894,7 @@
               mode: zoom.s > 1.01 ? "pan" : "page",
               x: e.clientX, y: e.clientY, dx: 0, dy: 0, axis: null,
               zx: zoom.x, zy: zoom.y, t: e.timeStamp,
-              hist: [{ x: e.clientX, t: e.timeStamp }]
+              hist: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }]
             };
             photoTrack.classList.remove("anim");
             var img = pv.imgs[pv.index];
@@ -5861,7 +5935,7 @@
           var dx = e.clientX - pvGesture.x;
           var dy = e.clientY - pvGesture.y;
           pvGesture.dx = dx; pvGesture.dy = dy;
-          pvGesture.hist.push({ x: e.clientX, t: e.timeStamp });
+          pvGesture.hist.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
           while (pvGesture.hist.length > 2 && e.timeStamp - pvGesture.hist[0].t > 120) { pvGesture.hist.shift(); }
           if (pvGesture.mode === "pan") {
             zoom.x = pvGesture.zx + dx;
@@ -5869,26 +5943,149 @@
             clampPan();
             applyZoom(false);
           } else {
-            /* paging is horizontal only: the gesture's axis
-               is decided once, as soon as the finger has
-               travelled far enough to read a direction —
-               horizontal when the travel runs within about
-               30 degrees of sideways (|dx| at least 1.73
-               times |dy|), otherwise the gesture is marked
-               "ignore" for its whole remainder. An ignored
-               (diagonal or vertical) gesture never moves
-               the strip at all; a horizontal one moves it
-               sideways alone, with no vertical component
-               however the finger drifts afterwards. */
+            /* paging is horizontal, the dismissal is
+               vertical: the gesture's axis is decided once,
+               as soon as the finger has travelled far enough
+               to read a direction — horizontal when the
+               travel runs within about 30 degrees of
+               sideways (|dx| at least 1.73 times |dy|), the
+               downward dismissal when it runs within about
+               30 degrees of straight down, otherwise the
+               gesture is marked "ignore" for its whole
+               remainder. A horizontal gesture moves the
+               strip sideways alone, with no vertical
+               component however the finger drifts
+               afterwards; a downward one carries the
+               photograph with the finger (see
+               pvDismissVisual below); an ignored (diagonal
+               or upward) gesture never moves anything at
+               all. */
             if (!pvGesture.axis) {
               if (Math.hypot(dx, dy) > 14) {
-                pvGesture.axis = (Math.abs(dx) >= Math.abs(dy) * 1.73) ? "h" : "ignore";
+                if (Math.abs(dx) >= Math.abs(dy) * 1.73) { pvGesture.axis = "h"; }
+                else if (dy > 0 && Math.abs(dy) >= Math.abs(dx) * 1.73) { pvGesture.axis = "v"; }
+                else { pvGesture.axis = "ignore"; }
               }
             }
             if (pvGesture.axis === "h") { layoutTrack(false, dx, 0); }
+            else if (pvGesture.axis === "v") { pvDismissVisual(dx, dy, false); }
             else { layoutTrack(false, 0, 0); }
           }
         });
+        /* the downward dismissal's visuals (owner,
+           2026-12-13, after the X photo viewer):
+           pvDismissVisual paints one drag position — the
+           current photograph translated with the finger
+           (sideways as well as down) and shrunk by the
+           downward travel, the view's black ground faded
+           toward clear so the album grid behind the view
+           shows through, the head and the prev / next
+           circles faded with it, and a video slide's play
+           button carried along with its frame. With
+           animate set it glides to that position instead
+           (the release paths below). pvDismissCleanup
+           takes every inline trace away again, so the
+           view is exactly as it was for its next opening.
+           The dismissal runs only at the resting zoom:
+           the gesture that drives it is the paging mode,
+           which a zoomed photograph never enters (it
+           pans instead), so the transform painted here
+           never fights the zoom's. */
+        function pvPlayBtn(media) {
+          if (!media || !media.parentElement) { return null; }
+          return media.parentElement.querySelector(".pv-play");
+        }
+        function pvDismissVisual(dx, dy, animate) {
+          var media = pv.imgs[pv.index];
+          if (!media) { return; }
+          var h = photoStage.clientHeight || window.innerHeight;
+          var down = Math.max(0, dy);
+          var sc = 1 - Math.min(1, down / (h * 0.55)) * 0.28;
+          var alpha = Math.max(0, 1 - Math.min(1, down / (h * 0.45)));
+          media.classList.toggle("anim", !!animate);
+          media.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
+          var pb = pvPlayBtn(media);
+          if (pb) {
+            pb.style.transition = animate ? "transform .3s cubic-bezier(.22,.8,.3,1), opacity .3s ease" : "none";
+            pb.style.transform = "translate(-50%, -50%) translate(" + dx + "px, " + dy + "px) scale(" + sc + ")";
+            pb.style.opacity = alpha;
+          }
+          photoView.style.transition = animate ? "background-color .3s ease" : "none";
+          photoView.style.backgroundColor = "rgba(0, 0, 0, " + alpha.toFixed(3) + ")";
+          var head = photoView.querySelector(".pv-head");
+          if (head) { head.style.transition = animate ? "opacity .3s ease" : "none"; head.style.opacity = alpha; }
+          photoPrevBtn.style.transition = animate ? "opacity .3s ease" : "none";
+          photoNextBtn.style.transition = animate ? "opacity .3s ease" : "none";
+          photoPrevBtn.style.opacity = alpha;
+          photoNextBtn.style.opacity = alpha;
+        }
+        function pvDismissCleanup() {
+          photoView.style.removeProperty("background-color");
+          photoView.style.removeProperty("transition");
+          var head = photoView.querySelector(".pv-head");
+          if (head) { head.style.removeProperty("opacity"); head.style.removeProperty("transition"); }
+          photoPrevBtn.style.removeProperty("opacity");
+          photoPrevBtn.style.removeProperty("transition");
+          photoNextBtn.style.removeProperty("opacity");
+          photoNextBtn.style.removeProperty("transition");
+          var media = pv.imgs[pv.index];
+          var pb = media ? pvPlayBtn(media) : null;
+          if (pb) { pb.style.removeProperty("transform"); pb.style.removeProperty("opacity"); pb.style.removeProperty("transition"); }
+        }
+        /* a short pull lets go: the photograph glides back
+           to its resting place and the ground and chrome
+           return with it. */
+        function pvDismissSettle() {
+          var media = pv.imgs[pv.index];
+          if (media) {
+            media.classList.add("anim");
+            media.style.transform = "translate(0px, 0px) scale(1)";
+            var pb = pvPlayBtn(media);
+            if (pb) {
+              pb.style.transition = "transform .3s cubic-bezier(.22,.8,.3,1), opacity .3s ease";
+              pb.style.transform = "";
+              pb.style.opacity = "";
+            }
+          }
+          photoView.style.transition = "background-color .3s ease";
+          photoView.style.backgroundColor = "rgba(0, 0, 0, 1)";
+          var head = photoView.querySelector(".pv-head");
+          if (head) { head.style.transition = "opacity .3s ease"; head.style.opacity = ""; }
+          photoPrevBtn.style.opacity = "";
+          photoNextBtn.style.opacity = "";
+          window.setTimeout(pvDismissCleanup, 340);
+        }
+        /* a full pull lets go: the photograph keeps the
+           finger's own motion — gliding the rest of the
+           way down, shrinking and fading with the ground —
+           and once it is under way the view itself steps
+           back to the grid, the same rung the back button
+           takes. The inline traces are cleared after the
+           close has landed, so the view reopens clean. */
+        function pvDismissCommit(dx) {
+          var h = photoStage.clientHeight || window.innerHeight;
+          var media = pv.imgs[pv.index];
+          if (media) {
+            media.classList.add("anim");
+            media.style.transform = "translate(" + dx + "px, " + (h * 0.85) + "px) scale(0.7)";
+            var pb = pvPlayBtn(media);
+            if (pb) {
+              pb.style.transition = "transform .28s cubic-bezier(.22,.8,.3,1), opacity .28s ease";
+              pb.style.transform = "translate(-50%, -50%) translate(" + dx + "px, " + (h * 0.85) + "px) scale(0.7)";
+              pb.style.opacity = "0";
+            }
+          }
+          photoView.style.transition = "background-color .28s ease";
+          photoView.style.backgroundColor = "rgba(0, 0, 0, 0)";
+          var head = photoView.querySelector(".pv-head");
+          if (head) { head.style.transition = "opacity .28s ease"; head.style.opacity = "0"; }
+          photoPrevBtn.style.opacity = "0";
+          photoNextBtn.style.opacity = "0";
+          window.setTimeout(function () {
+            closePhoto();
+            window.setTimeout(pvDismissCleanup, 300);
+          }, 190);
+        }
         function pvPointerEnd(e) {
           var wasGesture = pvGesture;
           pvPointers.delete(e.pointerId);
@@ -5904,7 +6101,7 @@
                   mode: zoom.s > 1.01 ? "pan" : "page",
                   x: rest.x, y: rest.y, dx: 0, dy: 0, axis: null,
                   zx: zoom.x, zy: zoom.y, t: e.timeStamp,
-                  hist: [{ x: rest.x, t: e.timeStamp }]
+                  hist: [{ x: rest.x, y: rest.y, t: e.timeStamp }]
                 };
               }
             }
@@ -5956,6 +6153,25 @@
               if (tapVid) { toggleVideo(tapVid); }
             }
             layoutTrack(true, 0, 0);
+            return;
+          }
+          /* a downward drag that locked vertical is the
+             dismissal (owner, 2026-12-13): past a fifth of
+             the stage's height — or a shorter drag with a
+             real downward flick behind it — the photograph
+             is let go and the view steps back to the grid;
+             anything less glides back onto the resting
+             photograph. */
+          if (wasGesture.axis === "v") {
+            var stageH = photoStage.clientHeight || window.innerHeight;
+            var vy = 0;
+            if (wasGesture.hist.length > 1) {
+              var g0 = wasGesture.hist[0];
+              var g1 = wasGesture.hist[wasGesture.hist.length - 1];
+              if (g1.t > g0.t && performance.now() - g1.t <= 70) { vy = (g1.y - g0.y) / (g1.t - g0.t); }
+            }
+            if (wasGesture.dy > stageH * 0.2 || (wasGesture.dy > 56 && vy > 0.45)) { pvDismissCommit(wasGesture.dx); }
+            else { pvDismissSettle(); }
             return;
           }
           /* only a gesture that was axis-locked horizontal
