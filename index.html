@@ -594,6 +594,26 @@
       }
       main.entered .thumb-layer { visibility: visible; transition-delay: 0s; }
       main.dragging .thumb-layer { visibility: visible; transition: none; }
+      /* a hidden select screen takes no taps (owner's
+         report, 2026-12-13): outside the entered state the
+         thumbnail column is invisible — its contents have
+         faded with --p and its visibility flips only after
+         a delay — yet its buttons were still answering taps
+         on the top screen where the thumbnails used to sit,
+         opening a character from a screen that shows none.
+         Hit-testing is therefore switched off outright for
+         as long as the entered class is absent, independent
+         of the visibility timing, and the click handler in
+         the script carries the same gate, so an invisible
+         element can never be operated. The select scene
+         inside the track is gated the same way. (The other
+         hidden layers were checked: the character and
+         album / photo panels are display:none when closed,
+         the head strip and shades are pointer-events:none,
+         and the scroll hints and title hit area are gated
+         on the entered state already.) */
+      main:not(.entered) .thumb-layer,
+      main:not(.entered) .scene-select { pointer-events: none; }
       @media (min-width: 820px) { .thumb-layer { margin-left: calc(100vw - var(--sw) + 48px); width: calc(var(--sw) - 96px); } }
       /* the list is ruled like a portfolio index (owner,
          2026-12-13): a hairline above the first row and
@@ -795,7 +815,7 @@
          nor measures one: the selection is the page's
          plain black, the name, the work title and the
          photograph, and the transition is carried by
-         those alone (with the title and the red rule). */
+         those alone (with the title). */
       /* the character's name NEVER wraps (owner,
          2026-12-12): it is one line on the character page,
          and that same one line is what the thumbnail shows —
@@ -978,7 +998,7 @@
          no ground of its own and runs no panel fade — the
          select screen stays visible beneath it and only
          the flying shared elements (photograph, name, work
-         title, red rule, and the AYA'S ARCHIVE title)
+         title, and the AYA'S ARCHIVE title)
          cross between the two pages, so the move reads as
          one seamless travel instead of a page swap. The
          panel's opaque black returns the moment the flight
@@ -1021,8 +1041,8 @@
          duration is removed from the mechanism entirely —
          no element is created, no frame rect is measured,
          and no rule in this stylesheet styles one. The
-         morph is the photograph, the name, the work title,
-         the AYA'S ARCHIVE title and the red rule, alone. */
+         morph is the photograph, the name, the work title
+         and the AYA'S ARCHIVE title, alone. */
 
       .panel-head { flex: 0 0 auto; display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap; }
       .panel-head h2 {
@@ -1197,18 +1217,18 @@
         white-space: nowrap;
       }
       .char-rule { width: 64px; height: 1px; background: var(--red); opacity: .85; margin: 26px 0 22px; }
-      /* the shared red rule: ONE element (see #sharedRule in
-         the markup and the script) is both the hero rule under
-         "AYA'S ARCHIVE" and, while a character page is open,
-         that page's rule between the name and the work title —
-         it flies between the two places with the morph and
-         docks in the character's info column for the visit.
-         In flight it is fixed to the viewport above the flying
-         photo; docked (.in-char) it takes the char rule's own
-         geometry, replacing the view's marker rule. */
-      .shared-rule.rule-fixed { position: fixed; z-index: 61; margin: 0; pointer-events: none; }
-      .shared-rule.in-char { width: 64px; margin: 26px 0 22px; }
-      @media (max-width: 859px) { .shared-rule.in-char { margin: 14px 0 12px; } }
+      /* the red rules are NOT shared (owner, 2026-12-13):
+         the hero rule under "AYA'S ARCHIVE" belongs to the
+         top / select screens alone and never leaves the
+         hero block, and each character page has its OWN
+         rule — the .char-rule above, an ordinary element
+         of that page's info column. No rule flies with the
+         morph in either direction: when a character page
+         opens, its own rule grows in from nothing on the
+         landed page (see growCharRule in the script), and
+         when the page closes the rule simply goes with it.
+         There is no shared-rule element, no flight styling
+         and no placeholder anywhere. */
       /* same line-breaking rules as the thumbnails, chosen
          by the same script: one line when the title fits,
          balanced breaks at the <wbr> boundaries when it
@@ -2029,18 +2049,11 @@
         }
         /* the entrance is retired for good once it has run
            (the script adds .rule-in-done on animationend,
-           and before the shared rule's first move): this
-           element is the SHARED rule — it is lifted out of
-           the hero block and re-inserted on every flight
-           to a character page and back, and a re-inserted
-           element restarts its CSS animations, whose
-           zero-width opening frame and width keyframes
-           would override the flight's own rects and leave
-           the select screen's rule re-growing from nothing
-           instead of travelling with the morph. With the
-           animation none, the rule's width is only ever
-           its stylesheet --p width and the flights' inline
-           rects. */
+           and before the Enter move): with the animation
+           none, the rule's width is only ever its
+           stylesheet --p width, so the Enter move's own
+           shrinking of the rule is never overridden by a
+           replayed slide-in. */
         html:not(.restore-select) .hero-rule.rule-in-done {
           animation: none;
         }
@@ -2115,7 +2128,7 @@
           <button class="title-hit" id="titleBtn" type="button" disabled aria-label="トップページへ戻る"></button>
           <h1>Aya's Archive</h1>
           <div class="hero-under">
-            <div class="hero-rule shared-rule" id="sharedRule"></div>
+            <div class="hero-rule" id="heroRule"></div>
             <div class="hero-cta">
               <button class="btn btn-ghost" type="button" id="enterBtn">Enter<span class="enter-arrow" aria-hidden="true">→</span></button>
             </div>
@@ -2166,9 +2179,11 @@
            that is neither the photograph nor the album list.
            Opening one is a shared-element morph (owner,
            2026-12-13): the photograph, the name, the work
-           title, the title and the red rule fly between the
-           thumbnail and this page — see the morph section
-           of the script. No header. -->
+           title and the title fly between the thumbnail
+           and this page — see the morph section of the
+           script. The red rule is not part of it: each
+           character page's own rule grows in on the page
+           when it opens. No header. -->
       <section class="panel panel-chars" id="panel-characters" aria-label="キャラクター">
         <div class="char-stage">
           <article class="char-view active" id="char-tsukasa">
@@ -2434,10 +2449,10 @@
           });
         }
         function enterSelect(noPush) {
-          /* the Enter move is the shared rule's first
-             travel: retire its entrance animation before
-             the move begins, so the rule's width is the
-             move's own --p width from the first frame. */
+          /* retire the hero rule's entrance animation
+             before the Enter move begins, so the rule's
+             width is the move's own --p width from the
+             first frame. */
           finishRuleIntro();
           /* the column rests at the document's top: wherever
              ordinary browsing left the scroll, entering the
@@ -2840,8 +2855,8 @@
            not hidden, not flown invisibly, but absent. No
            function below moves, measures or creates one;
            the morph's whole cast is the photograph, the
-           name, the work title, the AYA'S ARCHIVE title
-           and the red rule. */
+           name, the work title and the AYA'S ARCHIVE
+           title. */
         /* move the shared photograph into the photo area and
            make it the page's photograph in place: the page's
            alt text, centred rendering, and the thumbnail's
@@ -3522,18 +3537,6 @@
         }
         var ZERO_OFF = { x: 0, y: 0 };
         function offPrefix(o) { return "translate(" + o.x + "px, " + o.y + "px) "; }
-        function setRectEl(el, r) {
-          el.style.left = r.left + "px"; el.style.top = r.top + "px";
-          el.style.width = r.width + "px"; el.style.height = r.height + "px";
-        }
-        function flyRects(el, rects) {
-          var kfs = [];
-          var i;
-          for (i = 0; i < rects.length; i++) {
-            kfs.push({ left: rects[i].left + "px", top: rects[i].top + "px", width: rects[i].width + "px", height: rects[i].height + "px" });
-          }
-          return el.animate(kfs, { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
-        }
         function finishMorph(anims, done) {
           var token = ++morphToken;
           var cleaned = false;
@@ -3808,25 +3811,23 @@
           syncRaf = window.requestAnimationFrame(step);
         });
 
-        /* The red rule under "AYA'S ARCHIVE" and the red rule
-           between a character's name and work title are ONE
-           element — #sharedRule, which starts life as the hero
-           rule in the markup. Opening a character lifts it out
-           of the hero block and flies it, on the morph's own
-           clock, to the rule's place in that character's info
-           column, where it docks and IS the page's rule for
-           the whole visit; closing the page flies it home
-           again. A placeholder carrying the hero rule's own
-           styling holds its place under the title while it is
-           away, so its home geometry can always be measured
-           for the flight back. Each character view keeps its
-           own rule element as the marker the shared rule docks
-           into; the marker is never shown while the shared
-           rule is visiting. If the shared rule is somehow not
-           where a flight expects it, the flights are skipped
-           and the pages keep their marker rules, exactly as
-           before. */
-        var sharedRule = document.getElementById("sharedRule");
+        /* The red rules are NOT shared (owner, 2026-12-13):
+           the rule under "AYA'S ARCHIVE" (#heroRule) belongs
+           to the top / select screens alone and never leaves
+           the hero block, and each character page has its
+           OWN rule — the view's .char-rule element, resting
+           between the name and the work title. No rule takes
+           part in the morph in either direction: a character
+           page's rule is held invisible while a flight runs
+           (it has no place in either end's geometry while
+           the name and work title are away from the column),
+           and the moment the opening flight lands it GROWS
+           IN from nothing on the page itself (see
+           growCharRule below); on the way home it simply
+           leaves with its page. Because the two rules are
+           separate elements on separate screens, no flight
+           can ever show two red lines at once. */
+        var heroRule = document.getElementById("heroRule");
         /* the small "AYA'S ARCHIVE" title on the select
            screen: the close morph fades it out for the
            flight home and back in at the landing (see
@@ -3836,128 +3837,56 @@
            the moment the panel steps aside the two would
            sit exactly on top of each other. */
         var heroTitle = document.querySelector(".top-copy h1");
-        var ruleHomeParent = sharedRule ? sharedRule.parentNode : null;
-        var rulePlaceholder = null;
-        /* the hero rule's entrance animation runs on this
-           one shared element, and the element is lifted out
-           of the hero block and re-inserted every time it
-           flies — a re-inserted element restarts its CSS
-           animations, so without this the slide-in would
-           replay over the flights and over the select
-           screen's resting rule (see the .rule-in-done rule
-           in the stylesheet). The entrance is therefore
+        /* the hero rule's entrance animation (see the
+           TOP TITLE ANIMATION block in the stylesheet) is
            retired for good the moment it has run once, and
-           retired early before any move the shared element
-           makes: takeRuleFromHome, undockRuleFromChar, the
-           two no-flight placements and enterSelect all call
-           finishRuleIntro first. */
+           retired early before the Enter move begins
+           (enterSelect calls finishRuleIntro first), so
+           during that move the rule's width is only ever
+           its stylesheet --p width. The rule itself never
+           moves between screens any more, so nothing else
+           needs the retirement. */
         function finishRuleIntro() {
-          if (sharedRule) { sharedRule.classList.add("rule-in-done"); }
+          if (heroRule) { heroRule.classList.add("rule-in-done"); }
         }
-        if (sharedRule) {
-          sharedRule.addEventListener("animationend", function (e) {
+        if (heroRule) {
+          heroRule.addEventListener("animationend", function (e) {
             if (e.animationName === "hero-rule-in") { finishRuleIntro(); }
           });
-          sharedRule.addEventListener("animationcancel", finishRuleIntro);
+          heroRule.addEventListener("animationcancel", finishRuleIntro);
         }
-        function makeRulePlaceholder() {
-          var ph = document.createElement("div");
-          ph.className = "hero-rule rule-placeholder";
-          ph.style.visibility = "hidden";
-          ph.setAttribute("aria-hidden", "true");
-          return ph;
+        /* hold a character page's own red rule invisible
+           while a morph flight runs: the rule is not part
+           of the flight, and with the name and work title
+           lifted out of the info column its in-flow place
+           is meaningless until they land. visibility (not
+           display) keeps the column's geometry exactly as
+           measured, so nothing else in the flight shifts. */
+        function hideCharRule(view) {
+          if (!view) { return; }
+          var rule = view.querySelector(".char-rule");
+          if (rule) { rule.style.visibility = "hidden"; }
         }
-        function ruleHomeRect() {
-          var t = rulePlaceholder || sharedRule;
-          if (!t) { return null; }
-          var r = t.getBoundingClientRect();
-          return { left: r.left, top: r.top, width: r.width, height: Math.max(1, r.height) };
-        }
-        function clearRuleFlightStyles() {
-          sharedRule.classList.remove("rule-fixed");
-          sharedRule.style.removeProperty("left");
-          sharedRule.style.removeProperty("top");
-          sharedRule.style.removeProperty("width");
-          sharedRule.style.removeProperty("height");
-        }
-        /* lift the shared rule out of the hero block into a
-           fixed flight element, leaving its placeholder
-           behind; returns its current rect, or null when it
-           is not home (nothing to fly). */
-        function takeRuleFromHome() {
-          finishRuleIntro();
-          if (!sharedRule || sharedRule.parentNode !== ruleHomeParent) { return null; }
-          var r = sharedRule.getBoundingClientRect();
-          var rect = { left: r.left, top: r.top, width: r.width, height: Math.max(1, r.height) };
-          rulePlaceholder = makeRulePlaceholder();
-          ruleHomeParent.insertBefore(rulePlaceholder, sharedRule);
-          document.body.appendChild(sharedRule);
-          sharedRule.classList.add("rule-fixed");
-          setRectEl(sharedRule, rect);
-          return rect;
-        }
-        /* lift the shared rule out of the character view it
-           is visiting into a fixed flight element; returns
-           its current rect, or null when it is not visiting. */
-        function undockRuleFromChar() {
-          finishRuleIntro();
-          if (!sharedRule || !sharedRule.classList.contains("in-char")) { return null; }
-          var r = sharedRule.getBoundingClientRect();
-          var rect = { left: r.left, top: r.top, width: r.width, height: Math.max(1, r.height) };
-          document.body.appendChild(sharedRule);
-          sharedRule.classList.remove("in-char");
-          sharedRule.classList.add("rule-fixed");
-          setRectEl(sharedRule, rect);
-          return rect;
-        }
-        /* land the shared rule in a character view, in its
-           marker rule's place, as that page's rule. */
-        function dockRuleInChar(marker) {
-          clearRuleFlightStyles();
-          marker.parentNode.insertBefore(sharedRule, marker);
-          sharedRule.classList.add("in-char");
-          marker.style.removeProperty("visibility");
-          marker.style.display = "none";
-        }
-        /* put the shared rule back under the title, in the
-           placeholder's place. */
-        function dockRuleHome() {
-          clearRuleFlightStyles();
-          sharedRule.classList.remove("in-char");
-          if (rulePlaceholder && rulePlaceholder.parentNode) {
-            rulePlaceholder.parentNode.insertBefore(sharedRule, rulePlaceholder);
-            rulePlaceholder.remove();
-            rulePlaceholder = null;
-          } else if (ruleHomeParent) {
-            ruleHomeParent.insertBefore(sharedRule, ruleHomeParent.firstChild);
-          }
-        }
-        /* the no-flight versions, for reduced motion and for
-           a page restored straight onto a character: the
-           shared rule simply changes places. */
-        function placeRuleInCharNow(view) {
-          finishRuleIntro();
-          if (!sharedRule || !view || sharedRule.classList.contains("in-char")) { return; }
-          var marker = view.querySelector(".char-rule");
-          if (!marker) { return; }
-          if (sharedRule.parentNode === ruleHomeParent && !rulePlaceholder) {
-            rulePlaceholder = makeRulePlaceholder();
-            ruleHomeParent.insertBefore(rulePlaceholder, sharedRule);
-          }
-          marker.parentNode.insertBefore(sharedRule, marker);
-          sharedRule.classList.add("in-char");
-          marker.style.display = "none";
-        }
-        function placeRuleHomeNow() {
-          finishRuleIntro();
-          if (!sharedRule || !sharedRule.classList.contains("in-char")) { return; }
-          var view = sharedRule.closest(".char-view");
-          sharedRule.classList.remove("in-char");
-          if (view) {
-            var marker = view.querySelector(".char-rule");
-            if (marker) { marker.style.removeProperty("display"); }
-          }
-          dockRuleHome();
+        /* a character page's own red rule grows in from
+           nothing (owner, 2026-12-13): called the moment
+           an opening lands — on the morph's landing and on
+           the no-flight open alike — it makes the rule
+           visible and grows it from zero width and no
+           opacity to its resting 64px / .85, on the page's
+           own clock, unconnected to the select screen's
+           rule. Reduced motion skips the growth: the rule
+           simply rests at its full width. */
+        function growCharRule(view) {
+          if (!view) { return; }
+          var rule = view.querySelector(".char-rule");
+          if (!rule) { return; }
+          rule.style.removeProperty("visibility");
+          if (reduceMotion.matches || !rule.animate) { return; }
+          try {
+            rule.animate(
+              [{ width: "0px", opacity: "0" }, { width: "64px", opacity: "0.85" }],
+              { duration: 640, delay: 140, easing: "cubic-bezier(.22,.8,.24,1)", fill: "backwards" });
+          } catch (err) { /* the rule simply rests at full width */ }
         }
 
         /* ---------- browser history for the select screen
@@ -4117,7 +4046,7 @@
            restored (owner, 2026-12-13) ----------
            Opening a character is once again a flight of the
            SHARED elements themselves — the photograph, the
-           name, the work title and the red rule, with the
+           name and the work title, with the
            AYA'S ARCHIVE title — from the clicked thumbnail to their
            places on the character page, and closing is the
            same flight home. The select screen's portfolio
@@ -4130,9 +4059,10 @@
            too: it drifts and fades out of the left column as
            the flight leaves the select screen (the name
            lands where it sits), and drifts back in as the
-           return flight lands. The red rule flies between
-           its home under the title and its place under the
-           character's name, on the same clock. While a
+           return flight lands. The red rule is NOT part of
+           the flight (owner, 2026-12-13): each page has its
+           own, and a character page's rule grows in from
+           nothing once the opening flight has landed. While a
            flight runs the character panel is transparent
            (see .panel-chars.morphing), so the select screen
            shows through around the flying elements; the
@@ -4143,7 +4073,7 @@
         function plainRect(r) { return { left: r.left, top: r.top, width: r.width, height: r.height }; }
         /* the AYA'S ARCHIVE title flies too (owner,
            2026-12-13): a shared element of the morph like
-           the name and the red rule. It is never lifted out
+           the name. It is never lifted out
            of the hero block — its styling hangs on hero
            selectors — so it flies IN PLACE: a transform on
            the h1 itself carries its glyphs from one end's
@@ -4181,18 +4111,21 @@
           var workStart = plainRect(S.work.getBoundingClientRect());
           var titleStart = heroTitle ? plainRect(heroTitle.getBoundingClientRect()) : null;
           var titleGlyph = heroTitle ? textRectOf(heroTitle) : null;
-          var ruleStart = null;
           var titleAnim = null;
           try {
-            ruleStart = takeRuleFromHome();
             /* --- landing layout: the panel comes up
                (transparent, mid-morph) and the shared
                elements take their page places, so their
-               resting geometry can be measured. */
+               resting geometry can be measured. The page's
+               own red rule is held invisible for the whole
+               flight — it is not a shared element and does
+               not fly; it grows in on the landed page (see
+               the finish below). */
             charPanel.classList.add("morphing");
             charPanel.classList.add("active");
             charPanel.scrollTop = 0;
             showChar(name);
+            hideCharRule(view);
             photoIntoVisual(S, name);
             textsHome(S);
             fitCharPhotos();
@@ -4202,8 +4135,6 @@
             var nameDestText = textRectOf(S.name);
             var nameDestBox = plainRect(S.name.getBoundingClientRect());
             var workDestBox = plainRect(S.work.getBoundingClientRect());
-            var marker = view.querySelector(".char-rule");
-            var ruleDest = marker ? plainRect(marker.getBoundingClientRect()) : null;
             /* --- freeze the elements at their landing
                layout and fly them from the thumbnail. */
             morphBusy = true;
@@ -4225,8 +4156,6 @@
             var workAnim = S.work.animate(
               [{ transform: flipFrom(S.work, heldWork, workStart) }, { transform: "translate(0px, 0px) scale(1, 1)" }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
-            var ruleAnim = null;
-            if (ruleStart && ruleDest && sharedRule) { ruleAnim = flyRects(sharedRule, [ruleStart, ruleDest]); }
             /* the title flies from its select-screen glyph
                rect to the character name's glyph rect on
                the page — the same spot in the left column —
@@ -4243,7 +4172,7 @@
                 [{ transform: "translate(0px, 0px) scale(1, 1)", opacity: "1" }, { transform: flipFrom(heroTitle, titleStart, titleDestBox), opacity: "0" }],
                 { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
             }
-            var flightAnims = [imgAnim, nameAnim, workAnim, ruleAnim, titleAnim];
+            var flightAnims = [imgAnim, nameAnim, workAnim, titleAnim];
             finishMorph(flightAnims, function () {
               /* every flight animation is fill:both — cancel
                  them all before docking, or their last
@@ -4256,8 +4185,13 @@
               S.img.style.removeProperty("-webkit-mask-image");
               unfreezeEl(S.name);
               unfreezeEl(S.work);
-              if (ruleStart && marker) { dockRuleInChar(marker); }
-              else if (ruleStart) { dockRuleHome(); }
+              /* the landed page's own red rule grows in
+                 from nothing now that the flight is over —
+                 it never flew, and the select screen's rule
+                 leaves with the top panel in the showPanel
+                 below, so the two are never on screen
+                 together. */
+              growCharRule(view);
               /* the landed page must not replay the panel
                  fade (owner's report, 2026-12-13): the
                  morphing class held the fade off for the
@@ -4284,7 +4218,13 @@
             if (titleAnim) { titleAnim.cancel(); }
             try { unfixImg(S.img); } catch (e1) {}
             try { unfreezeEl(S.name); unfreezeEl(S.work); } catch (e2) {}
-            try { if (ruleStart) { dockRuleHome(); } } catch (e3) {}
+            /* the no-flight open that follows this failure
+               grows the page's rule in itself, so here the
+               rule only needs its visibility back. */
+            try {
+              var failedRule = view.querySelector(".char-rule");
+              if (failedRule) { failedRule.style.removeProperty("visibility"); }
+            } catch (e3) {}
             charPanel.classList.remove("morphing");
             return false;
           }
@@ -4308,7 +4248,13 @@
           var nameBoxStart = plainRect(S.name.getBoundingClientRect());
           var nameTextStart = textRectOf(S.name);
           var workBoxStart = plainRect(S.work.getBoundingClientRect());
-          var ruleStart = undockRuleFromChar();
+          /* the page's own red rule takes no part in the
+             flight home: it is held invisible from here and
+             simply leaves with its page, while the select
+             screen's own rule is already at rest under the
+             title on the screen coming back underneath —
+             the two never appear together. */
+          hideCharRule(view);
           /* --- the select screen comes back underneath
              (its page fade suppressed — its presence is
              continuous) and the character panel turns
@@ -4338,7 +4284,6 @@
             var nameDest = textRectOf(S.name);
             var workDest = plainRect(S.work.getBoundingClientRect());
             textsHome(S);
-            var ruleDest = ruleStart ? ruleHomeRect() : null;
             /* --- freeze at the page layout and fly home,
                starting from the return swipe's offset when
                one was handed over. */
@@ -4363,8 +4308,6 @@
             var workAnim = S.work.animate(
               [{ transform: "translate(" + off.x + "px, " + off.y + "px)" }, { transform: flipFrom(S.work, heldWorkC, workDest) }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
-            var ruleAnim = null;
-            if (ruleStart && ruleDest && sharedRule) { ruleAnim = flyRects(sharedRule, [shiftedRect(ruleStart, off), ruleDest]); }
             /* the title flies home: from the character
                name's glyph rect on the page (where the
                opening flight landed it) back to its own
@@ -4378,7 +4321,7 @@
                 [{ transform: flipFrom(heroTitle, titleBoxHome, titleFromBox), opacity: "0" }, { transform: "translate(0px, 0px) scale(1, 1)", opacity: "1" }],
                 { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
             }
-            var flightAnimsC = [imgAnim, nameAnim, workAnim, ruleAnim, titleAnim];
+            var flightAnimsC = [imgAnim, nameAnim, workAnim, titleAnim];
             finishMorph(flightAnimsC, function () {
               /* cancel every fill:both flight animation
                  before docking (see the opening morph). */
@@ -4390,11 +4333,11 @@
               unfreezeEl(S.name);
               unfreezeEl(S.work);
               dockTextsInThumb(S);
-              if (ruleStart) {
-                var marker = view.querySelector(".char-rule");
-                if (marker) { marker.style.removeProperty("display"); marker.style.removeProperty("visibility"); }
-                dockRuleHome();
-              }
+              /* the character page's rule was held invisible
+                 for the flight and leaves with the panel
+                 below; its visibility is intentionally left
+                 as it is — the next opening holds it again
+                 and grows it in at that landing. */
               charPanel.classList.remove("morphing");
               charPanel.classList.remove("active");
               /* the top panel keeps its no-fade past the
@@ -4424,12 +4367,13 @@
             if (titleAnim) { titleAnim.cancel(); }
             try { unfixImg(S.img); } catch (e1) {}
             try { unfreezeEl(S.name); unfreezeEl(S.work); } catch (e2) {}
+            /* if this page stays open (the no-flight return
+               below swaps it away, but never strand a hidden
+               rule on a page that remains), give the rule
+               its visibility back. */
             try {
-              if (ruleStart) {
-                var mk2 = view.querySelector(".char-rule");
-                if (mk2) { mk2.style.removeProperty("display"); }
-                dockRuleHome();
-              }
+              var failedRuleC = view.querySelector(".char-rule");
+              if (failedRuleC) { failedRuleC.style.removeProperty("visibility"); }
             } catch (e3) {}
             charPanel.classList.remove("morphing");
             topPanel.classList.remove("no-fade");
@@ -4459,7 +4403,7 @@
           var view = document.getElementById("char-" + name);
           /* Seamless shared-element morph (owner, 2026-12-13,
              restored the same day): the shared photograph,
-             name, work title and red rule fly
+             name and work title fly
              from the clicked thumbnail to the character page
              (see runOpenMorph above), with the AYA'S ARCHIVE
              title drifting out of the left column as they
@@ -4475,7 +4419,7 @@
              do nothing. */
           var Sm = SHARED[name];
           if (view && Sm && btn && !reduceMotion.matches && runOpenMorph(name, btn, Sm, view)) { return; }
-          if (view) { dockSharedInChar(name); placeRuleInCharNow(view); }
+          if (view) { dockSharedInChar(name); growCharRule(view); }
           charPanel.classList.remove("no-fade");
           showPanel("characters");
           var Sr = SHARED[name];
@@ -4574,7 +4518,6 @@
              through the same morphBusy gate as before. */
           morphBusy = true;
           undockSharedToThumb(currentCharName);
-          placeRuleHomeNow();
           topPanel.classList.remove("no-fade");
           showPanel("top");
           /* the returned photograph's resting thumbnail
@@ -4879,9 +4822,17 @@
 
         /* A thumbnail opens that character's introduction; the
            button itself is passed so the morph can start from
-           that thumbnail's photo and texts. */
+           that thumbnail's photo and texts. The entered gate
+           is the script-side half of the hidden-layer fix
+           (see the thumb-layer pointer-events rule in the
+           stylesheet): a thumbnail exists only on the select
+           screen, so a click that reaches this handler while
+           the select screen is not up — a tap on the top
+           screen where a thumbnail used to sit — is ignored
+           outright instead of opening a character. */
         document.querySelectorAll("[data-char-link]").forEach(function (b) {
           b.addEventListener("click", function () {
+            if (!mainEl.classList.contains("entered")) { return; }
             openCharacters(b.getAttribute("data-char-link"), b);
           });
         });
@@ -6044,7 +5995,10 @@
             showChar(name);
             dockSharedInChar(name);
             syncWorkWidths();
-            placeRuleInCharNow(document.getElementById("char-" + name));
+            /* a restored page is simply there: its own red
+               rule rests at full width, with no growth. */
+            var restoredRule = document.querySelector("#char-" + name + " .char-rule");
+            if (restoredRule) { restoredRule.style.removeProperty("visibility"); }
             showPanel("characters");
             fitCharPhotos();
             layoutAlbumLists();
