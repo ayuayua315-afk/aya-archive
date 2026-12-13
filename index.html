@@ -1729,6 +1729,12 @@
         overflow-y: auto; overflow-x: hidden;
         display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
         align-content: start;
+        /* a container for its own inline size, so each
+           cell's height can be written as a definite
+           length derived from the grid's own width (see
+           .av-cell below) instead of being left to the
+           cells' aspect-ratio. */
+        container-type: inline-size;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         scrollbar-width: none; touch-action: pan-y;
         overscroll-behavior: contain;
@@ -1745,10 +1751,52 @@
            cells (owner, 2026-12-13): taller than wide at
            a 3-by-4 ratio, not the squares they had before,
            cover-cropped as before so no cell is ever
-           letterboxed. */
+           letterboxed.
+           The height is a DEFINITE length, never the
+           aspect-ratio alone (owner, 2026-12-13, fixing
+           the Santa album's overlapping photographs):
+           a cell whose only height came from its
+           aspect-ratio — its photograph is absolutely
+           positioned and contributes no height of its
+           own — left the grid's row tracks with nothing
+           definite to size by, and the tracks came out
+           dividing the grid's own height among the rows
+           instead (about 90px a row on a wide screen for
+           the 41-photograph album) while each cell still
+           rendered at its full ratio height, so every
+           photograph painted over the rows below it.
+           The bigger the album, the smaller each track
+           shrank and the worse the overlap; albums with
+           few rows never showed it. The height below is
+           the cell's share of the grid's own width —
+           (100cqw − 2 × 3px of gaps) over 3 columns —
+           at the same 3-by-4 ratio, written in container
+           units so it is exact at any screen width; the
+           aspect-ratio stays as the fallback for an
+           engine without container units. This is the
+           same definite-height rule the album list's
+           square covers already follow (see --cell in
+           layoutAlbumLists). */
         position: relative; aspect-ratio: 3 / 4;
+        height: calc((100cqw - 6px) * 4 / 9);
         padding: 0; min-height: 0; overflow: hidden;
         background: var(--mist); cursor: pointer;
+      }
+      /* wide screens: five across with 4px gaps, so the
+         definite height is the cell's share of the grid's
+         own width — (100cqw − 4 × 4px) over 5 — at the
+         same 3-by-4 ratio. This rule stands AFTER the
+         base .av-cell rule on purpose: the two carry the
+         same specificity, so only its place in the file
+         lets it win — set before the base rule, the
+         3-column height silently took over on wide
+         screens too, and the oversized height then
+         widened each cell through its aspect-ratio
+         until the photographs overlapped sideways
+         instead (the first attempt at this fix,
+         2026-12-13). */
+      @media (min-width: 860px) {
+        .av-cell { height: calc((100cqw - 16px) * 4 / 15); }
       }
       .av-cell img {
         position: absolute; inset: 0; width: 100%; height: 100%;
