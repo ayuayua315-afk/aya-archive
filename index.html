@@ -197,7 +197,7 @@
          waits 1550ms for the same reason. (The select →
          character-page move does NOT use --p and keeps
          its own, unchanged timing.) */
-      main { --p: 0; --tabx: 0; transition: --p 1.4s cubic-bezier(.65, 0, .15, 1), --tabx .38s cubic-bezier(.22, .9, .24, 1); overflow-x: clip; }
+      main { --p: 0; --tabx: 0; transition: --p 1.4s cubic-bezier(.65, 0, .15, 1), --tabx .30s cubic-bezier(.22, .9, .24, 1); overflow-x: clip; }
       .panel {
         position: fixed; inset: 0;
         display: none;
@@ -713,7 +713,7 @@
            one line, red where the current tab stands. */
         top: calc(var(--list-top) - 15px);
         background: var(--red); opacity: .85; pointer-events: none;
-        transition: left .38s cubic-bezier(.22,.9,.24,1), width .38s cubic-bezier(.22,.9,.24,1);
+        transition: left .30s cubic-bezier(.22,.9,.24,1), width .30s cubic-bezier(.22,.9,.24,1);
       }
       /* on phones the two tabs share the narrow column:
          a step smaller and tighter-tracked, so both words
@@ -2268,7 +2268,7 @@
          the character page — by a tap on the black margin
          around the single photograph, by a downward swipe
          on either view (on the grid, a pull down at its
-         top), by a rightward swipe
+         top), by a sideways swipe — left or right —
          on the grid, or by the
          Escape key. The grid's own back arrow was removed
          (owner, 2026-12-14): its top is margin alone.
@@ -2802,6 +2802,7 @@
       .sns-icon-ig svg { width: 30px; height: 30px; fill: #fff; }
       .sns-btn:hover .sns-icon, .sns-btn:active .sns-icon { transform: translateY(-2px); filter: brightness(1.12); }
       .sns-btn:active .sns-icon { transform: translateY(0) scale(.96); }
+      .profile .profile-contact { margin: 18px 0 0; color: var(--gray); font-size: .82rem; letter-spacing: .06em; line-height: 1.6; }
       .sns-name { font-size: .78rem; letter-spacing: .14em; line-height: 1.3; color: var(--ink); }
       .sns-handle { font-size: .72rem; letter-spacing: .04em; line-height: 1.3; color: var(--gray); margin-top: -6px; }
       @media (max-width: 859px) { .sns-buttons { gap: 16px; } .sns-icon { width: 54px; height: 54px; border-radius: 15px; } }
@@ -3052,6 +3053,7 @@
               </a>
             </li>
           </ul>
+          <p class="profile-contact">Contact — DM on X</p>
         </div>
               </div>
 
@@ -3195,6 +3197,7 @@
                 </a>
               </li>
             </ul>
+            <p class="profile-contact">Contact — DM on X</p>
           </div>
         </div>
               </section>
@@ -3500,7 +3503,7 @@
           var dx = t.clientX - tabTouch.x;
           var dy = t.clientY - tabTouch.y;
           tabTouch = null;
-          if (Math.abs(dx) < 28 || Math.abs(dx) < Math.abs(dy) * 1.2) { return; }
+          if (Math.abs(dx) < 20 || Math.abs(dx) < Math.abs(dy) * 1.05) { return; }
           suppressClick = true;
           window.setTimeout(function () { suppressClick = false; }, 250);
           setSelectTab(dx < 0 ? "profile" : "characters");
@@ -7758,44 +7761,153 @@
           }
           avHistLevel = target;
         });
-        /* a rightward swipe across the grid is the grid's
-           own way back: a drag that
-           runs clearly more sideways than down, and far
-           enough, closes the grid — and swallows the click
-           the same touch would otherwise land on a cell. */
-        var gridSwipe = null;
+        /* a sideways swipe across the grid is the grid's
+           own way back (owner, 2026-12-14, extended the
+           same day to BOTH sideways directions): a drag
+           that runs clearly more sideways than up or
+           down — leftward or rightward alike — engages
+           the same follow / fade / spring mechanism as
+           the downward pull at the grid's top (see
+           gridPull below), and swallows the click the
+           same touch would otherwise land on a cell.
+           Touch drags that begin ON the grid are owned
+           by gridPull's touch handlers (which carry the
+           direction judgement for every direction), so
+           the pointer handlers below stand aside for
+           them: they carry only the drags touch cannot
+           reach the same way — a mouse drag anywhere in
+           the view, and a touch drag that begins on the
+           view's own parts outside the grid (the head
+           spacer and the margins), where no grid touch
+           handler stands. Both run the identical paint,
+           spring and commit the touch pull runs. */
         var gridSwiped = false;
+        /* the shared direction judgement for a grid
+           return drag: given the finger's travel from
+           its start and whether the grid stands at its
+           top, it answers "side" (a sideways return),
+           "down" (the top pull), "dead" (the gesture is
+           the scroll's, or an upward drag, for its whole
+           remainder) or null (not travelled far enough
+           to judge yet). Sideways is judged on the
+           horizontal travel dominating the vertical by
+           the pull's own 1.2 ratio; a longer diagonal
+           (past 36px) is judged by its dominant axis, so
+           a down-right or down-left drag still reads as
+           a return — sideways when its sideways travel
+           leads, downward when its downward travel leads
+           and the grid is at its top. A purely downward
+           drag away from the top is the scroll's alone. */
+        function classifyGridDrag(mx, my, atTop) {
+          var ax = Math.abs(mx), ay = Math.abs(my);
+          if (my < -12 && ay > ax * 1.2) { return "dead"; }
+          if (ax > 14 && ax > ay * 1.2) { return "side"; }
+          if (my > 12 && my > ax * 1.2) { return atTop ? "down" : "dead"; }
+          if (Math.max(ax, ay) > 36) {
+            if (ax > ay) { return "side"; }
+            return (my > 0 && atTop) ? "down" : "dead";
+          }
+          return null;
+        }
+        var gridPtrPull = null;
         albumView.addEventListener("pointerdown", function (e) {
-          gridSwipe = { x: e.clientX, y: e.clientY };
+          var isTouch = e.pointerType === "touch" || e.pointerType === "pen";
+          var inGrid = !!(albumGrid && e.target && albumGrid.contains(e.target));
+          /* touch on the grid belongs to gridPull */
+          if (isTouch && inGrid) { gridPtrPull = null; return; }
+          if (!albumView.classList.contains("open") || avVisualLevel() !== 1) { gridPtrPull = null; return; }
+          if (typeof gridCommit !== "undefined" && gridCommit) { gridPtrPull = null; return; }
+          var baseX = 0, baseY = 0;
+          if (typeof gridSpring !== "undefined" && gridSpring) { baseX = gridSpring.x; baseY = gridSpring.y; stopGridSpring(); }
+          gridPtrPull = {
+            x: e.clientX, y: e.clientY, baseX: baseX, baseY: baseY,
+            dx: baseX, dy: baseY, s: Math.sqrt(baseX * baseX + baseY * baseY),
+            atTop: albumGrid ? albumGrid.scrollTop <= 0 : true,
+            startScrollTop: albumGrid ? albumGrid.scrollTop : 0,
+            mode: (baseX || baseY) ? (Math.abs(baseX) >= Math.abs(baseY) ? "side" : "down") : null,
+            engaged: !!(baseX || baseY), dead: false, scrolled: false,
+            hist: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }]
+          };
+          if (gridPtrPull.engaged) { paintGridPull(baseX, baseY); }
         });
         albumView.addEventListener("pointermove", function (e) {
-          if (!gridSwipe) { return; }
-          var dx = e.clientX - gridSwipe.x;
-          var dy = e.clientY - gridSwipe.y;
-          if (dx > 72 && Math.abs(dx) > Math.abs(dy) * 1.7) {
-            gridSwipe = null;
-            gridSwiped = true;
-            window.setTimeout(function () { gridSwiped = false; }, 350);
-            closeAlbum();
+          if (!gridPtrPull || gridPtrPull.dead) { return; }
+          if (typeof gridCommit !== "undefined" && gridCommit) { return; }
+          var mx = e.clientX - gridPtrPull.x;
+          var my = e.clientY - gridPtrPull.y;
+          gridPtrPull.hist.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+          while (gridPtrPull.hist.length > 2 && e.timeStamp - gridPtrPull.hist[0].t > 120) { gridPtrPull.hist.shift(); }
+          if (albumGrid && Math.abs(albumGrid.scrollTop - gridPtrPull.startScrollTop) > 2) { gridPtrPull.scrolled = true; }
+          if (gridPtrPull.scrolled) { return; }
+          if (!gridPtrPull.engaged) {
+            var dir = classifyGridDrag(mx, my, gridPtrPull.atTop);
+            if (dir === "dead") { gridPtrPull.dead = true; return; }
+            if (!dir) { return; }
+            if (reduceMotion.matches) {
+              var pastSide = Math.abs(mx) > 64 && Math.abs(mx) > Math.abs(my) * 1.7;
+              var pastDown = my > 64 && my > Math.abs(mx) * 1.7;
+              if ((dir === "side" && pastSide) || (dir === "down" && pastDown)) {
+                gridPtrPull.dead = true;
+                gridSwiped = true;
+                window.setTimeout(function () { gridSwiped = false; }, 350);
+                closeAlbumAnimated();
+              }
+              return;
+            }
+            gridPtrPull.mode = dir;
+            gridPtrPull.engaged = true;
           }
+          var pdx = gridPtrPull.baseX + mx;
+          var pdy = gridPtrPull.baseY + my;
+          if (gridPtrPull.mode === "down" && pdy < 0) { pdy = 0; }
+          var pcd = clampCharDrag(pdx, pdy);
+          gridPtrPull.dx = pcd[0]; gridPtrPull.dy = pcd[1];
+          gridPtrPull.s = Math.sqrt(pcd[0] * pcd[0] + pcd[1] * pcd[1]);
+          paintGridPull(pdx, pdy);
         });
-        function gridSwipeEnd() { gridSwipe = null; }
-        albumView.addEventListener("pointerup", gridSwipeEnd);
-        albumView.addEventListener("pointercancel", gridSwipeEnd);
-        /* a downward pull at the grid's very top is the
-           grid's second way back — with the character
+        function gridPtrPullEnd(e) {
+          if (!gridPtrPull) { return; }
+          var gp = gridPtrPull;
+          gridPtrPull = null;
+          if (!gp.engaged) { return; }
+          gridSwiped = true;
+          window.setTimeout(function () { gridSwiped = false; }, 350);
+          var vx = 0, vy = 0;
+          if (gp.hist.length > 1) {
+            var h0 = gp.hist[0];
+            var h1 = gp.hist[gp.hist.length - 1];
+            if (h1.t > h0.t) { vx = (h1.x - h0.x) / (h1.t - h0.t); vy = (h1.y - h0.y) / (h1.t - h0.t); }
+            if (performance.now() - h1.t > 70) { vx = 0; vy = 0; }
+          }
+          var w = albumView.clientWidth || window.innerWidth;
+          var vs = gp.s > 0 ? (vx * gp.dx + vy * gp.dy) / gp.s : 0;
+          var complete = gp.s > w * 0.13 || (gp.s > 32 && vs > 0.22);
+          if (complete) { commitGridPull(gp.dx, gp.dy); }
+          else { springGridBack(gp.dx, gp.dy, vx, vy); }
+        }
+        albumView.addEventListener("pointerup", gridPtrPullEnd);
+        albumView.addEventListener("pointercancel", gridPtrPullEnd);
+        /* a downward pull at the grid's very top, and a
+           sideways swipe anywhere on the grid, are the
+           grid's ways back — with the character
            page's return swipe's whole mechanism (owner,
-           2026-12-14, completing the same day's pull):
-           the grid scrolls vertically, so the pull is
-           honoured only while the grid stands scrolled
-           all the way up — a touch that begins there and
-           turns clearly downward, with the content never
-           having scrolled during the gesture, engages the
-           drag; a gesture that begins away from the top,
-           that scrolls the content at any point, or that
-           starts upward or sideways, is the scroll's
-           alone for its whole remainder, exactly as
-           before. Once engaged, the drag is the character
+           2026-12-14, completing the same day's pull and
+           extending it the same day to left and right):
+           the grid scrolls vertically, so the downward
+           pull is honoured only while the grid stands
+           scrolled all the way up — a touch that begins
+           there and turns clearly downward, with the
+           content never having scrolled during the
+           gesture, engages the drag. A sideways drag is
+           honoured at any scroll position: a touch whose
+           horizontal travel clearly dominates its
+           vertical travel (see classifyGridDrag),
+           with the content never having scrolled during
+           the gesture, engages the same drag in that
+           direction. A gesture that scrolls the content
+           at any point before it engages, or that starts
+           clearly upward, is the scroll's alone for its
+           whole remainder. Once engaged, the drag is the character
            page's own, one rung up (see paintCharDrag /
            clampCharDrag / springCharBack / endCharSwipe):
            — the grid FOLLOWS THE FINGER, translated by
@@ -7861,6 +7973,7 @@
           stopGridSpring();
           stopGridCommit();
           gridPull = null;
+          gridPtrPull = null;
           clearGridPullPaint();
         }
         /* the glide back after a short pull: the same
@@ -7966,7 +8079,8 @@
             x: e.touches[0].clientX, y: e.touches[0].clientY,
             baseX: baseX, baseY: baseY, dx: baseX, dy: baseY,
             s: Math.sqrt(baseX * baseX + baseY * baseY),
-            atTop: albumGrid.scrollTop <= 0, scrolled: false, dead: false,
+            atTop: albumGrid.scrollTop <= 0, startScrollTop: albumGrid.scrollTop, scrolled: false, dead: false,
+            mode: (baseX || baseY) ? (Math.abs(baseX) >= Math.abs(baseY) ? "side" : "down") : null,
             engaged: !!(baseX || baseY),
             hist: [{ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp }]
           };
@@ -7978,38 +8092,42 @@
           var my = e.touches[0].clientY - gridPull.y;
           gridPull.hist.push({ x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp });
           while (gridPull.hist.length > 2 && e.timeStamp - gridPull.hist[0].t > 120) { gridPull.hist.shift(); }
-          /* any travel of the content itself — the finger
-             first dragged the grid up, or the grid was
-             never at its top — makes the gesture the
-             scroll's for its whole remainder, however far
-             down it later runs. */
-          if (albumGrid.scrollTop > 2) { gridPull.scrolled = true; }
-          if (!gridPull.atTop || gridPull.scrolled || gridPull.dead) { return; }
+          /* any travel of the content itself during this
+             gesture — the grid's scroll position moving
+             from where the touch began — makes the gesture
+             the scroll's for its whole remainder, however
+             far it later runs in any direction. (Priced as
+             a change from the start, not as an absolute
+             position: a sideways return is honoured at
+             any scroll position, so a grid already
+             scrolled down must not read as scrolled.) */
+          if (Math.abs(albumGrid.scrollTop - gridPull.startScrollTop) > 2) { gridPull.scrolled = true; }
+          if (gridPull.scrolled || gridPull.dead) { return; }
           if (!gridPull.engaged) {
-            /* a start that tips upward, or sideways ahead
-               of downward, stands the pull down for the
-               gesture's whole remainder. */
-            if (my < -10 || (Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.2)) { gridPull.dead = true; return; }
-            if (my > 12 && my > Math.abs(mx) * 1.2) {
-              if (reduceMotion.matches) {
-                /* reduced motion: the pull's earlier
-                   simple form — past the old bar, step
-                   back at once. */
-                if (my > 64 && my > Math.abs(mx) * 1.7) {
-                  gridPull.dead = true;
-                  gridSwiped = true;
-                  window.setTimeout(function () { gridSwiped = false; }, 350);
-                  closeAlbumAnimated();
-                }
-                return;
+            var dir = classifyGridDrag(mx, my, gridPull.atTop);
+            if (dir === "dead") { gridPull.dead = true; return; }
+            if (!dir) { return; }
+            if (reduceMotion.matches) {
+              /* reduced motion: the pull's earlier simple
+                 form — past the old bar, step back at once,
+                 in whichever return direction was judged. */
+              var pastSide = Math.abs(mx) > 64 && Math.abs(mx) > Math.abs(my) * 1.7;
+              var pastDown = my > 64 && my > Math.abs(mx) * 1.7;
+              if ((dir === "side" && pastSide) || (dir === "down" && pastDown)) {
+                gridPull.dead = true;
+                gridSwiped = true;
+                window.setTimeout(function () { gridSwiped = false; }, 350);
+                closeAlbumAnimated();
               }
-              gridPull.engaged = true;
-            } else { return; }
+              return;
+            }
+            gridPull.mode = dir;
+            gridPull.engaged = true;
           }
           e.preventDefault();
           var dx = gridPull.baseX + mx;
           var dy = gridPull.baseY + my;
-          if (dy < 0) { dy = 0; }
+          if (gridPull.mode === "down" && dy < 0) { dy = 0; }
           var cd = clampCharDrag(dx, dy);
           gridPull.dx = cd[0]; gridPull.dy = cd[1];
           gridPull.s = Math.sqrt(cd[0] * cd[0] + cd[1] * cd[1]);
