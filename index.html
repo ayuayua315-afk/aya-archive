@@ -197,7 +197,17 @@
          waits 1550ms for the same reason. (The select →
          character-page move does NOT use --p and keeps
          its own, unchanged timing.) */
-      main { --p: 0; --tabx: 0; transition: --p 1.4s cubic-bezier(.65, 0, .15, 1), --tabx .30s cubic-bezier(.22, .9, .24, 1); overflow-x: clip; }
+      /* the tab switch's speed (owner, 2026-12-14, final
+         word): the CHARACTERS ⇔ PROFILE slide was .30s on
+         a quick-out curve and read as far too fast, on
+         phones and desktops alike — it now takes 1.1s on
+         the page's heavy luxury curve, the same
+         cubic-bezier(.65, 0, .15, 1) as the 1.4s Enter
+         slide, at every width. A drag's release and return
+         ride this same transition (the dragging classes
+         hold it off only while the finger is down), so
+         they slow with it. */
+      main { --p: 0; --tabx: 0; transition: --p 1.4s cubic-bezier(.65, 0, .15, 1), --tabx 1.1s cubic-bezier(.65, 0, .15, 1); overflow-x: clip; }
       .panel {
         position: fixed; inset: 0;
         display: none;
@@ -370,11 +380,11 @@
          the drag's run so its column can follow the
          finger in from the right alongside the thumbnail
          column following it out to the left. On release
-         the class comes off first, so the existing .30s
+         the class comes off first, so the existing 1.1s
          --tabx transition carries the columns from the
          dragged position to the landing (the other tab,
          or back to the tab they started from). */
-      main.tab-dragging { transition: none; }
+      main.tab-dragging { transition: none; -webkit-user-select: none; user-select: none; }
       main.tab-dragging .profile-layer { visibility: visible; transition-delay: 0s; }
       /* photo layer: fixed to the left edge of the panel,
          the full height of the viewport and no more — above
@@ -718,7 +728,7 @@
         letter-spacing: .5em; text-transform: uppercase;
         color: var(--gray-soft);
         padding: 0; margin: 0;
-        transition: color .3s ease;
+        transition: color 1.1s cubic-bezier(.65, 0, .15, 1);
       }
       .select-tab.is-active { color: var(--ink); }
       .select-tab-ind {
@@ -728,7 +738,10 @@
            one line, red where the current tab stands. */
         top: calc(var(--list-top) - 15px);
         background: var(--red); opacity: .85; pointer-events: none;
-        transition: left .30s cubic-bezier(.22,.9,.24,1), width .30s cubic-bezier(.22,.9,.24,1);
+        /* the indicator travels with the switch itself:
+           the same 1.1s on the same heavy curve as --tabx
+           (see the main rule), at every width. */
+        transition: left 1.1s cubic-bezier(.65,0,.15,1), width 1.1s cubic-bezier(.65,0,.15,1);
       }
       /* on phones the two tabs share the narrow column:
          a step smaller and tighter-tracked, so both words
@@ -946,7 +959,7 @@
          this layer rests one column-width to the right,
          transparent; as --tabx runs to 1 it slides in while
          the thumbnail column slides out to the left by the
-         same amount, both on the family's 640ms luxury
+         same amount, both on the tab switch's 1.1s luxury
          easing, and its opacity also follows the Enter
          move's --p ramp, so it arrives and leaves with the
          select screen itself, never standing on the top
@@ -976,7 +989,20 @@
           transform: translateX(calc((1 - var(--p, 0)) * 100vw + (1 - var(--tabx, 0)) * (100% + 32px)));
         }
       }
-      .profile-layer .profile-tab-links { margin-top: 36px; }
+      /* the profile column's rhythm (owner, 2026-12-14):
+         ABOUT, LINKS and CONTACT stand one generous,
+         equal gap apart — the ABOUT → LINKS gap widened
+         from 36px to 56px, and the CONTACT block below
+         LINKS keeps exactly the same 56px, so the three
+         sections read as one even cadence. */
+      .profile-layer .profile-tab-links { margin-top: 56px; }
+      .profile-tab-contact { margin-top: 56px; }
+      /* the CONTACT line is a direct link to the X DM
+         compose screen (owner, 2026-12-14): it keeps the
+         plain text's exact look — same colour, no
+         underline — only the tap target changes. */
+      .profile-tab-contact a { color: inherit; text-decoration: none; }
+      .profile-tab-contact a:focus-visible { outline: 1px solid var(--red); outline-offset: 4px; }
       @media (min-width: 820px) { .thumb-layer { margin-left: calc(100vw - var(--sw) + 48px); width: calc(var(--sw) - 96px); } }
       /* the list is ruled like a portfolio index (owner,
          2026-12-13): a hairline under every row, in place
@@ -3068,7 +3094,10 @@
               </a>
             </li>
           </ul>
-          <p class="profile-contact">Contact — DM on X</p>
+        </div>
+        <div class="profile-tab-contact">
+          <h3>Contact</h3>
+          <p><a href="https://x.com/messages/compose?recipient_id=910155286266109954" target="_blank" rel="noopener" aria-label="XのDM作成画面を開く">DM on X</a></p>
         </div>
               </div>
 
@@ -3212,7 +3241,10 @@
                 </a>
               </li>
             </ul>
-            <p class="profile-contact">Contact — DM on X</p>
+            <div class="profile-tab-contact">
+              <h3>Contact</h3>
+              <p><a href="https://x.com/messages/compose?recipient_id=910155286266109954" target="_blank" rel="noopener" aria-label="XのDM作成画面を開く">DM on X</a></p>
+            </div>
           </div>
         </div>
               </section>
@@ -3519,7 +3551,7 @@
            never enough to travel with it outright. On
            release the inline value is dropped after the
            tab-dragging class comes off, so the existing
-           .30s --tabx transition takes over from exactly
+           1.1s --tabx transition takes over from exactly
            the dragged position: to the other tab when the
            flick is judged a switch (the same judgement as
            before — 20px of travel, horizontally dominant),
@@ -3576,7 +3608,7 @@
           suppressClick = true;
           window.setTimeout(function () { suppressClick = false; }, 250);
           var meets = Math.abs(dx) >= 20 && Math.abs(dx) >= Math.abs(dy) * 1.05;
-          /* hand over to the .30s transition from the
+          /* hand over to the 1.1s transition from the
              dragged position: the dragging class (which
              held the transition off) comes off first, the
              target tab is set, and only then is the inline
@@ -3608,6 +3640,90 @@
           profileLayer.addEventListener("touchend", tabTouchEnd, { passive: true });
           profileLayer.addEventListener("touchcancel", tabTouchCancel, { passive: true });
         }
+        /* the same flick with a mouse (owner, 2026-12-14):
+           where the switch is dragged with a mouse rather
+           than a finger, the flick runs on pointer events
+           filtered to the mouse alone — touch keeps the
+           handlers above, so no gesture is handled twice.
+           The pointerdown listeners stand on the SAME two
+           layers as the touch ones — the thumbnail column
+           and the profile layer standing in its place,
+           together exactly the list column the owner
+           marked out — so a drag that begins anywhere
+           else (the black title side on the left, the
+           CHARACTERS / PROFILE head strip above) never
+           reaches this machinery and cannot switch the
+           tab, at any width; the head's tab buttons keep
+           their click switching, untouched. The follow
+           fraction, the release judgement and the click
+           suppression are the touch flick's own, and the
+           release hands over to the same 1.1s --tabx
+           transition, so a mouse drag lands exactly as a
+           finger flick does. */
+        var tabMouse = null;
+        function tabMouseStart(e) {
+          if (e.pointerType !== "mouse" || e.button !== 0) { return; }
+          if (morphBusy) { return; }
+          if (!mainEl.classList.contains("entered") || document.body.classList.contains("sub-active")) { return; }
+          tabMouse = {
+            id: e.pointerId, x: e.clientX, y: e.clientY,
+            base: selectTab === "profile" ? 1 : 0,
+            active: false
+          };
+        }
+        function tabMouseMove(e) {
+          if (!tabMouse || e.pointerId !== tabMouse.id) { return; }
+          var dx = e.clientX - tabMouse.x;
+          var dy = e.clientY - tabMouse.y;
+          if (!tabMouse.active) {
+            if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) { return; }
+            var toward = (tabMouse.base === 0 && dx < 0) || (tabMouse.base === 1 && dx > 0);
+            if (!toward) { return; }
+            tabMouse.active = true;
+            mainEl.classList.add("tab-dragging");
+          }
+          e.preventDefault();
+          var w = window.innerWidth || 360;
+          var v = tabMouse.base - (dx / w) * TAB_FOLLOW;
+          if (v < 0) { v = 0; }
+          if (v > 1) { v = 1; }
+          mainEl.style.setProperty("--tabx", String(v));
+        }
+        function tabMouseEnd(e) {
+          if (!tabMouse || e.pointerId !== tabMouse.id) { return; }
+          var wasActive = tabMouse.active;
+          var dx = e.clientX - tabMouse.x;
+          var dy = e.clientY - tabMouse.y;
+          tabMouse = null;
+          if (!wasActive) {
+            /* no move ever took the drag: judge the flick
+               on release alone, exactly as the touch one. */
+            if (Math.abs(dx) < 20 || Math.abs(dx) < Math.abs(dy) * 1.05) { return; }
+            suppressClick = true;
+            window.setTimeout(function () { suppressClick = false; }, 250);
+            setSelectTab(dx < 0 ? "profile" : "characters");
+            return;
+          }
+          suppressClick = true;
+          window.setTimeout(function () { suppressClick = false; }, 250);
+          var meets = Math.abs(dx) >= 20 && Math.abs(dx) >= Math.abs(dy) * 1.05;
+          mainEl.classList.remove("tab-dragging");
+          if (meets) { setSelectTab(dx < 0 ? "profile" : "characters"); }
+          mainEl.style.removeProperty("--tabx");
+        }
+        function tabMouseCancel(e) {
+          if (!tabMouse || (e && e.pointerId !== tabMouse.id)) { return; }
+          var wasActive = tabMouse.active;
+          tabMouse = null;
+          if (!wasActive) { return; }
+          mainEl.classList.remove("tab-dragging");
+          mainEl.style.removeProperty("--tabx");
+        }
+        if (thumbLayerEl) { thumbLayerEl.addEventListener("pointerdown", tabMouseStart); }
+        if (profileLayer) { profileLayer.addEventListener("pointerdown", tabMouseStart); }
+        window.addEventListener("pointermove", tabMouseMove, { passive: false });
+        window.addEventListener("pointerup", tabMouseEnd);
+        window.addEventListener("pointercancel", tabMouseCancel);
         window.addEventListener("resize", placeTabIndicator);
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(function () { placeTabIndicator(); });
