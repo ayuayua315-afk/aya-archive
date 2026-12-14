@@ -208,8 +208,26 @@
          it off only while the finger is down), and while
          the finger is down the columns follow it 1:1
          (see TAB_FOLLOW in the script). The Enter slide
-         keeps its own 1.4s luxury curve, untouched. */
+         keeps its own 1.4s luxury curve, untouched. (A
+         tab BUTTON's click is the one exception, added
+         later the same day: it runs at .6s under
+         .tab-slow — see the rule after this one.) */
       main { --p: 0; --tabx: 0; transition: --p 1.4s cubic-bezier(.65, 0, .15, 1), --tabx .3s cubic-bezier(.25, .1, .25, 1); overflow-x: clip; }
+      /* a switch ordered by the tab BUTTONS runs
+         slower (owner, 2026-12-14, later the same
+         day): while <main> carries .tab-slow — set by
+         setSelectTab only for a button's click, and
+         only at desktop widths — the --tabx slide and
+         the indicator's travel take .6s on the same
+         standard ease-out curve, so a clicked switch
+         reads as a deliberate glide where a flick's
+         release keeps the quick .3s landing above. A
+         drag takes the class off as it takes hold
+         (see the tab handlers in the script), and the
+         dragging rules below (transition: none) still
+         win while a finger or mouse is down. */
+      main.tab-slow { transition: --p 1.4s cubic-bezier(.65, 0, .15, 1), --tabx .6s cubic-bezier(.25, .1, .25, 1); }
+      main.tab-slow .select-tab-ind { transition: left .6s cubic-bezier(.25,.1,.25,1), width .6s cubic-bezier(.25,.1,.25,1); }
       .panel {
         position: fixed; inset: 0;
         display: none;
@@ -762,7 +780,7 @@
       main.dragging .scene-select { visibility: visible; transition: none; }
       @media (min-width: 820px) { .scene-select { padding: 30px 48px; padding-bottom: calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); } }
       @media (prefers-reduced-motion: reduce) {
-        main, .scene-select { transition: none; }
+        main, main.tab-slow, .scene-select { transition: none; }
         .thumb { --tp: 1; }
       }
       /* the CHARACTERS head is its own fixed strip above the
@@ -2741,6 +2759,17 @@
         background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 100%);
         pointer-events: none;
       }
+      /* on wide screens the head strip carries no
+         gradient (owner, 2026-12-14): the soft black
+         band across the top of the photograph is gone
+         there, and the photograph stands clean to its
+         top edge. The strip itself stays — the
+         dismissal visuals still fade it with a drag —
+         and phones keep the gradient exactly as they
+         were. */
+      @media (min-width: 860px) {
+        .pv-head { background: none; }
+      }
       .pv-stage {
         flex: 1 1 auto; min-height: 0; position: relative;
         overflow: hidden; touch-action: none;
@@ -2774,6 +2803,16 @@
          (see .pv-slide img.anim below) runs its own short
          .3s, and the closing flights keep CLOSE_MS. */
       .pv-track.anim { transition: transform .19s cubic-bezier(.2,.7,.25,1); }
+      /* a switch ordered by a BUTTON — the prev / next
+         circles, or the arrow keys — glides slower
+         (owner, 2026-12-14): .6s on the site's luxury
+         curve, against the swipe release's quick .19s
+         settle above. The script adds this class beside
+         .anim only for a button-ordered switch (see
+         goPhoto in the script); a swipe's release never
+         carries it, so the two inputs keep their own
+         speeds. */
+      .pv-track.anim-slow { transition: transform .6s cubic-bezier(.65,0,.15,1); }
       .pv-slide {
         flex: 0 0 100%; height: 100%; overflow: hidden;
         display: flex; align-items: center; justify-content: center;
@@ -3649,18 +3688,34 @@
            besides setSelectTab. */
         var tabSwitchTimer = 0;
         function holdTabBand() { mainEl.classList.add("tab-switching"); }
-        function releaseTabBand() {
+        /* the countdown's length follows the slide it
+           covers: the standard 360ms for a flick's .3s
+           landing, longer for a button's slow .6s glide
+           (see setSelectTab), so the band never drops
+           while a column is still in transit beneath it. */
+        function releaseTabBand(ms) {
           window.clearTimeout(tabSwitchTimer);
           tabSwitchTimer = window.setTimeout(function () {
             mainEl.classList.remove("tab-switching");
-          }, 360);
+          }, ms || 360);
         }
-        function setSelectTab(name) {
+        /* slow is the buttons' flag (owner, 2026-12-14):
+           a tab button's click passes it — at desktop
+           widths only, where the click is the switch's
+           driver — and the slide then runs at the slow
+           .6s under .tab-slow (see the stylesheet). A
+           flick's release calls without it, from touch
+           and mouse alike, and keeps the standard .3s
+           landing; a flick's call also takes the class
+           back off, so a slow glide never leaks into a
+           gesture's switch. */
+        function setSelectTab(name, slow) {
           if (name !== "profile" && name !== "characters") { return; }
           if (name === selectTab) { placeTabIndicator(); return; }
           selectTab = name;
+          mainEl.classList.toggle("tab-slow", !!slow);
           holdTabBand();
-          releaseTabBand();
+          releaseTabBand(slow ? 680 : 360);
           var prof = name === "profile";
           mainEl.classList.toggle("tab-profile", prof);
           tabCharsBtn.classList.toggle("is-active", !prof);
@@ -3672,8 +3727,8 @@
           placeTabIndicator();
           updateScrollHint();
         }
-        if (tabCharsBtn) { tabCharsBtn.addEventListener("click", function () { setSelectTab("characters"); }); }
-        if (tabProfBtn) { tabProfBtn.addEventListener("click", function () { setSelectTab("profile"); }); }
+        if (tabCharsBtn) { tabCharsBtn.addEventListener("click", function () { setSelectTab("characters", !phoneMq.matches); }); }
+        if (tabProfBtn) { tabProfBtn.addEventListener("click", function () { setSelectTab("profile", !phoneMq.matches); }); }
         var tabTouch = null;
         /* the columns follow the finger 1:1 (owner,
            2026-12-14, reset to the standard swipe-tab
@@ -3752,6 +3807,10 @@
             if (!toward) { return; }
             tabTouch.active = true;
             mainEl.classList.add("tab-dragging");
+            /* a gesture takes the switch over: any slow
+               glide a button left armed is cancelled, so
+               the release lands at the flick's own speed. */
+            mainEl.classList.remove("tab-slow");
             holdTabBand();
           }
           var w = window.innerWidth || 360;
@@ -3868,6 +3927,10 @@
             if (!toward) { return; }
             tabMouse.active = true;
             mainEl.classList.add("tab-dragging");
+            /* as with the touch flick: the gesture takes
+               the switch over and cancels a button's slow
+               glide, so its release keeps the flick speed. */
+            mainEl.classList.remove("tab-slow");
             holdTabBand();
           }
           e.preventDefault();
@@ -9021,7 +9084,7 @@
            opens (see showPhoto) and on resize (see the
            resize listener below). */
         var pvGap = null;
-        function layoutTrack(animate, extraX, extraY) {
+        function layoutTrack(animate, extraX, extraY, slow) {
           var w = photoStage.clientWidth || window.innerWidth;
           /* the paging step is one slide PLUS the black gap
              between slides (see .pv-track's gap in the
@@ -9037,6 +9100,13 @@
           }
           var gap = pvGap;
           photoTrack.classList.toggle("anim", !!animate);
+          /* the slow class rides only on a button-ordered
+             switch's glide (see .pv-track.anim-slow in the
+             stylesheet): every other layout — a drag's
+             follow, a swipe's release, a snap back — clears
+             it, so the quick settle is always the one a
+             gesture lands on. */
+          photoTrack.classList.toggle("anim-slow", !!animate && !!slow);
           photoTrack.style.transform = "translate(" + (-pv.index * (w + gap) + (extraX || 0)) + "px, " + (extraY || 0) + "px)";
         }
         function applyZoom(animate) {
@@ -9075,9 +9145,14 @@
           clampPan();
           applyZoom(false);
         }
-        function goPhoto(i) {
+        /* slow is the button's flag (owner, 2026-12-14):
+           the prev / next circles and the arrow keys pass
+           it, and their switch glides at the slow .6s (see
+           layoutTrack); a swipe's release calls without
+           it and keeps the quick settle it has always had. */
+        function goPhoto(i, slow) {
           var n = Math.min(pv.photos.length - 1, Math.max(0, i));
-          if (n === pv.index) { layoutTrack(true, 0, 0); return; }
+          if (n === pv.index) { layoutTrack(true, 0, 0, slow); return; }
           pauseVideos();
           pv.index = n;
           /* roll the memory window with the index (see
@@ -9087,15 +9162,15 @@
              photograph is present for the whole move. */
           ensurePhotoWindow();
           resetZoom(false);
-          layoutTrack(true, 0, 0);
+          layoutTrack(true, 0, 0, slow);
           updatePhotoChrome();
           preloadNeighbours();
           /* a video the page lands on starts at once
              (see playCurrentVideo). */
           playCurrentVideo();
         }
-        photoPrevBtn.addEventListener("click", function () { goPhoto(pv.index - 1); });
-        photoNextBtn.addEventListener("click", function () { goPhoto(pv.index + 1); });
+        photoPrevBtn.addEventListener("click", function () { goPhoto(pv.index - 1, true); });
+        photoNextBtn.addEventListener("click", function () { goPhoto(pv.index + 1, true); });
 
         /* the single view's gestures, on pointer events so
            a mouse drag pages and zooms exactly as a finger
@@ -9795,8 +9870,8 @@
                cancels the flight. */
             if (pvReturnAnim && e.key !== "Escape") { return; }
             if (e.key === "Escape") { closePhoto(); }
-            else if (e.key === "ArrowRight") { goPhoto(pv.index + 1); }
-            else if (e.key === "ArrowLeft") { goPhoto(pv.index - 1); }
+            else if (e.key === "ArrowRight") { goPhoto(pv.index + 1, true); }
+            else if (e.key === "ArrowLeft") { goPhoto(pv.index - 1, true); }
           } else if (albumView.classList.contains("open")) {
             if (e.key === "Escape") { closeAlbum(); }
           }
