@@ -361,6 +361,21 @@
          progress runs to 1 (see --tabx above). */
       main.tab-profile { --tabx: 1; }
       main.dragging { transition: none; }
+      /* while a horizontal flick on the select column is
+         being dragged (see the tab block in the script):
+         --tabx is written inline from the finger, so its
+         transition is held off — exactly as .dragging
+         holds --p's — and the profile layer, normally
+         hidden until the PROFILE tab lands, is shown for
+         the drag's run so its column can follow the
+         finger in from the right alongside the thumbnail
+         column following it out to the left. On release
+         the class comes off first, so the existing .30s
+         --tabx transition carries the columns from the
+         dragged position to the landing (the other tab,
+         or back to the tab they started from). */
+      main.tab-dragging { transition: none; }
+      main.tab-dragging .profile-layer { visibility: visible; transition-delay: 0s; }
       /* photo layer: fixed to the left edge of the panel,
          the full height of the viewport and no more — above
          and below it the screen stays the root's black. The
@@ -3443,9 +3458,11 @@
            begins on the content column — the thumbnail
            list's own region, or the profile layer while it
            stands there (vertical drags there stay the
-           column's scroll, untouched: the flick is judged
-           only on release, from the whole travel, and a
-           flick that switches also suppresses the click
+           column's scroll, untouched: during a horizontal
+           drag the columns follow the finger a little —
+           see TAB_FOLLOW below — and the flick itself is
+           still judged on release, from the whole travel,
+           a switching flick also suppressing the click
            the same touch would otherwise fire on the
            thumbnail under the finger, through the drag
            machinery's own suppressClick). The top ⇄ select
@@ -3493,29 +3510,101 @@
         if (tabCharsBtn) { tabCharsBtn.addEventListener("click", function () { setSelectTab("characters"); }); }
         if (tabProfBtn) { tabProfBtn.addEventListener("click", function () { setSelectTab("profile"); }); }
         var tabTouch = null;
+        /* the columns follow the finger only a little
+           (owner, 2026-12-14): a drag writes --tabx
+           inline at this fraction of the finger's travel
+           across the screen width, so a full-width drag
+           moves the switch only about a third of its way
+           — enough to feel the screen answer the finger,
+           never enough to travel with it outright. On
+           release the inline value is dropped after the
+           tab-dragging class comes off, so the existing
+           .30s --tabx transition takes over from exactly
+           the dragged position: to the other tab when the
+           flick is judged a switch (the same judgement as
+           before — 20px of travel, horizontally dominant),
+           or back to the starting tab when it is not. */
+        var TAB_FOLLOW = 0.35;
         function tabTouchStart(e) {
-          if (e.touches.length !== 1) { tabTouch = null; return; }
-          tabTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          if (e.touches.length !== 1) { tabTouchCancel(); return; }
+          tabTouch = {
+            x: e.touches[0].clientX, y: e.touches[0].clientY,
+            base: selectTab === "profile" ? 1 : 0,
+            active: false
+          };
+        }
+        function tabTouchMove(e) {
+          if (!tabTouch || e.touches.length !== 1) { return; }
+          var dx = e.touches[0].clientX - tabTouch.x;
+          var dy = e.touches[0].clientY - tabTouch.y;
+          if (!tabTouch.active) {
+            if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) { return; }
+            /* only a drag toward the other tab follows:
+               a drag away from it (rightward on CHARACTERS,
+               leftward on PROFILE) has nowhere to go and
+               leaves the columns exactly where they stand. */
+            var toward = (tabTouch.base === 0 && dx < 0) || (tabTouch.base === 1 && dx > 0);
+            if (!toward) { return; }
+            tabTouch.active = true;
+            mainEl.classList.add("tab-dragging");
+          }
+          var w = window.innerWidth || 360;
+          var v = tabTouch.base - (dx / w) * TAB_FOLLOW;
+          if (v < 0) { v = 0; }
+          if (v > 1) { v = 1; }
+          mainEl.style.setProperty("--tabx", String(v));
         }
         function tabTouchEnd(e) {
           if (!tabTouch) { return; }
+          var wasActive = tabTouch.active;
           var t = e.changedTouches[0];
           var dx = t.clientX - tabTouch.x;
           var dy = t.clientY - tabTouch.y;
           tabTouch = null;
-          if (Math.abs(dx) < 20 || Math.abs(dx) < Math.abs(dy) * 1.05) { return; }
+          if (!wasActive) {
+            /* no move ever took the drag: judge the flick
+               on release alone, exactly as before. */
+            if (Math.abs(dx) < 20 || Math.abs(dx) < Math.abs(dy) * 1.05) { return; }
+            suppressClick = true;
+            window.setTimeout(function () { suppressClick = false; }, 250);
+            setSelectTab(dx < 0 ? "profile" : "characters");
+            return;
+          }
+          /* a followed drag suppresses the click its own
+             release would otherwise fire on the thumbnail
+             under the finger, whether it switches or not. */
           suppressClick = true;
           window.setTimeout(function () { suppressClick = false; }, 250);
-          setSelectTab(dx < 0 ? "profile" : "characters");
+          var meets = Math.abs(dx) >= 20 && Math.abs(dx) >= Math.abs(dy) * 1.05;
+          /* hand over to the .30s transition from the
+             dragged position: the dragging class (which
+             held the transition off) comes off first, the
+             target tab is set, and only then is the inline
+             --tabx dropped, so the switch animates from
+             where the finger left the columns — and when
+             there is no switch, dropping the inline value
+             alone animates the followed amount back. */
+          mainEl.classList.remove("tab-dragging");
+          if (meets) { setSelectTab(dx < 0 ? "profile" : "characters"); }
+          mainEl.style.removeProperty("--tabx");
         }
-        function tabTouchCancel() { tabTouch = null; }
+        function tabTouchCancel() {
+          if (!tabTouch) { return; }
+          var wasActive = tabTouch.active;
+          tabTouch = null;
+          if (!wasActive) { return; }
+          mainEl.classList.remove("tab-dragging");
+          mainEl.style.removeProperty("--tabx");
+        }
         if (thumbLayerEl) {
           thumbLayerEl.addEventListener("touchstart", tabTouchStart, { passive: true });
+          thumbLayerEl.addEventListener("touchmove", tabTouchMove, { passive: true });
           thumbLayerEl.addEventListener("touchend", tabTouchEnd, { passive: true });
           thumbLayerEl.addEventListener("touchcancel", tabTouchCancel, { passive: true });
         }
         if (profileLayer) {
           profileLayer.addEventListener("touchstart", tabTouchStart, { passive: true });
+          profileLayer.addEventListener("touchmove", tabTouchMove, { passive: true });
           profileLayer.addEventListener("touchend", tabTouchEnd, { passive: true });
           profileLayer.addEventListener("touchcancel", tabTouchCancel, { passive: true });
         }
