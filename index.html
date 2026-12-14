@@ -200,14 +200,15 @@
       /* the tab switch's speed (owner, 2026-12-14, final
          word): the CHARACTERS ⇔ PROFILE slide was .30s on
          a quick-out curve and read as far too fast, then
-         1.1s on the heavy curve read as too heavy — it now
-         takes .7s, midway between the two, on the page's
+         1.1s on the heavy curve read as too heavy, then a
+         midway setting still read a touch heavy — it now
+         takes .55s, a little lighter again, on the page's
          luxury curve, the same cubic-bezier(.65, 0, .15, 1)
          as the 1.4s Enter slide, at every width. A drag's
          release and return ride this same transition (the
          dragging classes hold it off only while the finger
          is down), so they lighten with it. */
-      main { --p: 0; --tabx: 0; transition: --p 1.4s cubic-bezier(.65, 0, .15, 1), --tabx .7s cubic-bezier(.65, 0, .15, 1); overflow-x: clip; }
+      main { --p: 0; --tabx: 0; transition: --p 1.4s cubic-bezier(.65, 0, .15, 1), --tabx .55s cubic-bezier(.65, 0, .15, 1); overflow-x: clip; }
       .panel {
         position: fixed; inset: 0;
         display: none;
@@ -380,36 +381,58 @@
          the drag's run so its column can follow the
          finger in from the right alongside the thumbnail
          column following it out to the left. On release
-         the class comes off first, so the existing .7s
+         the class comes off first, so the existing .55s
          --tabx transition carries the columns from the
          dragged position to the landing (the other tab,
          or back to the tab they started from). */
       main.tab-dragging { transition: none; -webkit-user-select: none; user-select: none; }
       main.tab-dragging .profile-layer { visibility: visible; transition-delay: 0s; }
-      /* while the tab switch is in flight — a drag on the
-         column, or the .7s slide that follows its release
-         or a tab button's click — the shared title stands
-         down (owner's report, 2026-12-14): the columns
-         slide a full screen width, so mid-switch they cross
-         the black column the small title rests in, and the
-         title, painted above the flow column, stood on the
-         passing rows — its shrunken lines and the red rule
-         under them colliding with a character's name (the
-         report's screenshot caught it over the third row).
-         The script holds .tab-switching on <main> from the
-         moment a drag takes hold or a switch is set until
-         the slide has landed (see the tab block in the
-         script); this rule fades the whole title block —
-         the title and the red rule in .hero-under alike —
-         out for exactly that span, on the title block's own
-         .18s fade (see .top-copy below), and it fades back
-         in place at rest, on either tab. The Enter move is
-         not involved: --tabx never leaves 0 there and the
-         class is never set, so the title keeps gliding
-         between the top and select screens as the shared
-         element it has always been. */
-      main.tab-dragging .top-copy,
-      main.tab-switching .top-copy { opacity: 0; }
+      /* while a tab switch is in flight — a drag on the
+         column, or the slide that follows its release or
+         a tab button's click — the select screen's left
+         band stands as a black layer OVER the sliding
+         columns (owner's report, 2026-12-14, second
+         pass): the band is the strip the small title
+         rests in, and its look must not change at all
+         while the switch runs — the title, the red rule
+         under it and the black ground stay exactly where
+         they stand, and the thumbnail column and the
+         profile layer slide UNDER the band, passing
+         beneath its right edge on the way out and
+         emerging from under it on the way back. An
+         earlier pass faded the whole title block out for
+         the switch's span instead; the owner asked for
+         the layer, not the fade, so the title now stays
+         up, untouched, throughout. The script holds
+         .tab-switching on <main> from the moment a drag
+         takes hold or a switch is set until the slide
+         has landed (see the tab block in the script),
+         and .tab-dragging marks the drag itself; the
+         rules below key on both. The band itself is
+         .top-band (see its rule below): a child of the
+         top panel, so it can cover the columns only if
+         the panel as a whole is lifted above them for
+         the switch's span — hence the panel's z-index
+         here. Lifted, the panel's own grounds would
+         black the columns out, so for exactly this span
+         its background and the select scene's are
+         transparent: in the column's region the columns
+         show through the panel untouched, and in the
+         band's region the opaque .top-band is the black.
+         The head strip (z-index 3, later in the
+         document) and the scroll hints (z-index 4) stay
+         above the lifted panel, exactly as at rest. The
+         Enter move is not involved: --tabx never leaves
+         0 there and the classes are never set, so the
+         title keeps gliding between the top and select
+         screens as the shared element it has always
+         been. */
+      main.tab-dragging .panel-top,
+      main.tab-switching .panel-top { z-index: 3; background: transparent; }
+      main.tab-dragging .scene-select,
+      main.tab-switching .scene-select { background: transparent; }
+      main.tab-dragging .top-band,
+      main.tab-switching .top-band { visibility: visible; }
       /* photo layer: fixed to the left edge of the panel,
          the full height of the viewport and no more — above
          and below it the screen stays the root's black. The
@@ -531,6 +554,36 @@
           rgba(10, 10, 12, .91) min(53.8svh, 43vw), rgba(10, 10, 12, .98) min(56.9svh, 45.5vw),
           rgba(10, 10, 12, 1) min(58.7svh, 47vw));
       }
+      /* the select screen's left band as a layer of its
+         own (owner, 2026-12-14): an opaque black strip
+         standing over the band region — from the screen's
+         left edge to the select column's left edge, at
+         every width exactly the width the thumbnail
+         column's own left offset gives it (the phone
+         column starts at 20vw; on wide screens the
+         centred stage's formula). It is a child of this
+         panel, between the shade and the title block in
+         paint order — z-index 2, the title block's own
+         level, but earlier in the document, so the title
+         and its red rule paint above it — and it is
+         hidden at rest: it stands up only while a tab
+         switch is in flight, when the panel is lifted
+         above the sliding columns (see the
+         tab-switching rules above), and there it is the
+         black the columns slide under. The band's look
+         never changes: at rest the same strip of black
+         is the entered panel's own ground, with the
+         title resting on it exactly as it rests on this
+         layer during a switch. */
+      .top-band {
+        position: absolute; left: 0; top: 0; bottom: 0; z-index: 2;
+        width: calc(100vw - var(--sw) + 24px);
+        background: var(--bg);
+        visibility: hidden; pointer-events: none;
+      }
+      @media (min-width: 820px) { .top-band { width: calc(100vw - var(--sw) + 48px); } }
+      @media (min-width: 860px) { .top-band { width: calc(var(--cx) + var(--stage-w) - var(--sw) + 48px); } }
+      @media (max-width: 859px) { .top-band { width: 20vw; } }
       /* title block: sits OUTSIDE the sliding track so it never leaves
          the screen. Home state: left edge at 42.9% of the screen width,
          which puts the left edge of the second A of "AYA'S" at the
@@ -752,7 +805,7 @@
         letter-spacing: .5em; text-transform: uppercase;
         color: var(--gray-soft);
         padding: 0; margin: 0;
-        transition: color .7s cubic-bezier(.65, 0, .15, 1);
+        transition: color .55s cubic-bezier(.65, 0, .15, 1);
       }
       .select-tab.is-active { color: var(--ink); }
       .select-tab-ind {
@@ -763,9 +816,9 @@
         top: calc(var(--list-top) - 15px);
         background: var(--red); opacity: .85; pointer-events: none;
         /* the indicator travels with the switch itself:
-           the same .7s on the same heavy curve as --tabx
+           the same .55s on the same heavy curve as --tabx
            (see the main rule), at every width. */
-        transition: left .7s cubic-bezier(.65,0,.15,1), width .7s cubic-bezier(.65,0,.15,1);
+        transition: left .55s cubic-bezier(.65,0,.15,1), width .55s cubic-bezier(.65,0,.15,1);
       }
       /* on phones the two tabs share the narrow column:
          a step smaller and tighter-tracked, so both words
@@ -983,7 +1036,7 @@
          this layer rests one column-width to the right,
          transparent; as --tabx runs to 1 it slides in while
          the thumbnail column slides out to the left by the
-         same amount, both on the tab switch's .7s luxury
+         same amount, both on the tab switch's .55s luxury
          easing, and its opacity also follows the Enter
          move's --p ramp, so it arrives and leaves with the
          select screen itself, never standing on the top
@@ -3026,6 +3079,12 @@
              own children, under the sliding track. -->
         <div class="top-photo"><img src="photos/e43f139373d54eab.jpg" alt="窓辺の光の中に立つトトリの着ぐるみ（『トトリのアトリエ』）" width="1400" height="2100" /></div>
         <div class="top-shade" aria-hidden="true"></div>
+        <!-- the left band's black layer (see .top-band in
+             the stylesheet): hidden at rest, it stands over
+             the band while a CHARACTERS ⇔ PROFILE switch is
+             in flight, and the sliding columns pass under
+             it. The title block below paints above it. -->
+        <div class="top-band" aria-hidden="true"></div>
 
         <div class="top-track">
           <div class="scene scene-home" id="scene-home"></div>
@@ -3548,32 +3607,33 @@
           tabInd.style.left = btn.offsetLeft + "px";
           tabInd.style.width = Math.max(0, btn.offsetWidth - ls) + "px";
         }
-        /* while a tab switch is in flight the shared
-           title stands down (owner's report, 2026-12-14;
-           see the .tab-switching rule in the stylesheet):
-           holdTabTitle raises the class the moment a drag
-           takes hold or a switch is set, and
-           releaseTabTitle starts the countdown that lifts
-           it once the .7s slide has landed — a touch later
-           than the slide itself, so the title's own .18s
-           fade back never begins over a column still in
-           transit. A drag that is still being held never
-           starts the countdown: the end and cancel handlers
-           below are its only callers besides setSelectTab. */
+        /* while a tab switch is in flight the select
+           screen's left band stands as a black layer over
+           the sliding columns (owner's report, 2026-12-14;
+           see the .tab-switching rules in the stylesheet):
+           holdTabBand raises the class the moment a drag
+           takes hold or a switch is set, and releaseTabBand
+           starts the countdown that lifts it once the slide
+           has landed — a touch later than the slide itself,
+           so the layer never drops while a column is still
+           in transit beneath the band. A drag that is still
+           being held never starts the countdown: the end
+           and cancel handlers below are its only callers
+           besides setSelectTab. */
         var tabSwitchTimer = 0;
-        function holdTabTitle() { mainEl.classList.add("tab-switching"); }
-        function releaseTabTitle() {
+        function holdTabBand() { mainEl.classList.add("tab-switching"); }
+        function releaseTabBand() {
           window.clearTimeout(tabSwitchTimer);
           tabSwitchTimer = window.setTimeout(function () {
             mainEl.classList.remove("tab-switching");
-          }, 760);
+          }, 610);
         }
         function setSelectTab(name) {
           if (name !== "profile" && name !== "characters") { return; }
           if (name === selectTab) { placeTabIndicator(); return; }
           selectTab = name;
-          holdTabTitle();
-          releaseTabTitle();
+          holdTabBand();
+          releaseTabBand();
           var prof = name === "profile";
           mainEl.classList.toggle("tab-profile", prof);
           tabCharsBtn.classList.toggle("is-active", !prof);
@@ -3597,7 +3657,7 @@
            never enough to travel with it outright. On
            release the inline value is dropped after the
            tab-dragging class comes off, so the existing
-           .7s --tabx transition takes over from exactly
+           .55s --tabx transition takes over from exactly
            the dragged position: to the other tab when the
            flick is judged a switch (the same judgement as
            before — 20px of travel, horizontally dominant),
@@ -3666,7 +3726,7 @@
             if (!toward) { return; }
             tabTouch.active = true;
             mainEl.classList.add("tab-dragging");
-            holdTabTitle();
+            holdTabBand();
           }
           var w = window.innerWidth || 360;
           var v = tabTouch.base - (dx / w) * TAB_FOLLOW;
@@ -3696,7 +3756,7 @@
           suppressClick = true;
           window.setTimeout(function () { suppressClick = false; }, 250);
           var meets = Math.abs(dx) >= 20 && Math.abs(dx) >= Math.abs(dy) * 1.05;
-          /* hand over to the .7s transition from the
+          /* hand over to the .55s transition from the
              dragged position: the dragging class (which
              held the transition off) comes off first, the
              target tab is set, and only then is the inline
@@ -3706,7 +3766,7 @@
              alone animates the followed amount back. */
           mainEl.classList.remove("tab-dragging");
           if (meets) { setSelectTab(dx < 0 ? "profile" : "characters"); }
-          releaseTabTitle();
+          releaseTabBand();
           mainEl.style.removeProperty("--tabx");
         }
         function tabTouchCancel() {
@@ -3715,7 +3775,7 @@
           tabTouch = null;
           if (!wasActive) { return; }
           mainEl.classList.remove("tab-dragging");
-          releaseTabTitle();
+          releaseTabBand();
           mainEl.style.removeProperty("--tabx");
         }
         if (thumbLayerEl) {
@@ -3753,7 +3813,7 @@
            pointer-transparent head strip above all. The follow
            fraction, the release judgement and the click
            suppression are the touch flick's own, and the
-           release hands over to the same .7s --tabx
+           release hands over to the same .55s --tabx
            transition, so a mouse drag lands exactly as a
            finger flick does. */
         var tabMouse = null;
@@ -3782,7 +3842,7 @@
             if (!toward) { return; }
             tabMouse.active = true;
             mainEl.classList.add("tab-dragging");
-            holdTabTitle();
+            holdTabBand();
           }
           e.preventDefault();
           var w = window.innerWidth || 360;
@@ -3811,7 +3871,7 @@
           var meets = Math.abs(dx) >= 20 && Math.abs(dx) >= Math.abs(dy) * 1.05;
           mainEl.classList.remove("tab-dragging");
           if (meets) { setSelectTab(dx < 0 ? "profile" : "characters"); }
-          releaseTabTitle();
+          releaseTabBand();
           mainEl.style.removeProperty("--tabx");
         }
         function tabMouseCancel(e) {
@@ -3820,7 +3880,7 @@
           tabMouse = null;
           if (!wasActive) { return; }
           mainEl.classList.remove("tab-dragging");
-          releaseTabTitle();
+          releaseTabBand();
           mainEl.style.removeProperty("--tabx");
         }
         if (thumbLayerEl) { thumbLayerEl.addEventListener("pointerdown", tabMouseStart); }
@@ -6996,8 +7056,9 @@
            shape as the albums.json ledger the gallery plan is
            built on. Event names, dates and photo counts exist
            only as data and are never shown: an album is chosen
-           by its cover alone. Tsukasa's and Hifumi's albums
-           are the real ones (owner, 2026-12-13): one album
+           by its cover alone. Tsukasa's, Hifumi's and
+           Yoshiko's albums are the real ones (owner,
+           2026-12-13; Yoshiko's added 2026-12-14): one album
            per date, the newest date first, their photographs
            under photos/ named by date with a three-digit
            sequence from 001, and each album's cover its
@@ -7006,9 +7067,12 @@
            plain path string — Tsukasa's is the last item of
            her 2025_1202 album; Hifumi's are items 062–064
            of 2025_1109 and items 021 and 027 of 2024_1117.
-           The other characters' albums are still samples,
-           each cover one of the character's existing
-           photographs. */
+           Yoshiko's albums hold no videos: 4 albums, 105
+           photographs in all (2025_0308: 5, 2020_0626: 35,
+           2019_0623: 25, 2019_0512: 40), every item a plain
+           photograph. The other characters' albums are
+           still samples, each cover one of the character's
+           existing photographs. */
         var ALBUMS = (function () {
           function build(covers) {
             var photos = covers.map(function (c) { return c[0]; });
@@ -7098,10 +7162,34 @@
               return { cover: photos[0], pos: "50% 20%", photos: photos };
             });
           }
+          function yoshikoAlbums() {
+            /* Yoshiko's real albums (owner, 2026-12-14):
+               one album per date, the newest date first,
+               the same file layout as Tsukasa's and
+               Hifumi's — 4 albums, 105 photographs in
+               all (2025_0308: 5, 2020_0626: 35,
+               2019_0623: 25, 2019_0512: 40), with no
+               videos: every item is a plain photograph. */
+            var spec = [
+              ["2025_0308", 5],
+              ["2020_0626", 35],
+              ["2019_0623", 25],
+              ["2019_0512", 40]
+            ];
+            return spec.map(function (s) {
+              var photos = [];
+              var i, base;
+              for (i = 1; i <= s[1]; i++) {
+                base = "photos/yoshiko-" + s[0] + "-" + pad3(i);
+                photos.push(base + ".jpg");
+              }
+              return { cover: photos[0], pos: "50% 20%", photos: photos };
+            });
+          }
           return {
             tsukasa: tsukasaAlbums(),
             hifumi: hifumiAlbums(),
-            yoshiko: build(pair("photos/4e407769776a05d2.jpg", "photos/4cef28a95b18aedc.jpg")),
+            yoshiko: yoshikoAlbums(),
             koyane: build([
               ["photos/e507bdd838cacf13.jpg", "50% 20%"], ["photos/e507bdd838cacf13.jpg", "50% 24%"],
               ["photos/e507bdd838cacf13.jpg", "50% 20%"], ["photos/e507bdd838cacf13.jpg", "50% 28%"],
