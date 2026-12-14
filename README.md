@@ -20,3 +20,4 @@
 
 AIエージェント向けの確定仕様は [AGENTS.md](AGENTS.md) を参照してください。
 制作経緯は my-apps リポジトリの `artifacts/aya-archive/制作記録.md` に記録しています。
+
