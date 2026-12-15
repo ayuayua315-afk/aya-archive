@@ -3308,6 +3308,25 @@
          settle). */
       html[data-lang="zh"] .char-name { font-family: "Noto Serif Display", "Cormorant Garamond", "Noto Serif SC", serif; font-weight: 300; }
       html[data-lang="zh"] .char-work { font-family: "Noto Serif Display", "Cormorant Garamond", "Noto Serif SC", serif; font-weight: 200; }
+      /* English names and work titles stand heavier
+         (owner, 2026-12-16): the shared fine register
+         reads too thin in Latin alone — Noto Serif
+         Display's hairline strokes all but vanish at
+         the names' and titles' sizes, where kanji at
+         the same weights still carry their stroke
+         density — so under EN (html[data-lang="en"])
+         the names and work titles, and only those,
+         step up two weights: names 300 to 500, work
+         titles 200 to 400, keeping the one-step gap
+         between them. The face is the same Display
+         serif, the sizes are untouched (the EN phone
+         name basis stays 1rem), and JP / 中文 keep the
+         fine register above exactly as they were. The
+         title, the CHARACTERS / PROFILE headings and
+         the Enter button are not names or work titles
+         and stay untouched, as before. */
+      html[data-lang="en"] .char-name { font-weight: 500; }
+      html[data-lang="en"] .char-work { font-weight: 400; }
       html[data-lang="zh"] #profileLayer .profile-tab-about p,
       html[data-lang="zh"] #panel-profile .two-col > div:first-child p { font-family: "Noto Sans Display", "Noto Sans SC", sans-serif; }
       .char-name svg.tx { display: none; }
