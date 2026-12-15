@@ -3091,6 +3091,246 @@
         }
       }
       /* ================= end of TOP TITLE ANIMATION ================= */
+
+      /* ================= LANDSCAPE PHONES (owner, 2026-12-15, plan B) =================
+         A phone turned sideways gets the PHONE layout — the
+         same layout the portrait phone has — fitted to the
+         landscape height, with every text size exactly the
+         portrait phone's. Nothing here is a new design: the
+         rules below are the max-width: 859px phone rules
+         themselves, restated inside this one query so they
+         also win on a landscape phone whose WIDTH crosses
+         the 820px / 860px lines into the wide-screen rules
+         (a landscape phone is 740–980px wide, which is what
+         used to break it: the desktop stage, the centred
+         columns and the svh-priced rows all took over at
+         once). The block stands last in the stylesheet, so
+         its rules win every tie against the wide-screen
+         rules above. Portrait phones never match the query
+         and keep the original phone rules untouched;
+         tablets and desktops never match it either (their
+         landscape height is far above 500px), so their
+         rendering is exactly as before. The script's
+         phoneMq carries this same query, so the touch
+         behaviours switch together with the layout.
+         Two kinds of adjustment only:
+         (1) measures priced in vw that set TYPE sizes are
+         re-priced in svh — on a turned phone the height
+         is the portrait width, so 6.2svh is the portrait
+         phone's 6.2vw to the pixel, while 6.2vw would
+         grow the type with the widened screen;
+         (2) the few places where the portrait phone's
+         geometry assumed a screen narrower than the
+         photograph layer or taller than ~500px (the top
+         photograph's shift, the album band's reservation,
+         the thumbnail rows' height) are re-fitted to the
+         landscape height, as the plan allows: photograph
+         crops and margin ratios may differ from portrait,
+         the layout and the type sizes may not. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        :root {
+          /* the phone measures, exactly as the phone :root
+             rule gives them */
+          --list-top: 73px; --list-gap: 9px;
+          --row-h: calc((var(--stable-h) - 146px) / 5);
+          /* the album band's reservation, re-fitted: the
+             portrait phone reserves 300px of an 800px+
+             screen; here the whole screen is ~400px tall,
+             so the band takes 176px and the character
+             page's fixed header keeps the rest */
+          --album-h: 176px;
+        }
+        .panel { padding: 28px 24px; padding-bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .panel-top { padding: 0; }
+        .top-band { width: 20vw; }
+
+        /* ---------- top screen ----------
+           The photograph layer (the viewport's height at
+           the photo's own 2:3) is NARROWER than this
+           screen, so the portrait phone's -18% shift —
+           which cuts the layer's left because in portrait
+           the layer is wider than the screen — has
+           nothing to cut here: the layer stands unshifted
+           at the left edge, the whole frame on show, and
+           leaves by the panel's one full-width shift. The
+           shade keeps the wide-screen gradient, whose
+           stops are priced in svh (the portrait-equivalent
+           measure): it reaches solid black at 58.7svh,
+           before the photograph's right edge, and it
+           travels with the photograph by the same shift,
+           so its stops keep their places over the frame
+           for the whole Enter move. */
+        .top-photo { transform: translateX(calc(var(--p, 0) * -1 * (100vw + 48px))); }
+        .top-shade {
+          transform: translateX(calc(var(--p, 0) * -1 * (100vw + 48px)));
+          background: linear-gradient(90deg,
+            rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, 0) min(31.6svh, 25.3vw),
+            rgba(10, 10, 12, .03) min(33.9svh, 27.1vw), rgba(10, 10, 12, .11) min(37.1svh, 29.6vw),
+            rgba(10, 10, 12, .25) min(40.2svh, 32.2vw), rgba(10, 10, 12, .44) min(43.4svh, 34.7vw),
+            rgba(10, 10, 12, .62) min(47svh, 37.6vw), rgba(10, 10, 12, .79) min(50.2svh, 40.1vw),
+            rgba(10, 10, 12, .91) min(53.8svh, 43vw), rgba(10, 10, 12, .98) min(56.9svh, 45.5vw),
+            rgba(10, 10, 12, 1) min(58.7svh, 47vw));
+        }
+        .top-copy {
+          left: calc(57% + (16px - 57%) * var(--p, 0));
+          right: calc(80vw * var(--p, 0));
+          top: calc(var(--stable-h) / 2);
+          transform: translateY(-50%);
+          padding-right: 14px;
+        }
+        main.entered .top-copy { right: calc(80vw * var(--p, 0)); padding-right: 8px; }
+        .title-hit { left: -12px; right: -8px; top: -14px; bottom: -14px; }
+        /* the title's size in svh: exactly the portrait
+           phone's size (see the block's head note) */
+        h1 {
+          font-size: calc(clamp(1.3rem, 6.2svh, 1.8rem) + (.60rem - clamp(1.3rem, 6.2svh, 1.8rem)) * var(--p, 0));
+          letter-spacing: calc(.12em - .10em * var(--p, 0));
+        }
+        .hero-rule { margin: calc(14px - 2px * var(--p, 0)) 0 calc(22px - 8px * var(--p, 0)); }
+        .hero-cta { flex-direction: column; gap: 10px;
+          opacity: clamp(0, calc(1 - var(--p, 0) * 2.6), 1);
+          max-height: calc(64px * clamp(0, calc(1 - var(--p, 0) * 2.6), 1));
+        }
+        .hero-cta .btn { width: 100%; padding: 10px 6px; font-size: .66rem; letter-spacing: .06em; white-space: nowrap; }
+        .top-track { width: 200vw; transform: translateX(calc(var(--p, 0) * -100vw)); }
+        .scene-select {
+          flex: 0 0 100vw; opacity: 1;
+          padding: 28px 18px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 20vw;
+          transition: visibility 0s linear 1.35s;
+        }
+        main.entered .scene-select { transition-delay: 0s; }
+
+        /* ---------- select screen (CHARACTERS / PROFILE) ---------- */
+        .select-head-fixed {
+          left: 0; width: 100vw;
+          transform: translateX(calc((1 - var(--p, 0)) * 100vw));
+          padding: 28px 18px 12px 20vw;
+          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear 1.35s;
+        }
+        main.entered .select-head-fixed { transition-delay: 0s; }
+        .select-head-fixed::after { left: 20vw; right: 18px; }
+        .select-tabs { gap: 20px; }
+        .select-tab { font-size: .95rem; letter-spacing: .34em; }
+        .scroll-hint { left: 20vw; width: 80vw; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); translate: calc((1 - var(--p, 0)) * 100vw) 0; }
+        .scroll-hint-btn { width: 38px; height: 38px; min-height: 38px; }
+        .thumb-layer {
+          margin-left: 20vw; width: calc(80vw - 18px);
+          transform: translateX(calc((1 - var(--p, 0)) * 100vw - var(--tabx, 0) * 100vw));
+          opacity: clamp(0, calc((var(--p, 0) - .30) * 2.6), 1); transition: visibility 0s linear 1.35s;
+        }
+        /* the rows keep a portrait-like height and the
+           photograph window starts a touch further right:
+           at the portrait 92px floor the widened column
+           would stretch the window past 3:1, and the
+           cover crop of the face region (see thumbRegion
+           in the script) could then reach the face. At
+           138px tall with the window on the 54% line the
+           window stays inside the ~2.45:1 shape the face
+           framing is proved at on wide screens, so the
+           whole face holds here exactly as it does there.
+           The list simply scrolls sooner — the layout,
+           the type and the crop rule are unchanged. */
+        .thumb-list li { min-height: 138px; }
+        .thumb { gap: 7px; padding: 8px 16px; --imgleft: 54%; --tname-fs: 1.12rem; --twork-fs: .66rem; }
+        .profile-layer {
+          left: 20vw; width: calc(80vw - 18px);
+          padding: 14px 16px calc(32px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          transform: translateX(calc((1 - var(--p, 0)) * 100vw + (1 - var(--tabx, 0)) * (100% + 32px)));
+        }
+
+        /* ---------- character page ----------
+           The phone arrangement entire: name column left,
+           photograph right, the first screenful a fixed
+           header, the album list the page's one scroller
+           below it. The header's height cap is re-priced
+           in svh (the portrait cap, 83.4vw, is 83.4% of
+           the portrait WIDTH — on a turned phone that
+           measure is its height), and the wide-screen
+           portrait frame (aspect-ratio, max-width, the
+           right margin) is stood down, exactly as the
+           phone rules stand it down. */
+        .panel-chars {
+          overflow-y: hidden; overflow-x: hidden;
+          overscroll-behavior: none;
+          touch-action: pan-y;
+          scrollbar-width: none;
+          padding: 12px 0 0;
+        }
+        .panel-chars::-webkit-scrollbar { width: 0; height: 0; }
+        .char-stage { flex: 1 1 auto; min-height: 0; width: 100%; }
+        .char-view {
+          flex-direction: row;
+          position: relative; inset: auto;
+          flex-wrap: wrap; align-items: flex-start;
+          align-content: flex-start;
+          height: 100%; padding-bottom: 0;
+          --top-h: min(var(--stable-h) - var(--album-h) - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)), calc(83.4svh - 26px));
+        }
+        .char-visual {
+          flex: 1.25 1 0; order: 2; touch-action: none;
+          aspect-ratio: auto; max-width: none; margin-right: 0;
+        }
+        .char-visual::after {
+          inset: calc(10px + var(--fm-t, 0px)) calc(10px + var(--fm-r, 0px)) calc(10px + var(--fm-b, 0px)) calc(10px + var(--fm-l, 0px));
+        }
+        .char-visual img { max-width: none; pointer-events: none; touch-action: none; }
+        .char-side { flex: 1 1 0; order: 1; min-width: 0; touch-action: none; padding: 18px 14px; padding-bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .char-info { justify-content: center; align-items: center; }
+        /* the name's size in svh: the portrait phone's
+           5.6vw, un-grown by the wider screen */
+        .char-name { font-size: clamp(1.25rem, 5.6svh, 1.6rem); letter-spacing: .10em; }
+        .char-rule { margin: 14px 0 12px; }
+        .char-work { font-size: .8rem; width: var(--ww-m, var(--ww-wm, var(--ww-d))); }
+        .panel-head h2 { font-size: clamp(1.4rem, 3.4svh, 2rem); }
+        .char-side, .char-visual { position: relative; top: auto; right: auto; left: auto; height: var(--top-h); }
+        .album-list {
+          position: relative; inset: auto; flex: 0 0 100%;
+          order: 3;
+          width: 100%;
+          height: calc(100% - var(--top-h));
+          overflow: hidden;
+          padding-top: 0; padding-bottom: 0;
+          touch-action: pan-y;
+        }
+        .album-head { padding: 6px 14px 6px; }
+        .album-rows { overflow-y: auto; overflow-x: hidden; flex: 1 1 auto; min-height: 0; padding: 0 14px; padding-bottom: calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .album-hint { width: 38px; height: 38px; min-height: 38px; }
+        .album-hint-up { top: 48px; }
+        .album-hint-down { bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+
+        /* ---------- album grid and single photograph ----------
+           Three across, inset from the edges, the head a
+           margin alone — the phone grid, not the wide
+           screen's centred five-across column; the single
+           photograph keeps its phone head gradient and
+           full-size video, and the desktop prev / next
+           circles stay away (the swipe is the way here,
+           as on the portrait phone). The paging gap is
+           priced in svh so it too keeps its portrait
+           measure. */
+        .av-head { min-height: calc(84px + env(safe-area-inset-top, 0px)); }
+        .av-grid {
+          grid-template-columns: repeat(3, 1fr); gap: 3px;
+          width: auto; max-width: none; margin: 0;
+          padding-left: 28px; padding-right: 28px;
+          padding-bottom: calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        }
+        .av-cell { height: calc((100cqw - 6px) * 4 / 9); }
+        .pv-head { background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 100%); }
+        .pv-track { gap: clamp(20px, 7svh, 44px); }
+        .pv-slide video { width: 100%; height: 100%; }
+        .pv-nav { display: none; }
+
+        /* ---------- the gallery / profile panels keep
+           their phone form as well ---------- */
+        .gal-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+        .two-col { grid-template-columns: 1fr; gap: 28px; align-content: start; overflow-y: auto; }
+        .sns-buttons { gap: 16px; }
+        .sns-icon { width: 54px; height: 54px; border-radius: 15px; }
+        .link-list .sns { min-width: 6.4em; font-size: .88rem; }
+        .link-list .handle { font-size: .74rem; }
+      }
+      /* ================= end of LANDSCAPE PHONES ================= */
     </style>
     <script>
       /* Reload restore, marked before anything can paint:
@@ -3997,7 +4237,15 @@
         var currentP = 0; /* the --p value currently on screen */
         var animId = null;
         var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-        var phoneMq = window.matchMedia("(max-width: 859px)");
+        /* "phone" for every behaviour below: a portrait
+           phone by width, or a phone turned sideways —
+           the landscape query is the stylesheet's
+           LANDSCAPE PHONES block's own, so the touch
+           behaviours (the Enter drag, the return swipe,
+           the phone photo fit) switch together with the
+           phone layout that block applies. Wider or
+           taller screens never match either arm. */
+        var phoneMq = window.matchMedia("(max-width: 859px), (orientation: landscape) and (max-height: 500px)");
         function readComputedP() {
           var v = parseFloat(window.getComputedStyle(mainEl).getPropertyValue("--p"));
           return isNaN(v) ? (mainEl.classList.contains("entered") ? 1 : 0) : Math.min(1, Math.max(0, v));
