@@ -1943,6 +1943,13 @@
          the overhang — and the global img max-width must
          not pull it back to the area's width. */
       #char-hifumi .char-visual img { max-width: none; }
+      /* the photograph itself answers a tap (phones) or a
+         click (wide screens) by opening alone in the
+         single-photograph view (see openCharPhoto in the
+         script): on wide screens the pointer says so. */
+      @media (min-width: 860px) {
+        .char-visual { cursor: pointer; }
+      }
       .char-visual .ph-label {
         font-family: "Cormorant Garamond", serif; font-size: .82rem; font-weight: 500;
         letter-spacing: .5em; text-transform: uppercase; color: var(--gray-soft);
@@ -8025,6 +8032,16 @@
           var swipeScroller = activeCharScroller();
           charSwipe = {
             x: e.touches[0].clientX, y: e.touches[0].clientY,
+            /* onPhoto: the touch began on the photograph's
+               region — a touch that stays a tap (it never
+               becomes a swipe or a scroll) and began there
+               opens the photograph (see the tap judgement
+               in endCharSwipe); t0now is that judgement's
+               clock. The photograph's element itself takes
+               no touch at phone widths (see the stylesheet),
+               so the target read here is the region. */
+            onPhoto: !!(e.target && e.target.closest && e.target.closest(".char-visual")),
+            t0now: performance.now(),
             baseX: baseX, baseY: baseY,
             /* dx / dy are the dragged elements' full
                offset — the base the glide back left them
@@ -8180,6 +8197,23 @@
           var wasActive = charSwipe.active;
           var s = charSwipe.s;
           var dx = charSwipe.dx, dy = charSwipe.dy;
+          /* the tap judgement's readings, taken before the
+             state goes: where the gesture began (on the
+             photograph's region or not), how far the finger
+             travelled end to end, and how long it stayed
+             down. A gesture the band's handlers built has
+             no onPhoto / t0now of its own — it also always
+             arrives engaged, so the judgement below never
+             reads these for it. */
+          var tapPhoto = !!charSwipe.onPhoto;
+          var tapTravel = 0;
+          var tapMs = 9999;
+          if (charSwipe.hist.length > 1) {
+            var th0 = charSwipe.hist[0];
+            var th1 = charSwipe.hist[charSwipe.hist.length - 1];
+            tapTravel = Math.sqrt((th1.x - th0.x) * (th1.x - th0.x) + (th1.y - th0.y) * (th1.y - th0.y));
+          }
+          if (charSwipe.t0now) { tapMs = performance.now() - charSwipe.t0now; }
           var vx = 0, vy = 0; /* finger velocity per axis, px per ms */
           if (charSwipe.hist.length > 1) {
             var h0 = charSwipe.hist[0];
@@ -8212,7 +8246,22 @@
             if (Math.abs(vy) > 0.15) { glideCharScroll(-vy); }
             return;
           }
-          if (!wasActive) { return; }
+          if (!wasActive) {
+            /* a tap on the photograph (owner, 2026-12-16):
+               a touch that never became a swipe or a
+               scroll — it travelled almost nowhere and
+               lifted quickly, on the single-photograph
+               view's own tap bars — and that began on the
+               photograph's region opens that photograph
+               alone in that view (see openCharPhoto). The
+               claim at the touch's start already saw to it
+               that no click follows this release, so the
+               opening is this judgement's alone. A tap
+               anywhere else on the page keeps answering
+               nothing, exactly as before. */
+            if (mode === "undecided" && tapPhoto && tapTravel < 10 && tapMs < 350) { openCharPhoto(currentCharName); }
+            return;
+          }
           suppressCharClick = true;
           window.setTimeout(function () { suppressCharClick = false; }, 350);
           var w = charPanel.clientWidth || window.innerWidth;
@@ -8272,6 +8321,21 @@
           if (!t || !t.closest) { return; }
           if (t.closest(".char-visual") || t.closest("button, a")) { return; }
           closeCharacters();
+        });
+        /* Wide screens: a click on the photograph itself
+           opens that photograph alone, in the album
+           photographs' own single view (owner, 2026-12-16)
+           — the desktop companion of the phone tap judged
+           in endCharSwipe. The click rule above has always
+           kept the photograph out of the click-back; this
+           is the behaviour it was being kept for. */
+        charPanel.addEventListener("click", function (e) {
+          if (phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { return; }
+          var t = e.target;
+          if (!t || !t.closest) { return; }
+          if (t.closest("button, a")) { return; }
+          if (!t.closest(".char-visual")) { return; }
+          openCharPhoto(currentCharName);
         });
         /* Wide screens: the wheel companion of the click
            rule above (owner, 2026-12-15) — a wheel rolled
@@ -9119,6 +9183,15 @@
         var photoPrevBtn = document.getElementById("photoPrev");
         var photoNextBtn = document.getElementById("photoNext");
         var pv = { photos: [], index: 0, charLabel: "", imgs: [], videos: [], slides: [] };
+        /* the character whose page photograph stands open
+           ALONE in the single view (see openCharPhoto):
+           that view was opened straight off the character
+           page, with no album grid beneath it, and its
+           closing flights land back on the photograph's
+           place on that page (see pvLandingRect). Null on
+           every ordinary album visit — opening a grid
+           clears it (see showAlbumGrid). */
+        var pvSolo = null;
         var zoom = { s: 1, x: 0, y: 0 };
         /* a photograph entry in a ledger's photos array is a
            plain path string; a video entry is an object with
@@ -9410,6 +9483,44 @@
             })(cells[i], i);
           }
         }
+        /* ---------- the character page's own photograph,
+           opened alone ----------
+           A tap (phones, judged in endCharSwipe) or a
+           click (wide screens) on a character page's
+           photograph opens that photograph alone in this
+           same single view (owner, 2026-12-16): the view
+           is fed a one-photograph set — the very file the
+           page itself shows — so its opening fade, its
+           chrome and its gestures are the album
+           photographs' own, untouched, and its closing
+           flights land back on the photograph's place on
+           the character page (see pvLandingRect) instead
+           of on a grid cell. The history ladder gets ONE
+           entry — the photograph rung pushed straight
+           onto the character page's own — so one step
+           back, the browser's or any of the view's own
+           ways back (which travel through history, see
+           closePhoto), returns to the character page:
+           there is no grid to step onto. noPush serves
+           the history handler's forward reopen, which
+           must not push again. */
+        function openCharPhoto(charName, noPush) {
+          if (!photoView) { return; }
+          var view = document.getElementById("char-" + charName);
+          var img = view ? view.querySelector(".char-visual img") : null;
+          if (!img) { return; }
+          var src = img.currentSrc || img.src || "";
+          if (!src) { return; }
+          avChar = charName;
+          avAlbum = null;
+          avAlbumIndex = -1;
+          pvSolo = charName;
+          pv.photos = [src];
+          var nameEl = view.querySelector(".char-name");
+          pv.charLabel = nameEl ? (nameEl.getAttribute("aria-label") || "") : "";
+          if (noPush) { showPhoto(0); }
+          else { openPhoto(0); }
+        }
         function openAlbum(charName, album, sourceEl) {
           if (!albumView || !album) { return; }
           var alreadyOpen = albumView.classList.contains("open");
@@ -9435,6 +9546,11 @@
         function showAlbumGrid(charName, album, openOpts) {
           if (!albumView || !album) { return; }
           avCloseCleanup();
+          /* a grid opening supersedes any character-page
+             photograph standing open alone (see
+             openCharPhoto): this visit is an album's now,
+             and its photographs' flights land on cells. */
+          pvSolo = null;
           var tapOpen = !!openOpts;
           var reduceOpen = false;
           try { reduceOpen = reduceMotion.matches; } catch (err) { reduceOpen = false; }
@@ -9771,6 +9887,12 @@
             } else if (avAlbum && avChar) {
               if (visual < 1) { showAlbumGrid(avChar, avAlbum); }
               if (target === 2) { showPhoto(typeof st.index === "number" ? st.index : pv.index); }
+            } else if (target === 2 && pvSolo && st && st.char === pvSolo
+                       && charPanel.classList.contains("active") && currentCharName === pvSolo) {
+              /* a character page photograph's own entry
+                 (see openCharPhoto): reopen it standing,
+                 with no push of its own. */
+              openCharPhoto(pvSolo, true);
             }
           } finally {
             avHistApplying = false;
@@ -11062,18 +11184,12 @@
           if (reducePv) { closePhoto(); window.setTimeout(pvDismissCleanup, 60); return; }
           if (pvReturnAnim) { return; }
           var media = pv.imgs[pv.index];
-          var cell = albumGrid ? albumGrid.children[pv.index] : null;
-          var pr = (media && cell && albumView && albumView.classList.contains("open")) ? pvRenderedRect(media) : null;
+          var pr = media ? pvRenderedRect(media) : null;
           if (!pr || !pr.width || !pr.height) { pvDismissCommitFade(dx, dy); return; }
           var startOpacity = parseFloat(media.style.opacity || "1");
           if (isNaN(startOpacity)) { startOpacity = 1; }
-          var gr = albumGrid.getBoundingClientRect();
-          var cr = cell.getBoundingClientRect();
-          if (cr.top < gr.top || cr.bottom > gr.bottom) {
-            albumGrid.scrollTop += (cr.top - gr.top) - (gr.height - cr.height) / 2;
-            cr = cell.getBoundingClientRect();
-          }
-          if (!cr.width || !cr.height) { pvDismissCommitFade(dx, dy); return; }
+          var cr = pvLandingRect();
+          if (!cr) { pvDismissCommitFade(dx, dy); return; }
           var entry = mediaItem(pv.photos[pv.index]);
           var src = "";
           if (media.tagName === "VIDEO") { src = media.poster || entry.poster || ""; }
@@ -11153,22 +11269,56 @@
           var media = pv.imgs[pv.index];
           if (media) { media.style.removeProperty("opacity"); }
         }
-        function closePhotoToGrid() {
-          if (!photoView || !photoView.classList.contains("open")) { return; }
-          if (pvReturnAnim) { return; }
-          var reduce = false;
-          try { reduce = reduceMotion.matches; } catch (err) { reduce = false; }
-          var media = pv.imgs[pv.index];
+        /* the rect the single view's closing flights land
+           on (owner, 2026-12-16): ordinarily the current
+           photograph's own cell in the album grid — the
+           cell scrolled into the grid's view first, as the
+           flights have always arranged — and, for a
+           photograph opened straight off a character page
+           (see openCharPhoto), the place that same
+           photograph stands on the character page itself:
+           its rendered rect there, clipped to the photo
+           area (Hifumi's page shows a crop of her wide
+           frame and her element box overhangs the area,
+           so her visible window is the intersection).
+           Null when no flight can be built, and each
+           caller falls back exactly as it always has. */
+        function pvLandingRect() {
+          if (pvSolo) {
+            var sview = document.getElementById("char-" + pvSolo);
+            var simg = sview ? sview.querySelector(".char-visual img") : null;
+            var svis = sview ? sview.querySelector(".char-visual") : null;
+            if (!simg || !svis) { return null; }
+            var rr = pvRenderedRect(simg);
+            if (!rr) { return null; }
+            var vr = svis.getBoundingClientRect();
+            var l = Math.max(rr.left, vr.left), tp = Math.max(rr.top, vr.top);
+            var r = Math.min(rr.left + rr.width, vr.left + vr.width);
+            var b = Math.min(rr.top + rr.height, vr.top + vr.height);
+            if (r - l <= 0 || b - tp <= 0) { return null; }
+            return { left: l, top: tp, width: r - l, height: b - tp };
+          }
           var cell = albumGrid ? albumGrid.children[pv.index] : null;
-          var pr = (!reduce && media && cell && albumView && albumView.classList.contains("open")) ? pvRenderedRect(media) : null;
-          if (!pr) { closePhoto(); return; }
+          if (!cell || !albumView || !albumView.classList.contains("open")) { return null; }
           var gr = albumGrid.getBoundingClientRect();
           var cr = cell.getBoundingClientRect();
           if (cr.top < gr.top || cr.bottom > gr.bottom) {
             albumGrid.scrollTop += (cr.top - gr.top) - (gr.height - cr.height) / 2;
             cr = cell.getBoundingClientRect();
           }
-          if (!cr.width || !cr.height) { closePhoto(); return; }
+          if (!cr.width || !cr.height) { return null; }
+          return { left: cr.left, top: cr.top, width: cr.width, height: cr.height };
+        }
+        function closePhotoToGrid() {
+          if (!photoView || !photoView.classList.contains("open")) { return; }
+          if (pvReturnAnim) { return; }
+          var reduce = false;
+          try { reduce = reduceMotion.matches; } catch (err) { reduce = false; }
+          var media = pv.imgs[pv.index];
+          var pr = (!reduce && media) ? pvRenderedRect(media) : null;
+          if (!pr) { closePhoto(); return; }
+          var cr = pvLandingRect();
+          if (!cr) { closePhoto(); return; }
           var entry = mediaItem(pv.photos[pv.index]);
           var src = "";
           if (media.tagName === "VIDEO") { src = media.poster || entry.poster || ""; }
