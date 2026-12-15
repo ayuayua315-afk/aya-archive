@@ -1305,6 +1305,22 @@
          --p-driven transform above. */
       .thumb { transition: scale .16s ease; }
       .thumb:active { scale: .97; }
+      /* the texts docked in a thumbnail are the character
+         page's own headings, visiting under a transform
+         (see placeThumbTexts in the script): WebKit draws
+         a text selection at the elements' untransformed
+         geometry, so a long-press on the docked texts
+         started a selection whose handles showed somewhere
+         else entirely — over another character's title, in
+         the owner's report. Selection and the touch
+         callout are therefore off inside the thumbnail
+         altogether; the same headings on the character
+         page, where they are not inside a .thumb, keep
+         their ordinary behaviour. */
+      .thumb, .thumb .char-name, .thumb .char-work {
+        -webkit-user-select: none; user-select: none;
+        -webkit-touch-callout: none;
+      }
       /* the work title's line breaks are chosen by the script
          (see planWorkTitle) — once, for the character page's
          column, and never again: short titles stay on one
@@ -4644,12 +4660,30 @@
           if (btnRect.width <= 0) { return; }
           var box = thumbBoxFor(S.btn);
           var r0 = thumbRegion(S.btn.getAttribute("data-char-link"), box, parseObjPos(S.thumbOp));
-          S.img.style.left = (r0.left - btnRect.left) + "px";
-          S.img.style.top = (r0.top - btnRect.top) + "px";
-          S.img.style.width = r0.width + "px";
-          S.img.style.height = r0.height + "px";
-          var relR = { left: r0.left - btnRect.left, top: r0.top - btnRect.top, width: r0.width, height: r0.height };
-          var relB = { left: box.left - btnRect.left, top: box.top - btnRect.top, width: box.width, height: box.height };
+          /* the rects above are measured as RENDERED, and
+             while the button is pressed it renders dipped
+             (the scale property, .thumb:active): every
+             difference and size in them is smaller than the
+             button's own geometry by that same factor. A
+             re-layout that lands mid-press — a scroll
+             settling the phone's viewport while the finger
+             is still down, above all — used to bake the
+             dipped measure into the resting rect, and the
+             photograph then stayed shifted left, a black
+             gap at its right, after the finger lifted. The
+             inline rect lives in the button's LOCAL
+             geometry, so the values written below are read
+             back out of the dip by the button's current
+             scale factor: at rest the factor is 1 and the
+             layout is exactly what it has always been. */
+          var dip = parseFloat(window.getComputedStyle(S.btn).scale);
+          var inv = (isFinite(dip) && dip > 0) ? 1 / dip : 1;
+          S.img.style.left = ((r0.left - btnRect.left) * inv) + "px";
+          S.img.style.top = ((r0.top - btnRect.top) * inv) + "px";
+          S.img.style.width = (r0.width * inv) + "px";
+          S.img.style.height = (r0.height * inv) + "px";
+          var relR = { left: (r0.left - btnRect.left) * inv, top: (r0.top - btnRect.top) * inv, width: r0.width * inv, height: r0.height * inv };
+          var relB = { left: (box.left - btnRect.left) * inv, top: (box.top - btnRect.top) * inv, width: box.width * inv, height: box.height * inv };
           var mask = maskAtThumb(relR, relB);
           S.img.style.webkitMaskImage = mask;
           S.img.style.maskImage = mask;
