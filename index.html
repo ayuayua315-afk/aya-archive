@@ -7414,6 +7414,50 @@
           if (t.closest(".char-visual") || t.closest("button, a")) { return; }
           closeCharacters();
         });
+        /* Wide screens: the wheel companion of the click
+           rule above (owner, 2026-12-15) — a wheel rolled
+           over the page's black ground scrolls the album
+           list, exactly as a wheel over the list itself
+           does. The list's box is only as wide as the info
+           column's content, so the black bands beside the
+           grid — the side column's padding stretches and
+           the rest of the page's black at the list's
+           height — belong to the page, not to the list's
+           scroller, and a wheel there reached nothing that
+           scrolls and died. So a wheel that lands on the
+           character page outside the rows themselves is
+           forwarded to the rows' own scroll position,
+           with line- and page-mode deltas read as the
+           rows' lines and pages — the same forwarding the
+           album contents view already gives its margins
+           (see that view's wheel rule below). A wheel over
+           the rows is left to the browser's native
+           scrolling, exactly as before; a wheel over the
+           photograph keeps its standing behaviour (nothing
+           scrolls there); and the list's scroll hints
+           follow on their own, since they read the rows'
+           scroll position. The click rule above is
+           untouched — the black ground still returns to
+           the selection — and phones are untouched, as
+           with the click rule. The album contents and
+           single-photograph views stand outside this
+           panel, so their wheels never reach this rule. */
+        charPanel.addEventListener("wheel", function (e) {
+          if (phoneMq.matches || morphBusy || !charPanel.classList.contains("active")) { return; }
+          var t = e.target;
+          if (!t || !t.closest) { return; }
+          if (t.closest(".char-visual")) { return; }
+          var view = charPanel.querySelector(".char-view.active");
+          if (!view) { return; }
+          var rowsEl = view.querySelector(".album-rows");
+          if (!rowsEl || rowsEl.contains(t)) { return; }
+          var d = e.deltaY;
+          if (e.deltaMode === 1) { d *= 33; }
+          else if (e.deltaMode === 2) { d *= rowsEl.clientHeight; }
+          if (!d) { return; }
+          e.preventDefault();
+          rowsEl.scrollTop += d;
+        }, { passive: false });
 
         /* Which screen is showing, as a URL fragment — written
            on every move between screens and read back on load
