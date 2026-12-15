@@ -3695,7 +3695,9 @@
          exactly two lines (given name over family name,
          at the name's own space; the one-word "Totori"
          stays on one line, there being nothing to break).
-         The lines are centred in the name's box, and the
+         The lines stand LEFT-aligned in the name's box
+         (owner, 2026-12-16, correcting the centred first
+         pass), and the
          line-height tightens a step so the two-line name
          still sits comfortably in the thumbnail row with
          its work title under it.
@@ -3721,7 +3723,7 @@
         html[data-lang="en"] .char-name {
           white-space: normal;
           width: min-content;
-          text-align: center;
+          text-align: left;
           line-height: 1.3;
         }
       }
@@ -3729,7 +3731,7 @@
         html[data-lang="en"] .char-name {
           white-space: normal;
           width: min-content;
-          text-align: center;
+          text-align: left;
           line-height: 1.3;
         }
       }
