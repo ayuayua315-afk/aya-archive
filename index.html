@@ -8,7 +8,18 @@
     <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
     <link rel="icon" href="data:," />
     <title>Aya's Archive</title>
-    <meta name="description" content="美少女着ぐるみ 7人のポートフォリオサイト。絢辻詞・滝本ひふみ・津島善子・月岡恋鐘・トトリ・上原歩夢・優木せつ菜。" />
+    <meta name="description" content="着ぐるみコスプレイヤー Ayatsuji Kig の写真アーカイブ。絢辻詞、滝本ひふみ、津島善子、月岡恋鐘、トトリ、上原歩夢、優木せつ菜の撮影写真を掲載。" />
+    <link rel="canonical" href="https://ayas-archive.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AYA'S ARCHIVE" />
+    <meta property="og:title" content="AYA'S ARCHIVE" />
+    <meta property="og:description" content="着ぐるみコスプレイヤー Ayatsuji Kig の写真アーカイブ。絢辻詞、滝本ひふみ、津島善子、月岡恋鐘、トトリ、上原歩夢、優木せつ菜の撮影写真を掲載。" />
+    <meta property="og:url" content="https://ayas-archive.com/" />
+    <meta property="og:image" content="https://ayas-archive.com/photos/ogp.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AYA'S ARCHIVE" />
+    <meta name="twitter:description" content="着ぐるみコスプレイヤー Ayatsuji Kig の写真アーカイブ。絢辻詞、滝本ひふみ、津島善子、月岡恋鐘、トトリ、上原歩夢、優木せつ菜の撮影写真を掲載。" />
+    <meta name="twitter:image" content="https://ayas-archive.com/photos/ogp.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Noto+Sans+Display:wght@200;300;400;500&family=Noto+Sans+JP:wght@300;400;500&family=Shippori+Mincho+B1:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap" rel="stylesheet" />
@@ -436,6 +447,24 @@
       main.tab-switching .scene-select { background: transparent; }
       main.tab-dragging .top-band,
       main.tab-switching .top-band { visibility: visible; }
+      /* the shade stays DOWN for the switch's span
+         (owner's report, 2026-12-15): the shade is as
+         wide as the panel itself and at rest rides only
+         --sw + 48px to the left, so on a wide screen —
+         where the centred stage leaves a margin --cx of
+         more than 96px — its solid-black right end still
+         reaches (--cx - 96)px past the select column's
+         left edge. Under the lifted panel that stretch
+         painted over the incoming profile column's left
+         edge for the whole switch, eating the first
+         letters of its lines. Hiding the shade while a
+         switch runs costs nothing: the band's own strip
+         is covered by .top-band itself, and every other
+         stretch the shade could reach is its solid-black
+         end over the root's black or over the columns
+         themselves, which are exactly what should show. */
+      main.tab-dragging .top-shade,
+      main.tab-switching .top-shade { visibility: hidden; }
       /* photo layer: fixed to the left edge of the panel,
          the full height of the viewport and no more — above
          and below it the screen stays the root's black. The
@@ -773,6 +802,11 @@
          underneath it, dissolving into its bottom fade. */
       .select-head-fixed {
         position: fixed; z-index: 3; pointer-events: none;
+        /* a single row: the two tabs, then the language
+           switch at PROFILE's right (see .lang-switch
+           below); the indicator and the hairline are
+           absolutely placed and do not take part. */
+        display: flex; align-items: baseline;
         top: 0; left: calc(100vw - var(--sw)); width: var(--sw);
         /* rides the panel slide (owner, 2026-12-13): at
            --p = 0 the strip stands one select-page width to
@@ -824,12 +858,55 @@
            width. */
         transition: left .3s cubic-bezier(.25,.1,.25,1), width .3s cubic-bezier(.25,.1,.25,1);
       }
-      /* on phones the two tabs share the narrow column:
-         a step smaller and tighter-tracked, so both words
-         rest inside it with room to spare. */
+      /* the language switch (owner, 2026-12-15): JP ・ EN ・
+         中文 standing in the head row at PROFILE's right —
+         on this strip only, never on the top screen. The
+         current language stands in full ink with the red
+         rule drawn under its letters; the others rest in
+         the tabs' grey. Like the tabs, the buttons take
+         their events back individually from the
+         pointer-events: none strip, and a press on one is
+         never a tab flick: the flick's handlers stand on
+         the columns below the strip, and its region test
+         rejects every start above the hairline anyway. */
+      .lang-switch { display: flex; align-items: baseline; gap: 7px; margin-left: 34px; pointer-events: none; }
+      .lang-btn {
+        pointer-events: auto;
+        font-family: "Noto Sans Display", "Shippori Mincho B1", serif;
+        font-size: .8rem; font-weight: 400; letter-spacing: .12em;
+        color: var(--gray-soft);
+        padding: 0; margin: 0;
+        transition: color .3s cubic-bezier(.25, .1, .25, 1);
+      }
+      .lang-btn.is-active {
+        color: var(--ink);
+        background: linear-gradient(var(--red), var(--red)) left 0 bottom 6px / 100% 1px no-repeat;
+      }
+      .lang-sep { color: var(--gray-soft); font-size: .68rem; opacity: .55; }
+      /* English names run longer than the Japanese ones:
+         on phones, shrink the name type — the character
+         page's size and the thumbnails' target size alike —
+         so a name never slides under the photograph.
+         Scoped to English (html[data-lang], set by the
+         language switcher); Japanese and Chinese keep the
+         established sizes. (2026-12-15) */
+      @media (max-width: 859px) {
+        html[data-lang="en"] .char-name { font-size: clamp(1rem, 4.7vw, 1.6rem); }
+      }
+      @media (max-width: 560px) {
+        html[data-lang="en"] .thumb { --tname-fs: clamp(.55rem, 2.85vw, .95rem); }
+      }
+      /* on phones the two tabs share the narrow column
+         with the language switch at PROFILE's right: the
+         tabs step a little smaller and tighter-tracked
+         than they were, so the whole row — both words and
+         JP ・ EN ・ 中文 — rests inside the column. */
       @media (max-width: 859px) {
         .select-tabs { gap: 20px; }
-        .select-tab { font-size: .95rem; letter-spacing: .34em; }
+        .select-tab { font-size: .84rem; letter-spacing: .24em; }
+        .lang-switch { margin-left: 12px; gap: 2px; }
+        .lang-btn { font-size: .68rem; letter-spacing: .08em; }
+        .lang-sep { font-size: .6rem; }
       }
       @media (min-width: 820px) { .select-head-fixed { padding: 30px 48px 12px; } }
       /* the one line at the head of the select screen
@@ -3267,7 +3344,10 @@
         main.entered .select-head-fixed { transition-delay: 0s; }
         .select-head-fixed::after { left: 20vw; right: 18px; }
         .select-tabs { gap: 20px; }
-        .select-tab { font-size: .95rem; letter-spacing: .34em; }
+        .select-tab { font-size: .84rem; letter-spacing: .24em; }
+        .lang-switch { margin-left: 12px; gap: 2px; }
+        .lang-btn { font-size: .68rem; letter-spacing: .08em; }
+        .lang-sep { font-size: .6rem; }
         .scroll-hint { left: 20vw; width: 80vw; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); translate: calc((1 - var(--p, 0)) * 100vw) 0; }
         .scroll-hint-btn { width: 38px; height: 38px; min-height: 38px; }
         .thumb-layer {
@@ -3492,6 +3572,9 @@
         <div class="select-tabs" role="tablist" aria-label="表示切り替え">
           <button class="select-tab is-active" id="tabCharacters" type="button" role="tab" aria-selected="true">Characters</button>
           <button class="select-tab" id="tabProfile" type="button" role="tab" aria-selected="false">Profile</button>
+        </div>
+        <div class="lang-switch" role="group" aria-label="言語切り替え">
+          <button class="lang-btn is-active" type="button" data-lang="jp" aria-pressed="true">JP</button><span class="lang-sep" aria-hidden="true">・</span><button class="lang-btn" type="button" data-lang="en" aria-pressed="false">EN</button><span class="lang-sep" aria-hidden="true">・</span><button class="lang-btn" type="button" data-lang="zh" aria-pressed="false">中文</button>
         </div>
         <span class="select-tab-ind" id="tabIndicator" aria-hidden="true"></span>
       </div>
@@ -10568,6 +10651,207 @@
            geometry. */
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(function () { layoutAlbumLists(); });
+        }
+
+        /* ---------- language switch (owner, 2026-12-15) ----------
+           JP ・ EN ・ 中文 in the select head, at PROFILE's
+           right (see .lang-switch in the stylesheet). What
+           changes is text only: the character names and work
+           titles wherever they stand — one pair of elements
+           per character, living in the character page's info
+           column and visiting the thumbnail buttons, so the
+           list, the page and the morph all read the same
+           words — and the profile's two About lines. The
+           headings (CHARACTERS / PROFILE / ALBUM / CONTACT)
+           and "DM on X" never change, and neither do the
+           layout, the motion or the photographs: a longer
+           title is fitted by re-planning its box widths
+           (the --ww-* properties, in em, measured with the
+           title planner's own measurer and partition
+           rules), and the docked texts are re-placed by the
+           usual refresh, so nothing overflows and nothing
+           jumps. The choice is kept in localStorage; JP is
+           the default. Each entry below is [name, work as
+           displayed, work as announced]: JP's displayed
+           works keep their exact markup (the <wbr> break
+           points and the non-breaking space are part of
+           the display), the other languages are plain text
+           and announce as they display. */
+        var LANG_KEY = "ayas-archive-lang";
+        var LANG_DATA = {
+          jp: {
+            about: ["Kigurumi Cosplayer in Japan", "Since 2017"],
+            chars: {
+              tsukasa: ["絢辻 詞", "『アマガミ』", "『アマガミ』"],
+              hifumi: ["滝本 ひふみ", "『NEW&nbsp;GAME!』", "『NEW GAME!』"],
+              yoshiko: ["津島 善子", "『ラブライブ！<wbr>サンシャイン!!』", "『ラブライブ！サンシャイン!!』"],
+              koyane: ["月岡 恋鐘", "『アイドルマスター　<wbr>シャイニーカラーズ』", "『アイドルマスター　シャイニーカラーズ』"],
+              totori: ["トトリ", "『トトリのアトリエ<wbr> 〜アーランドの<wbr>錬金術士2〜』", "『トトリのアトリエ 〜アーランドの錬金術士2〜』"],
+              ayumu: ["上原 歩夢", "『ラブライブ！<wbr>虹ヶ咲学園<wbr>スクール<wbr>アイドル<wbr>同好会』", "『ラブライブ！虹ヶ咲学園スクールアイドル同好会』"],
+              setsuna: ["優木 せつ菜", "『ラブライブ！<wbr>虹ヶ咲学園<wbr>スクール<wbr>アイドル<wbr>同好会』", "『ラブライブ！虹ヶ咲学園スクールアイドル同好会』"]
+            }
+          },
+          en: {
+            about: ["Kigurumi Cosplayer in Japan", "Since 2017"],
+            chars: {
+              tsukasa: ["Tsukasa Ayatsuji", "Amagami", "Amagami"],
+              hifumi: ["Hifumi Takimoto", "NEW GAME!", "NEW GAME!"],
+              yoshiko: ["Yoshiko Tsushima", "Love Live! Sunshine!!", "Love Live! Sunshine!!"],
+              koyane: ["Renko Tsukioka", "THE IDOLM@STER SHINY COLORS", "THE IDOLM@STER SHINY COLORS"],
+              totori: ["Totori", "Atelier Totori: The Adventurer of Arland", "Atelier Totori: The Adventurer of Arland"],
+              ayumu: ["Ayumu Uehara", "Love Live! Nijigasaki High School Idol Club", "Love Live! Nijigasaki High School Idol Club"],
+              setsuna: ["Setsuna Yuki", "Love Live! Nijigasaki High School Idol Club", "Love Live! Nijigasaki High School Idol Club"]
+            }
+          },
+          zh: {
+            about: ["日本的Kigurumi Cosplayer", "自2017年起活动"],
+            chars: {
+              tsukasa: ["绚辻词", "圣诞之吻", "圣诞之吻"],
+              hifumi: ["泷本日富美", "NEW GAME!", "NEW GAME!"],
+              yoshiko: ["津岛善子", "Love Live! Sunshine!!", "Love Live! Sunshine!!"],
+              koyane: ["月冈恋钟", "偶像大师 闪耀色彩", "偶像大师 闪耀色彩"],
+              totori: ["托托莉", "托托莉的炼金工房", "托托莉的炼金工房"],
+              ayumu: ["上原步梦", "Love Live! 虹咲学园学园偶像同好会", "Love Live! 虹咲学园学园偶像同好会"],
+              setsuna: ["优木雪菜", "Love Live! 虹咲学园学园偶像同好会", "Love Live! 虹咲学园学园偶像同好会"]
+            }
+          }
+        };
+        /* the thumbnail buttons' JP labels (the names
+           without their display space, as the markup has
+           them); the other languages announce the name
+           alone. */
+        var LANG_THUMB_JP = {
+          tsukasa: "絢辻詞の紹介へ", hifumi: "滝本ひふみの紹介へ",
+          yoshiko: "津島善子の紹介へ", koyane: "月岡恋鐘の紹介へ",
+          totori: "トトリの紹介へ", ayumu: "上原歩夢の紹介へ",
+          setsuna: "優木せつ菜の紹介へ"
+        };
+        /* each work title's JP box widths, snapshotted
+           from the markup before anything can change
+           them, so JP restores them exactly and only the
+           other languages ever re-plan. */
+        var jpWorkStyles = {};
+        Object.keys(SHARED).forEach(function (k) {
+          var S = SHARED[k];
+          if (S && S.work) { jpWorkStyles[k] = S.work.getAttribute("style"); }
+        });
+        /* plan one translated title's box widths, in em:
+           the wide band takes the title on one line while
+           that line is no wider than the widest JP plan,
+           the mid bands take a balanced two lines and the
+           phone band three — the same shape the JP widths
+           have. Words are the segments, and a space's
+           width rides on each segment, as the planner's
+           own segments carry their joins. */
+        function planLangWork(workEl, text) {
+          var cs = window.getComputedStyle(workEl);
+          widthMeasurer.style.fontFamily = cs.fontFamily;
+          widthMeasurer.style.fontSize = cs.fontSize;
+          widthMeasurer.style.fontWeight = cs.fontWeight;
+          widthMeasurer.style.letterSpacing = cs.letterSpacing;
+          var fs = parseFloat(cs.fontSize) || 16;
+          var words = text.split(/\s+/).filter(function (w) { return w.length > 0; });
+          if (!words.length) { return null; }
+          widthMeasurer.textContent = " ";
+          var spaceW = widthMeasurer.offsetWidth || fs * 0.3;
+          var widths = words.map(function (w) {
+            widthMeasurer.textContent = w;
+            return widthMeasurer.offsetWidth + spaceW;
+          });
+          function planEm(count) {
+            if (count <= 1) {
+              var t = 0;
+              widths.forEach(function (w) { t += w; });
+              return t / fs;
+            }
+            var cand = bestPartition(widths, words, count);
+            return cand ? cand.max / fs : null;
+          }
+          var d = planEm(1);
+          if (d > 30) { d = planEm(2) || d; }
+          var w2 = planEm(2) || d;
+          var m3 = planEm(3) || w2;
+          return { d: d, w: w2, wm: w2, m: m3 };
+        }
+        var langBtns = document.querySelectorAll(".lang-btn");
+        var currentLang = "jp";
+        function applyLang(lang, save) {
+          if (!LANG_DATA[lang]) { lang = "jp"; }
+          currentLang = lang;
+          document.documentElement.setAttribute("data-lang", lang);
+          var data = LANG_DATA[lang];
+          Object.keys(data.chars).forEach(function (k) {
+            var S = SHARED[k];
+            if (!S) { return; }
+            var entry = data.chars[k];
+            if (S.name) {
+              var nameLive = S.name.querySelector(".tx-live");
+              if (nameLive) { nameLive.textContent = entry[0]; }
+              S.name.setAttribute("aria-label", entry[0]);
+            }
+            if (S.work) {
+              var workLive = S.work.querySelector(".tx-live");
+              if (workLive) {
+                if (lang === "jp") { workLive.innerHTML = entry[1]; }
+                else { workLive.textContent = entry[1]; }
+              }
+              S.work.setAttribute("aria-label", entry[2]);
+              if (lang === "jp") {
+                if (jpWorkStyles[k]) { S.work.setAttribute("style", jpWorkStyles[k]); }
+              } else {
+                var plan = planLangWork(S.work, entry[2]);
+                if (plan) {
+                  S.work.style.setProperty("--ww-d", plan.d.toFixed(3) + "em");
+                  S.work.style.setProperty("--ww-w", plan.w.toFixed(3) + "em");
+                  S.work.style.setProperty("--ww-wm", plan.wm.toFixed(3) + "em");
+                  S.work.style.setProperty("--ww-m", plan.m.toFixed(3) + "em");
+                }
+              }
+            }
+            if (S.btn) { S.btn.setAttribute("aria-label", lang === "jp" ? LANG_THUMB_JP[k] : entry[0]); }
+          });
+          /* the About lines: the profile layer's, and the
+             same two lines in the unrouted profile panel,
+             so the site's one profile text stays one text
+             in every language. */
+          var aboutBlocks = document.querySelectorAll("#profileLayer .profile-tab-about, #panel-profile .two-col > div:first-child");
+          var bi;
+          for (bi = 0; bi < aboutBlocks.length; bi++) {
+            var ps = aboutBlocks[bi].querySelectorAll("p");
+            if (ps.length >= 2) {
+              ps[0].textContent = data.about[0];
+              ps[1].textContent = data.about[1];
+            }
+          }
+          langBtns.forEach(function (b) {
+            var on = b.getAttribute("data-lang") === lang;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-pressed", String(on));
+          });
+          if (save) {
+            try { window.localStorage.setItem(LANG_KEY, lang); } catch (err) {}
+          }
+          /* re-place the docked texts at their new
+             measures; a morph in flight defers this to its
+             own landing cleanup, exactly as a font landing
+             or a resize would. */
+          if (!morphBusy) { refreshTextLayouts(); }
+        }
+        langBtns.forEach(function (b) {
+          b.addEventListener("click", function () {
+            applyLang(b.getAttribute("data-lang"), true);
+          });
+        });
+        var savedLang = "jp";
+        try { savedLang = window.localStorage.getItem(LANG_KEY) || "jp"; } catch (err) { savedLang = "jp"; }
+        applyLang(savedLang, false);
+        /* the web font's arrival changes every measure the
+           width plans were made with: plan them once more
+           in the final type, as the title layouts do. */
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () {
+            if (currentLang !== "jp" && !morphBusy) { applyLang(currentLang, false); }
+          });
         }
 
         /* Startup: decide every character's one text layout
