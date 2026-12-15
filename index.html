@@ -1411,46 +1411,13 @@
            to its edges, with no mask dissolving any side
            of it into the ground. */
       }
-      /* the one softened stretch of one thumbnail
-         (owner, 2026-12-16): in Hifumi's DESKTOP
-         thumbnail the purple-haired character who
-         stands cut off at the window's right edge —
-         from about 74% of the photo box's width to
-         its edge, under her desktop region's midpoint
-         place (see FOOTPRINTS_DESKTOP in the script)
-         — is softened with a weak backdrop blur, so
-         she rests behind Hifumi, who stands clear of
-         the stretch (her face ends at 68.4% of the
-         box). The blur is this overlay alone: an
-         element of the button, painted over the
-         photograph's right stretch with a feathered
-         left edge, so no file is altered, Hifumi
-         herself is never blurred, and nothing of it
-         reaches her page or the morph — the overlay
-         stays in the button when the photograph
-         travels, and the flights pass above it. It
-         stands only where the desktop region stands
-         (the same widths phoneMq leaves to it: never
-         on phones, landscape phones included), and it
-         fades with the thumbnail's own entrance
-         (--tp), like the photograph beneath it. Its
-         left edge rides with the region: when the
-         region stepped halfway back (see the script),
-         the edge moved from .68 to .719 of the box —
-         the same step in box measure — so the overlay
-         begins over exactly the same stretch of the
-         photograph as it did before the move. */
-      .thumb-blur-r { display: none; }
-      @media (min-width: 860px) and (min-height: 501px), (min-width: 860px) and (orientation: portrait) {
-        .thumb[data-char-link="hifumi"] .thumb-blur-r {
-          display: block; position: absolute; top: 0; bottom: 0; right: 0; z-index: 1;
-          left: calc(var(--imgleft) + (100% - var(--imgleft)) * .719);
-          pointer-events: none; opacity: var(--tp);
-          -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
-          -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 55%, #000 100%);
-          mask-image: linear-gradient(90deg, transparent 0, #000 55%, #000 100%);
-        }
-      }
+      /* Hifumi's desktop thumbnail once carried a weak
+         backdrop blur over the purple-haired character
+         cut off at its right edge (the .thumb-blur-r
+         overlay); the owner removed it (2026-12-16,
+         later the same day), so the thumbnail now shows
+         the photograph sharp across its whole width,
+         like every other thumbnail. */
       /* the texts inside a thumbnail button are the character
          page's OWN name and work title, visiting (see the
          script): they keep their page layout — type size,
@@ -3820,7 +3787,7 @@
                      the 4000px decode inside the sliding
                      thumbnail column was the one phone-visible
                      change in the builds of that evening.) -->
-                <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><img class="thumb-img" src="photos/cf1ff8159deda5ea.jpg" srcset="photos/79b1dd5e6a518117.jpg 1600w, photos/cf1ff8159deda5ea.jpg 4000w" sizes="(max-width: 859px) 480px, 2000px" alt="" width="4000" height="2667" style="object-position: 50% 39%" /><span class="thumb-blur-r" aria-hidden="true"></span></button></li>
+                <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><img class="thumb-img" src="photos/cf1ff8159deda5ea.jpg" srcset="photos/79b1dd5e6a518117.jpg 1600w, photos/cf1ff8159deda5ea.jpg 4000w" sizes="(max-width: 859px) 480px, 2000px" alt="" width="4000" height="2667" style="object-position: 50% 39%" /></button></li>
                 <li><button class="thumb t3" type="button" data-char-link="yoshiko" aria-label="津島善子の紹介へ"><img class="thumb-img" src="photos/3b9300ba27704fa0.jpg" alt="" width="1400" height="2100" style="object-position: 50% 50%" /></button></li>
                 <li><button class="thumb t4" type="button" data-char-link="koyane" aria-label="月岡恋鐘の紹介へ"><img class="thumb-img" src="photos/e507bdd838cacf13.jpg" alt="" width="1200" height="1800" style="object-position: 50% 20%" /></button></li>
                 <li><button class="thumb t5" type="button" data-char-link="totori" aria-label="トトリの紹介へ"><img class="thumb-img" src="photos/806ccad836537338.jpg" alt="" width="1200" height="1800" style="object-position: 50% 15%" /></button></li>
@@ -5711,16 +5678,12 @@
            The shift brings more of the purple-haired
            character at the frame's right edge into the
            window (she now stands from about 70% of the
-           window's width to its right edge); she alone
-           is softened there, by the .thumb-blur-r
-           overlay in the stylesheet — a backdrop blur
-           standing in Hifumi's button over that stretch
-           of the box, on desktop widths only. Hifumi
-           herself, whose face ends at 64.5% of the
-           window, stands clear of it, and the overlay
-           never travels with the photograph: the page
-           and the morph show the frame exactly as
-           before.
+           window's width to its right edge). She was
+           briefly softened there by a .thumb-blur-r
+           backdrop-blur overlay in the stylesheet, on
+           desktop widths only; the owner removed that
+           blur later the same day (2026-12-16), so she
+           now stands sharp like the rest of the frame.
            Halfway back (owner, 2026-12-16, last word):
            the region now stands at the exact midpoint
            of the two places above — 24.16%–81.66% of
@@ -5733,12 +5696,8 @@
            width and the face spans 39.4%–68.4% of it,
            whole with room to spare on both sides; the
            purple-haired character now stands from
-           about 73.9% of the window to its right edge,
-           and the blur overlay's left edge moved with
-           the region by the same step (.68 → .719 of
-           the box, see .thumb-blur-r in the stylesheet),
-           so it softens exactly the stretch it softened
-           before. Her phone thumbnail and her page
+           about 73.9% of the window to its right edge.
+           Her phone thumbnail and her page
            rendering are untouched, as before. */
         /* phone-only thumbnail region (owner, 2026-12-15,
            later): on phone screens thumbRegion reads this
