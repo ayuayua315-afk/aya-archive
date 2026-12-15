@@ -42,6 +42,10 @@
         --red: #d24857;
         --line: rgba(236, 234, 240, 0.16);
         --line-soft: rgba(236, 234, 240, 0.09);
+        /* shared motion (source of truth; JS reads these): values unchanged. */
+        --motion-dur: .64s;
+        --motion-ease: cubic-bezier(.65,0,.15,1);
+        --motion: var(--motion-dur) var(--motion-ease);
         /* the visible viewport height: layout, centring and
            every measurement on this page are based on it, so
            what the visitor sees is exactly what ordinary
@@ -110,14 +114,7 @@
       * { box-sizing: border-box; }
       html { overflow-x: clip; scrollbar-width: none; }
       html::-webkit-scrollbar { width: 0; height: 0; }
-      /* while the select screen is open, the document's own
-         scroll settles near each thumbnail row (see the
-         script, which toggles this class together with
-         entered-doc). The snap is PROXIMITY, never mandatory:
-         a mandatory snap keeps re-adjusting the scroll
-         position for the whole gesture and fights the
-         browser's momentum. Proximity only eases a row into
-         place when the scroll is already ending near it. */
+      /* WARNING: snap stays proximity only — mandatory fights momentum scrolling. */
       html.doc-scroll { scroll-snap-type: y proximity; }
       html {
         /* the root background is plain black, and it is all
@@ -239,21 +236,8 @@
       @media (min-width: 820px) { .panel { padding: 40px 48px; padding-bottom: calc(40px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); } }
       .panel.active { display: flex; }
       @media (prefers-reduced-motion: no-preference) {
-        /* the page-change fade (owner, 2026-12-13; the
-           weight unified, 2026-12-14): every view
-           transition on this page outside the Enter move
-           — the morphs, the album flights, the fades —
-           carries ONE signature, 640ms on the site's
-           luxury easing cubic-bezier(.65, 0, .15, 1), the
-           same curve as the 1.4s Enter slide (whose own
-           length is untouched), so the whole page moves
-           with a single, slightly heavier hand than the
-           mixed .3–.46s quick-out moves it replaces. This
-           fade is that signature; the script's input hold
-           on those two changes matches this length (see
-           the 700ms timeouts in openCharacter /
-           closeCharactersDirect). */
-        .panel.active { animation: fadein .64s cubic-bezier(.65,0,.15,1) both; }
+        /* page-change fade: shared motion var(--motion); JS input hold matches it. */
+        .panel.active { animation: fadein var(--motion) both; }
         @keyframes fadein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
       }
 
@@ -1541,7 +1525,7 @@
          there being no page scroll above the list for
          them to drive. */
       .panel-chars { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
-      .panel-chars.active { animation: fadein .64s cubic-bezier(.65,0,.15,1) both; }
+      .panel-chars.active { animation: fadein var(--motion) both; }
       @media (prefers-reduced-motion: reduce) { .panel-chars.active { animation: none; } }
       .panel-chars.swiping { animation: none; }
       /* the return swipe moves the shared elements
@@ -2531,7 +2515,7 @@
       .album-view.av-short .av-grid { flex: 0 1 auto; padding-bottom: 4px; }
       .album-view.open, .photo-view.open { display: flex; }
       @media (prefers-reduced-motion: no-preference) {
-        .album-view.open { animation: fadein .64s cubic-bezier(.65,0,.15,1) both; }
+        .album-view.open { animation: fadein var(--motion) both; }
         /* an opening carried by the cover-to-grid morph
            (owner, 2026-12-14) does not fade the whole view
            in: the flyer is the entrance, and a view fade
@@ -2543,7 +2527,7 @@
            2026-12-14; see the ground's note above and land
            in the script). */
         .album-view.open.av-morph-open { animation: none; }
-        .photo-view.open { animation: fadein .64s cubic-bezier(.65,0,.15,1) both; }
+        .photo-view.open { animation: fadein var(--motion) both; }
       }
       /* the grid's head is now only its top margin
          (owner, 2026-12-14): the back arrow that stood at
@@ -2699,7 +2683,7 @@
       .av-cell.av-pending { opacity: 0; pointer-events: none; }
       .av-cell.av-in {
         opacity: 1;
-        transition: opacity .64s cubic-bezier(.65,0,.15,1), transform .64s cubic-bezier(.65,0,.15,1);
+        transition: opacity var(--motion), transform var(--motion);
       }
       @media (prefers-reduced-motion: no-preference) {
         .av-cell.av-pending { transform: translateY(10px) scale(.97); }
@@ -2864,7 +2848,7 @@
         width: 100%; height: 100%; object-fit: contain;
         will-change: transform;
       }
-      .pv-slide video.anim { transition: transform .64s cubic-bezier(.65,0,.15,1); }
+      .pv-slide video.anim { transition: transform var(--motion); }
       /* on desktop a video stands slightly SMALLER than
          its slide (owner, 2026-12-14): at the slide's full
          size a 16:9 video filled the display area edge to
@@ -3421,6 +3405,12 @@
 
     <script>
       (function () {
+        /* iOS real-device checklist (documentation only):
+           1. select screen: pull-to-refresh works and the reload restores the select screen.
+           2. character page / album grid: no pull-to-refresh appears.
+           3. after a morph lands, photo and headings rest with no doubling or shift.
+           4. cancelling a return swipe returns the list to its original row.
+           5. during a tab drag, the left band (title) does not move. */
         var topPanel = document.getElementById("panel-top");
         var mainEl = document.querySelector("main");
         if ("scrollRestoration" in window.history) { window.history.scrollRestoration = "manual"; }
@@ -3432,12 +3422,11 @@
           gallery: document.getElementById("panel-gallery"),
           profile: document.getElementById("panel-profile")
         };
-        /* While a sub-panel (a character page above all) is
-           open, the document-flow pieces are taken out of the
-           document, so the page behind cannot scroll at all;
-           the select screen's scroll position is remembered
-           here and restored before the return morph measures
-           the thumbnail it flies back into. */
+        /* list position save/restore (lifetimes differ):
+           - hideFlow saves savedScrollY; restoreFlow restores it and consumes it (back to null).
+           - revealSelectBehind only reads it, never consumes: after a cancelled drag the
+             list must still return to its original row.
+           - measure any landing geometry only AFTER the restore has run. */
         var savedScrollY = null;
         var subActive = false;
         function hideFlow() {
@@ -4653,54 +4642,20 @@
         var charPanel = panels.characters;
         var morphBusy = false;
         var morphToken = 0;
-        /* the one motion signature for every view
-           transition outside the Enter move (owner,
-           2026-12-14): the swipe transitions had each
-           grown their own timing — morphs at 460ms on
-           one curve, fades at .3–.42s on quick-out
-           curves, flights at 280–460ms, springs at their
-           own stiffness — and read light and unsettled
-           for it. They now share a single weight: 640ms
-           on the site's luxury easing, cubic-bezier(.65,
-           0, .15, 1) — the same curve as the 1.4s Enter
-           slide, whose own length and spring are NOT
-           part of this and stay exactly as they were —
-           and the drag springs share a heavier stiffness
-           (see springCharBack / springGridBack). 640ms
-           was the family's heaviest member already (the
-           red rules' growth), so everything rises to it
-           rather than meeting in the middle: unified
-           first, and heavier than the page's average
-           before. Every WAAPI flight and fade in the
-           morph, album and photo sections below reads
-           these constants, and the stylesheet's matching
-           transitions carry the same numbers. */
-        var MOTION_MS = 640;
-        var MOTION_EASE = "cubic-bezier(.65,0,.15,1)";
-        var MOTION_CSS = ".64s cubic-bezier(.65,0,.15,1)";
+        /* shared motion: source of truth is CSS --motion-dur / --motion-ease
+           (values unchanged: 640ms / cubic-bezier(.65,0,.15,1)). */
+        var _motionCs = window.getComputedStyle(document.documentElement);
+        var _motionDur = (_motionCs.getPropertyValue("--motion-dur") || "").trim();
+        var _motionEase = (_motionCs.getPropertyValue("--motion-ease") || "").trim();
+        var MOTION_MS = _motionDur ? Math.round(parseFloat(_motionDur) * (_motionDur.indexOf("ms") >= 0 ? 1 : 1000)) : 640;
+        var MOTION_EASE = _motionEase || "cubic-bezier(.65,0,.15,1)";
+        var MOTION_CSS = (MOTION_MS / 1000) + "s " + MOTION_EASE;
         var MORPH_MS = MOTION_MS;
         var MORPH_EASE = MOTION_EASE;
-        /* the CLOSING side's own, slightly heavier weight
-           (owner, 2026-12-14): the ways back from an album
-           — the grid pull's landing glide, the grid's
-           margin-tap fade, and the single photograph's
-           flights home to its cell — read as a touch too
-           light at the family's unified 640ms, so they
-           alone run a little longer, 720ms on the same
-           luxury curve. Only a little (the owner's own
-           word on it): nothing else grows heavier — the
-           opening side and the single view's sideways
-           paging keep MOTION_MS exactly as they were;
-           only the close paths named in their own notes
-           read these constants. */
+        /* closing side only: intentionally heavier, 720ms on the same ease. */
         var CLOSE_MS = 720;
-        var CLOSE_CSS = ".72s cubic-bezier(.65,0,.15,1)";
-        /* the luxury curve itself, for the one glide
-           painted by hand (the grid pull's commit, see
-           commitGridPull): cubic-bezier(.65, 0, .15, 1)
-           evaluated by Newton iteration on its x, so the
-           hand-painted glide eases exactly as every
-           animated one does. */
+        var CLOSE_CSS = ".72s " + MOTION_EASE;
+        /* the shared ease as a function, for the one hand-painted glide (commitGridPull). */
         function motionEase(t) {
           if (t <= 0) { return 0; }
           if (t >= 1) { return 1; }
@@ -5028,17 +4983,8 @@
         var VERT_FADE = "linear-gradient(180deg, #000 0%, #000 15%, #000 85%, #000 100%)";
         var MASK_PAGE = MASK_NONE + ", " + VERT_FADE;
         function maskThumbFull(r, box) { return maskAtThumb(r, box) + ", " + VERT_NONE; }
-        /* the flight keyframes carry a filter value for
-           their end of the journey exactly as they carry
-           the mask (see imgKeyM) — since the correction of
-           2026-12-13 the value is the photograph's natural
-           brightness at BOTH ends (the brightening lives on
-           the character-colour ground, not on the photo),
-           so the keyframes simply hold it constant and
-           neither landing ever shows a step. */
-        var THUMB_FILTER = "brightness(1)";
-        var PAGE_FILTER = "brightness(1)";
-        var MID_FILTER = "brightness(1)";
+        /* flight filter: constant natural brightness at both ends (identity value). */
+        var PHOTO_FILTER = "brightness(1)";
         function imgKeyM(r, clip, mask, filter) {
           return { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", clipPath: clip, maskImage: mask, WebkitMaskImage: mask, filter: filter };
         }
@@ -5049,9 +4995,6 @@
           function c(v) { return Math.max(0, Math.round(v * 10) / 10); }
           return "inset(" + c(box.top - r.top) + "px " + c(r.left + r.width - box.left - box.width) + "px " +
                  c(r.top + r.height - box.top - box.height) + "px " + c(box.left - r.left) + "px)";
-        }
-        function imgKey(r, clip) {
-          return { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", clipPath: clip };
         }
         function setImgRect(img, r, clip) {
           img.style.left = r.left + "px"; img.style.top = r.top + "px";
@@ -5160,36 +5103,32 @@
            area's frame rect, and the element that travelled
            between them — are removed from the mechanism
            entirely, readers and element alike. */
-        /* a rect shifted by an offset, and the rect part-way
-           between two rects: a return swipe hands its drag
-           offset and the finger's velocity to the morph (see
-           closeCharacters), which starts from these shifted
-           rects and sheds the offset through a mid keyframe. */
+        /* rect shifted by a drag offset: the return morph starts from it
+           and lands on the plain rect — two-point keyframes, no mid frame. */
         function shiftedRect(r, o) {
           return { left: r.left + o.x, top: r.top + o.y, width: r.width, height: r.height };
         }
-        function midRect(a, b, t) {
-          return {
-            left: a.left + (b.left - a.left) * t, top: a.top + (b.top - a.top) * t,
-            width: a.width + (b.width - a.width) * t, height: a.height + (b.height - a.height) * t
-          };
-        }
         var ZERO_OFF = { x: 0, y: 0 };
-        function offPrefix(o) { return "translate(" + o.x + "px, " + o.y + "px) "; }
+        /* shared release for a morph's own animations (normal and failure paths):
+           cancel -> unfixImg -> remove mask (standard and WebKit), in this order.
+           Call before any re-layout. Only the given animations are touched. */
+        function cancelFlightAnims(anims, img) {
+          if (anims) { anims.forEach(function (a) { if (a) { a.cancel(); } }); }
+          if (img) {
+            unfixImg(img);
+            img.style.removeProperty("mask-image");
+            img.style.removeProperty("-webkit-mask-image");
+          }
+        }
         function finishMorph(anims, done) {
           var token = ++morphToken;
           var cleaned = false;
           function cleanup() {
             if (cleaned || token !== morphToken) { return; }
             cleaned = true;
-            /* the morph creates no flight elements of its
-               own — every animation runs on the shared
-               elements themselves — so there is nothing to
-               sweep out of the document here: the caller's
-               cleanup simply docks those elements back into
-               their layouts. */
-            done();
-            morphBusy = false;
+            /* a stale cleanup (token mismatch) is dropped on purpose: the newer
+               morph owns morphBusy and releases it in its own cleanup. */
+            try { done(); } finally { morphBusy = false; }
           }
           var pending = 0;
           anims.forEach(function (a) {
@@ -5200,18 +5139,8 @@
             }
           });
           if (pending <= 0) { cleanup(); }
-          /* the hard cap stands close behind the flight's
-             own length (owner's report, 2026-12-13): a
-             finished promise can stall behind a busy main
-             thread — the album covers decoding as the page
-             lands, above all — and with the cap far behind
-             the flight, the morph's last frame (the flying
-             elements held over the select screen, the title
-             on the name's place) lingered on screen long
-             past the flight itself and read as a broken,
-             doubled page. At MORPH_MS + 90 the landing is
-             forced almost as soon as the flight ends,
-             promise or no promise. */
+          /* hard cap just past the flight: forces the landing if a finished
+             promise stalls behind a busy main thread. */
           window.setTimeout(cleanup, MORPH_MS + 90);
         }
         /* The work title under a name wraps ONLY at the word
@@ -5779,6 +5708,7 @@
           /* the title is not measured here: it takes no
              part in the flight and must not move. */
           holdTitleStill();
+          var flightAnims = [];
           try {
             /* --- landing layout: the panel comes up
                (transparent, mid-morph) and the shared
@@ -5821,35 +5751,34 @@
             S.img.style.maskImage = maskStart;
             S.img.style.webkitMaskImage = maskStart;
             var imgAnim = S.img.animate(
-              [imgKeyM(imgStart, clipStart, maskStart, THUMB_FILTER),
-               imgKeyM(imgDest, "inset(0px 0px 0px 0px)", MASK_PAGE, PAGE_FILTER)],
+              [imgKeyM(imgStart, clipStart, maskStart, PHOTO_FILTER),
+               imgKeyM(imgDest, "inset(0px 0px 0px 0px)", MASK_PAGE, PHOTO_FILTER)],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            flightAnims.push(imgAnim);
             freezeEl(S.name, nameDestBox);
             var heldName = textRectOf(S.name);
             var nameAnim = S.name.animate(
               [{ transform: flipFrom(S.name, heldName, nameStart) }, { transform: "translate(0px, 0px) scale(1, 1)" }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            flightAnims.push(nameAnim);
             freezeEl(S.work, workDestBox);
             var heldWork = plainRect(S.work.getBoundingClientRect());
             var workAnim = S.work.animate(
               [{ transform: flipFrom(S.work, heldWork, workStart) }, { transform: "translate(0px, 0px) scale(1, 1)" }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            flightAnims.push(workAnim);
             /* no title animation: the AYA'S ARCHIVE title
                is not in this list and receives no
                transform at any point of the flight — it
                has already faded out in place with the
                outgoing screen above. */
-            var flightAnims = [imgAnim, nameAnim, workAnim];
             finishMorph(flightAnims, function () {
               /* every flight animation is fill:both — cancel
                  them all before docking, or their last
                  keyframes (viewport-coordinate geometry)
                  would hold the landed elements off their
                  resting places forever. */
-              flightAnims.forEach(function (a) { if (a) { a.cancel(); } });
-              unfixImg(S.img);
-              S.img.style.removeProperty("mask-image");
-              S.img.style.removeProperty("-webkit-mask-image");
+              cancelFlightAnims(flightAnims, S.img);
               unfreezeEl(S.name);
               unfreezeEl(S.work);
               /* the landed page's own red rule grows in
@@ -5878,7 +5807,6 @@
               mainEl.classList.remove("morph-leaving");
               holdTitleStill();
               showPanel("characters");
-              fitCharPhotos();
               layoutAlbumLists();
               saveStateHash();
             });
@@ -5890,7 +5818,7 @@
             morphBusy = false;
             mainEl.classList.remove("morph-leaving");
             holdTitleStill();
-            try { unfixImg(S.img); } catch (e1) {}
+            try { cancelFlightAnims(flightAnims, S.img); } catch (e1) {}
             try { unfreezeEl(S.name); unfreezeEl(S.work); } catch (e2) {}
             /* the no-flight open that follows this failure
                grows the page's rule in itself, so here the
@@ -5956,6 +5884,7 @@
           charPanel.style.removeProperty("background-color");
           mainEl.classList.remove("morph-leaving");
           holdTitleStill();
+          var flightAnimsC = [];
           try {
             /* --- landing geometry on the select screen:
                the thumbnail's box, and the texts' docked
@@ -5974,7 +5903,9 @@
             textsHome(S);
             /* --- freeze at the page layout and fly home,
                starting from the return swipe's offset when
-               one was handed over. */
+               one was handed over. Animations are recorded
+               in flightAnimsC as each starts (declared with
+               the try below). */
             morphBusy = true;
             var imgFrom = shiftedRect(imgStart, off);
             var clipFrom = clipFor(imgFrom, imgFrom);
@@ -5983,31 +5914,30 @@
             S.img.style.maskImage = MASK_PAGE;
             S.img.style.webkitMaskImage = MASK_PAGE;
             var imgAnim = S.img.animate(
-              [imgKeyM(imgFrom, clipFrom, MASK_PAGE, PAGE_FILTER),
-               imgKeyM(imgDest, clipDest, maskDest, THUMB_FILTER)],
+              [imgKeyM(imgFrom, clipFrom, MASK_PAGE, PHOTO_FILTER),
+               imgKeyM(imgDest, clipDest, maskDest, PHOTO_FILTER)],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            flightAnimsC.push(imgAnim);
             freezeEl(S.name, nameBoxStart);
             var heldNameC = textRectOf(S.name);
             var nameAnim = S.name.animate(
               [{ transform: "translate(" + off.x + "px, " + off.y + "px)" }, { transform: flipFrom(S.name, heldNameC, nameDest) }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            flightAnimsC.push(nameAnim);
             freezeEl(S.work, workBoxStart);
             var heldWorkC = plainRect(S.work.getBoundingClientRect());
             var workAnim = S.work.animate(
               [{ transform: "translate(" + off.x + "px, " + off.y + "px)" }, { transform: flipFrom(S.work, heldWorkC, workDest) }],
               { duration: MORPH_MS, easing: MORPH_EASE, fill: "both" });
+            flightAnimsC.push(workAnim);
             /* no title animation on the way home either:
                the title receives no transform and no
                opacity animation — it stands unmoved in
                the hero block for the whole flight. */
-            var flightAnimsC = [imgAnim, nameAnim, workAnim];
             finishMorph(flightAnimsC, function () {
               /* cancel every fill:both flight animation
                  before docking (see the opening morph). */
-              flightAnimsC.forEach(function (a) { if (a) { a.cancel(); } });
-              unfixImg(S.img);
-              S.img.style.removeProperty("mask-image");
-              S.img.style.removeProperty("-webkit-mask-image");
+              cancelFlightAnims(flightAnimsC, S.img);
               photoIntoThumb(S);
               unfreezeEl(S.name);
               unfreezeEl(S.work);
@@ -6055,7 +5985,7 @@
           } catch (err) {
             morphBusy = false;
             holdTitleStill();
-            try { unfixImg(S.img); } catch (e1) {}
+            try { cancelFlightAnims(flightAnimsC, S.img); } catch (e1) {}
             try { unfreezeEl(S.name); unfreezeEl(S.work); } catch (e2) {}
             /* if this page stays open (the no-flight return
                below swaps it away, but never strand a hidden
@@ -6530,6 +6460,8 @@
            way. */
         var charDragReveal = false;
         function revealSelectBehind() {
+          /* reads savedScrollY only, never consumes it: a cancelled drag must
+             still return to the original row (consuming is restoreFlow's job). */
           if (charDragReveal) { return; }
           charDragReveal = true;
           document.body.classList.add("drag-reveal");
@@ -7953,7 +7885,7 @@
           avCloseCleanup();
           var tapOpen = !!openOpts;
           var reduceOpen = false;
-          try { reduceOpen = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reduceOpen = false; }
+          try { reduceOpen = reduceMotion.matches; } catch (err) { reduceOpen = false; }
           var doSeq = tapOpen && !reduceOpen;
           pv.photos = (album.photos && album.photos.length) ? album.photos.slice() : [album.cover];
           var view = document.getElementById("char-" + charName);
@@ -8196,7 +8128,7 @@
           if (!albumView || !albumView.classList.contains("open")) { return; }
           if (avFading) { return; }
           var reduce = false;
-          try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reduce = false; }
+          try { reduce = reduceMotion.matches; } catch (err) { reduce = false; }
           if (reduce) { closeAlbum(); return; }
           avFading = true;
           var token = ++avFadeToken;
@@ -9560,7 +9492,7 @@
         }
         function pvDismissCommit(dx, dy) {
           var reducePv = false;
-          try { reducePv = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reducePv = false; }
+          try { reducePv = reduceMotion.matches; } catch (err) { reducePv = false; }
           if (reducePv) { closePhoto(); window.setTimeout(pvDismissCleanup, 60); return; }
           if (pvReturnAnim) { return; }
           var media = pv.imgs[pv.index];
@@ -9659,7 +9591,7 @@
           if (!photoView || !photoView.classList.contains("open")) { return; }
           if (pvReturnAnim) { return; }
           var reduce = false;
-          try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { reduce = false; }
+          try { reduce = reduceMotion.matches; } catch (err) { reduce = false; }
           var media = pv.imgs[pv.index];
           var cell = albumGrid ? albumGrid.children[pv.index] : null;
           var pr = (!reduce && media && cell && albumView && albumView.classList.contains("open")) ? pvRenderedRect(media) : null;
