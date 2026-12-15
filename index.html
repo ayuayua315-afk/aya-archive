@@ -5557,10 +5557,53 @@
            the shifted window on both sides. Ayumu herself
            is not touched, and Setsuna's page rendering is
            untouched: the region is the desktop
-           thumbnail's alone. */
+           thumbnail's alone.
+           Hifumi's desktop entry (owner, 2026-12-15,
+           later still) pulls her desktop thumbnail
+           back by the same ~15% growth as Tsukasa's
+           above — both spans widened by 15% (width
+           1.000 → 1.150, height 0.640 → 0.736, the
+           aspect unchanged at about 1.17, so the
+           window's slice keeps its place under her
+           object-position 50% 39%) — with one
+           difference her photograph forces: her
+           FOOTPRINTS region already spans the
+           photo's FULL width and starts at its top
+           edge, and her face's centre (57.8% of the
+           width, 28.3% of the height) does not stand
+           at her region's centre (50% / 32%), so a
+           growth around the region's centre would
+           move her face in the window. The growth is
+           therefore centred where her FACE's centre
+           keeps its window place: sideways the face
+           centre sits at (57.75 + 8.7) / 115 = 57.8%
+           of the window's width, as now, and
+           vertically at 49.0% of the window's height
+           at the reference box aspect, as now
+           (49.1%). The region necessarily reaches
+           past the photo's left, right and top
+           edges — the frame has no more width to
+           give — so the photograph renders about
+           13% smaller inside its box, and the page's
+           black stands in the side strips the
+           widened view asks for beyond the frame.
+           Her face stays whole with room to spare
+           at every desktop width: the window runs
+           from about 9.9% to 47.4% of the photo's
+           height at the reference aspect (wider
+           still at taller windows), against bangs
+           at 12% and a chin at 44.5%, and sideways
+           the whole frame stands in the window, so
+           no part of the face can reach an edge.
+           Her phone thumbnail keeps the FOOTPRINTS
+           region untouched (this table is read on
+           non-phone screens only), and her page
+           rendering is untouched: the region is the
+           desktop thumbnail's alone. */
         var FOOTPRINTS_DESKTOP = {
           tsukasa: [0.080, 0.009, 0.958, 0.458],
-          setsuna: [0.228, 0.061, 0.761, 0.334]
+          setsuna: [0.228, 0.061, 0.761, 0.334],
+          hifumi: [-0.087, -0.042, 1.063, 0.694]
         };
         /* phone-only thumbnail region (owner, 2026-12-15,
            later): on phone screens thumbRegion reads this
@@ -9109,6 +9152,21 @@
           if (doSeq && openOpts.sourceRect) { albumView.classList.add("av-morph-open"); }
           albumView.classList.add("open");
           albumView.setAttribute("aria-hidden", "false");
+          /* every album opens at its default position
+             (owner's report, 2026-12-15): the reset at the
+             rebuild above runs while the view is still
+             display:none, where a scrollTop write has no
+             box to land on and is dropped — the grid then
+             reappeared at the PREVIOUS album's scroll
+             offset. Written again here, now that the view
+             stands displayed, the reset takes effect, so
+             the grid always starts from its top (and a
+             short album from its centred rest), whichever
+             album was scrolled before it. It also runs
+             before updateAlbumCentering and the opening
+             flight's first-cell measurement below, so
+             both read the grid at its true rest. */
+          albumGrid.scrollTop = 0;
           /* the grid's open state is marked on the
              character page behind it; the darkening
              itself is the view's own ground, not a paint
@@ -9256,6 +9314,16 @@
           closePhotoDirect();
           if (charPanel) { charPanel.classList.remove("av-dimmed"); }
           if (!albumView) { return; }
+          /* the scroll is handed back at its top as the
+             grid closes (owner's report, 2026-12-15):
+             reset while the view still stands displayed,
+             where the write lands — once the view is
+             display:none the same write would be dropped
+             and the offset would survive into the next
+             album's opening. showAlbumGrid resets once
+             more as it opens, so no path can carry one
+             album's scroll into another. */
+          if (albumGrid) { albumGrid.scrollTop = 0; }
           albumView.classList.remove("open");
           albumView.setAttribute("aria-hidden", "true");
           /* release the grid's cells with the view: their
