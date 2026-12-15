@@ -25,7 +25,7 @@
     <meta name="twitter:image" content="https://ayas-archive.com/photos/ogp.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Noto+Sans+Display:wght@200;300;400;500&family=Noto+Sans+JP:wght@200;300;400;500&family=Noto+Sans+SC:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Noto+Sans+Display:wght@200;300;400;500&family=Noto+Sans+JP:wght@200;300;400;500&family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+Display:ital,wght@0,200;0,300;0,400;0,500;1,300&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Serif+SC:wght@200;300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap" rel="stylesheet" />
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
 
@@ -2021,7 +2021,7 @@
       }
       .char-info { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
       .char-name {
-        font-family: "Noto Sans Display", "Noto Sans JP", sans-serif; font-weight: 300;
+        font-family: "Noto Serif Display", "Cormorant Garamond", "Noto Serif JP", serif; font-weight: 300;
         /* smaller on wide screens (owner, 2026-12-13: the
            name read too large), with its letter-spacing a
            touch wider on both wide screens and phones (the
@@ -3232,43 +3232,46 @@
         color: var(--gray-soft); font-size: .68rem; letter-spacing: .08em; line-height: 1.7;
       }
 
-      /* ================= FONT MIX (owner, 2026-12-13; gothic
-         unification, owner, 2026-12-16) =================
+      /* ================= FONT MIX (owner, 2026-12-13; thin
+         Mincho for the names and work titles only, owner,
+         2026-12-16) =================
          Latin keeps the thin sans of the title — Noto Sans
-         Display. Japanese was Mincho (Shippori Mincho B1)
-         under the 2026-12-13 pairing; the owner has since
-         retired Mincho site-wide for a modern gothic
-         register, so Japanese now falls through to Noto
-         Sans JP in the same single stack — Noto Sans
-         Display has no Japanese glyphs, so Latin takes
-         the Display face and Japanese the JP face, and no
-         element needs two families. Shippori Mincho B1
-         is no longer loaded at all (see the font link in
-         the head). The title keeps its 200, small Latin
-         labels keep their declared weights in the Display
-         face, and the English heading labels (CHARACTERS /
-         PROFILE and their kin, set in Cormorant Garamond
-         by their own rules) are outside this change, as
-         is the top title.
-         The character NAMES and WORK titles keep the live-
-         text twins the trial introduced (.tx-live, with the
-         baked SVG outlines hidden and left untouched in the
-         markup): in live text the stack applies per script,
-         so a work title's Japanese is Noto Sans JP while
-         its Latin ("NEW GAME!" and the like) is the thin
-         Display face. The morph machinery — which measures
-         the heading element itself, never the outlines —
-         carries the text exactly as before. The register
-         is thinned with the face change: names stand at
-         300 in EVERY language (the EN-only 300 of earlier
-         the same day, folded into the one rule below), and
-         work titles one step lighter at 200, so the pair
-         reads in the same fine register as the title. The
-         one .char-name / .char-work element serves the
-         select list, the character page and the morph
-         alike, so these rules cover all three. Chinese
-         takes Noto Sans SC instead — see the block after
-         this one. */
+         Display — and Japanese falls through to Noto Sans
+         JP in the same single stack for everything EXCEPT
+         the character names and work titles: the title
+         (AYA'S ARCHIVE), the heading labels (CHARACTERS /
+         PROFILE and their kin), the body text and every
+         other element keep the faces they already had,
+         unchanged by this block's serif rules.
+         The NAMES and WORK titles alone stand in a thin
+         Mincho register (owner, 2026-12-16, final word
+         after the same day's gothic unification): a fine-
+         lined serif drawn from the one Noto Serif
+         superfamily, so JP, EN and 中文 match in stroke
+         and weight — Latin takes Noto Serif Display
+         (Cormorant Garamond as its companion face),
+         Japanese takes Noto Serif JP, the Mincho itself.
+         The register is deliberately fine: names stand at
+         300 in EVERY language, work titles one step
+         lighter at 200. The character NAMES and WORK
+         titles keep the live-text twins the trial
+         introduced (.tx-live, with the baked SVG outlines
+         hidden and left untouched in the markup): in live
+         text the stack applies per script, so a work
+         title's Japanese is Noto Serif JP while its Latin
+         ("NEW GAME!" and the like) is the thin Display
+         serif. The morph machinery — which measures the
+         heading element itself, never the outlines —
+         carries the text exactly as before. The one
+         .char-name / .char-work element serves the select
+         list, the character page and the morph alike, so
+         these rules cover all three. Chinese names and
+         work titles take Noto Serif SC instead — see the
+         block after this one. Sizes are untouched by the
+         face change: the EN phone name basis stays 1rem
+         (see the phone rule by the language switch), and
+         the fit machinery re-plans every name and title
+         once the serif faces land. */
       body { font-family: "Noto Sans Display", "Noto Sans JP", sans-serif; }
       h1 { font-family: "Noto Sans Display", "Noto Sans JP", sans-serif; }
       .label, .enter-arrow, .text-btn .arrow, .select-tab,
@@ -3277,33 +3280,34 @@
         font-family: "Noto Sans Display", "Noto Sans JP", sans-serif;
       }
       .panel-head h2 { font-family: "Noto Sans Display", "Noto Sans JP", sans-serif; font-weight: 500; }
-      .char-name { font-family: "Noto Sans Display", "Noto Sans JP", sans-serif; font-weight: 300; }
-      .char-work { font-family: "Noto Sans Display", "Noto Sans JP", sans-serif; font-weight: 200; }
-      /* Chinese in its own face (owner, 2026-12-16):
-         under 中文 (html[data-lang="zh"]) the names, the
-         work titles and the PROFILE About lines take Noto
-         Sans SC, so every simplified glyph is drawn by
-         the one face — before this, characters present in
-         the Japanese face rendered in it and simplified-
-         only characters fell through to the device's
-         Chinese font, a glyph-by-glyph mixture that read
-         as roughness. Latin in those same lines still
-         takes the Display face first, the site's one
-         per-script rule, so only the Chinese changes
-         hands. The register matches the names' new one:
-         SC names stand at the shared 300 (the .char-name
-         rule above already gives it — only the family is
-         restated here), and SC work titles take 300
-         rather than the shared 200, Noto Sans SC having
-         no 200 face in the load; smaller and softer in
-         colour than the names, they still read the one
-         step lighter. JP and EN are untouched: every
-         rule here is scoped to data-lang="zh". The
-         re-planning after a font landing is the existing
-         machinery's (applyLang re-plans, and the
-         language block re-applies once fonts settle). */
-      html[data-lang="zh"] .char-name { font-family: "Noto Sans Display", "Noto Sans SC", sans-serif; }
-      html[data-lang="zh"] .char-work { font-family: "Noto Sans Display", "Noto Sans SC", sans-serif; font-weight: 300; }
+      .char-name { font-family: "Noto Serif Display", "Cormorant Garamond", "Noto Serif JP", serif; font-weight: 300; }
+      .char-work { font-family: "Noto Serif Display", "Cormorant Garamond", "Noto Serif JP", serif; font-weight: 200; }
+      /* Chinese names and work titles in their own
+         matching face (owner, 2026-12-16): under 中文
+         (html[data-lang="zh"]) the names and the work
+         titles — and only those — take the stack with
+         Noto Serif SC ahead of the JP face, so every
+         simplified glyph is drawn by the one Chinese
+         serif, the Songti counterpart of the Japanese
+         Mincho in the same family and the same thin
+         weights, and no glyph falls through to the
+         Japanese face's variant forms or to a device
+         font. Latin in those same lines still takes the
+         Display serif first, so English inside a Chinese
+         name matches English names elsewhere. The
+         register is the shared one: SC names at the
+         shared 300, SC work titles at the shared 200
+         (Noto Serif SC carries a true 200), so 中文 reads
+         at exactly the same fineness as JP and EN. The
+         PROFILE About lines keep their earlier Chinese
+         rule in the Noto Sans SC stack, unchanged — the
+         Mincho change reaches the names and work titles
+         only. The re-planning after a font landing is
+         the existing machinery's (applyLang re-plans,
+         and the language block re-applies once fonts
+         settle). */
+      html[data-lang="zh"] .char-name { font-family: "Noto Serif Display", "Cormorant Garamond", "Noto Serif SC", serif; font-weight: 300; }
+      html[data-lang="zh"] .char-work { font-family: "Noto Serif Display", "Cormorant Garamond", "Noto Serif SC", serif; font-weight: 200; }
       html[data-lang="zh"] #profileLayer .profile-tab-about p,
       html[data-lang="zh"] #panel-profile .two-col > div:first-child p { font-family: "Noto Sans Display", "Noto Sans SC", sans-serif; }
       .char-name svg.tx { display: none; }
