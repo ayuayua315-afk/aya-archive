@@ -5169,8 +5169,9 @@
            the height, aspect about 1.3, bangs to
            chin about 42% of the region's height,
            with the thumbnail's object-position at
-           50% 50%. She has no albums yet: her album
-           list stands empty. Her page rendering is
+           50% 50%. (Her first album was added
+           later the same day — see the album
+           ledger below.) Her page rendering is
            untouched: the region and the
            object-position are the thumbnail's
            alone.) */
@@ -5183,6 +5184,29 @@
           totori: [0.152, 0.072, 0.874, 0.442],
           ayumu: [0.021, 0.0, 0.996, 0.5],
           setsuna: [0.244, 0.061, 0.777, 0.334]
+        };
+        /* desktop-only thumbnail regions (owner, 2026-12-15):
+           on non-phone screens thumbRegion reads this table
+           first, so a character listed here frames her
+           thumbnail a little further back on desktop while
+           her phone thumbnail keeps the FOOTPRINTS region
+           above, untouched. Tsukasa's desktop region is her
+           FOOTPRINTS region grown by about 15% in both
+           dimensions around exactly the same centre — the
+           face's centre, 51.9% of the width and 23.4% of
+           the height: from 8.0% to 95.8% of the width and
+           from 0.9% to 45.8% of the height, the same aspect
+           (about 1.3), so with her object-position still at
+           50% 50% her face stands whole and centred exactly
+           where it stood, only smaller in the window, with
+           more of the frame around it. The region only
+           grows on every side, so the whole face (bangs to
+           chin, 17.3%–29.4% of the height) stays further
+           from every edge than before. Her page rendering
+           is untouched: the region is the thumbnail's
+           alone, on desktop as on phones. */
+        var FOOTPRINTS_DESKTOP = {
+          tsukasa: [0.080, 0.009, 0.958, 0.458]
         };
         /* the phone fit for the character pages' photographs
            (on wider screens nothing here applies and the
@@ -5325,7 +5349,7 @@
            the resting thumbnail are one and the same
            rendering of one and the same file. */
         function thumbRegion(name, box, op) {
-          var foot = FOOTPRINTS[name] || [0, 0, 1, 1];
+          var foot = (!phoneMq.matches && FOOTPRINTS_DESKTOP[name]) || FOOTPRINTS[name] || [0, 0, 1, 1];
           var ph = CHAR_PHOTO[name] || { w: 1200, h: 1800 };
           var iw = ph.w, ih = ph.h;
           var regAsp = (foot[2] - foot[0]) * iw / ((foot[3] - foot[1]) * ih);
@@ -7702,9 +7726,17 @@
            Yoshiko's albums hold no videos: 6 albums, 123
            photographs in all (2025_0308: 5, 2020_1121: 12,
            2020_0822: 3, 2020_0626: 38, 2019_0623: 25,
-           2019_0512: 40), every item a plain photograph. The other characters' albums are
-           still samples, each cover one of the character's
-           existing photographs. */
+           2019_0512: 40), every item a plain photograph.
+           Totori's, Ayumu's and Setsuna's albums are the
+           real ones too (owner, 2026-12-15), in the same
+           layout: Totori's 3 albums hold 62 items in all
+           (2026_0117: 18, 2025_1025: 24, 2020_1219: 20),
+           of which items 010 and 024 of 2025_1025 are
+           videos and the rest photographs; Ayumu's one
+           album (2026_1206) holds 5 photographs and
+           Setsuna's one album (2026_1206) — her first —
+           holds 3, neither with videos. With them, every
+           character's albums are the real ones. */
         var ALBUMS = (function () {
           function build(covers) {
             var photos = covers.map(function (c) { return c[0]; });
@@ -7863,22 +7895,83 @@
               return { cover: photos[0], pos: "50% 20%", photos: photos };
             });
           }
+          function totoriAlbums() {
+            /* Totori's real albums (owner, 2026-12-15):
+               one album per date, the newest date first,
+               the same file layout as Tsukasa's and
+               Hifumi's — 3 albums, 62 items in all
+               (2026_0117: 18, 2025_1025: 24, 2020_1219:
+               20). The third element of each row lists
+               the sequence numbers that are videos, held
+               as objects exactly as Hifumi's videos are:
+               items 010 and 024 of 2025_1025. Every other
+               item is a plain photograph. */
+            var spec = [
+              ["2026_0117", 18, []],
+              ["2025_1025", 24, [10, 24]],
+              ["2020_1219", 20, []]
+            ];
+            return spec.map(function (s) {
+              var photos = [];
+              var i, base;
+              for (i = 1; i <= s[1]; i++) {
+                base = "photos/totori-" + s[0] + "-" + pad3(i);
+                if (s[2].indexOf(i) !== -1) {
+                  photos.push({ src: base + ".mp4", video: true, poster: base + "-poster.jpg" });
+                } else {
+                  photos.push(base + ".jpg");
+                }
+              }
+              return { cover: photos[0], pos: "50% 20%", photos: photos };
+            });
+          }
+          function ayumuAlbums() {
+            /* Ayumu's real albums (owner, 2026-12-15):
+               one album, 2026_1206, holding 5
+               photographs, the same file layout as the
+               other characters' real albums, with no
+               videos: every item is a plain photograph. */
+            var spec = [
+              ["2026_1206", 5]
+            ];
+            return spec.map(function (s) {
+              var photos = [];
+              var i, base;
+              for (i = 1; i <= s[1]; i++) {
+                base = "photos/ayumu-" + s[0] + "-" + pad3(i);
+                photos.push(base + ".jpg");
+              }
+              return { cover: photos[0], pos: "50% 20%", photos: photos };
+            });
+          }
+          function setsunaAlbums() {
+            /* Setsuna's real albums (owner, 2026-12-15):
+               her first albums — one album, 2026_1206,
+               holding 3 photographs, the same file
+               layout as the other characters' real
+               albums, with no videos: every item is a
+               plain photograph. */
+            var spec = [
+              ["2026_1206", 3]
+            ];
+            return spec.map(function (s) {
+              var photos = [];
+              var i, base;
+              for (i = 1; i <= s[1]; i++) {
+                base = "photos/setsuna-" + s[0] + "-" + pad3(i);
+                photos.push(base + ".jpg");
+              }
+              return { cover: photos[0], pos: "50% 20%", photos: photos };
+            });
+          }
           return {
             tsukasa: tsukasaAlbums(),
             hifumi: hifumiAlbums(),
             yoshiko: yoshikoAlbums(),
             koyane: renkoAlbums(),
-            totori: build([
-              ["photos/806ccad836537338.jpg", "50% 18%"], ["photos/9c0b83310e673f3f.jpg", "50% 22%"],
-              ["photos/db0a0bdeab7db6b6.jpg", "50% 50%"], ["photos/e43f139373d54eab.jpg", "50% 12%"],
-              ["photos/806ccad836537338.jpg", "50% 30%"], ["photos/9c0b83310e673f3f.jpg", "50% 40%"],
-              ["photos/db0a0bdeab7db6b6.jpg", "50% 38%"]
-            ]),
-            ayumu: build(pair("photos/75a720a163bf504f.jpg", "photos/f0f491c08e591ada.jpg")),
-            /* Setsuna has no albums yet (owner,
-               2026-12-15): her list stands empty
-               until they are added. */
-            setsuna: []
+            totori: totoriAlbums(),
+            ayumu: ayumuAlbums(),
+            setsuna: setsunaAlbums()
           };
         })();
         /* ---------- album list placement ----------
