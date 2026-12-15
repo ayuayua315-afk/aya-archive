@@ -3281,6 +3281,33 @@
         .char-name { font-size: clamp(1.25rem, 5.6svh, 1.6rem); letter-spacing: .10em; }
         .char-rule { margin: 14px 0 12px; }
         .char-work { font-size: .8rem; width: var(--ww-m, var(--ww-wm, var(--ww-d))); }
+        /* the phone variant selection, reproduced (see
+           the max-width: 859px block): the title's box
+           above is the phone width, so the cuts that
+           belong to the wider boxes — the desktop name
+           cut, the mid-band title cut, the wide title
+           cut (its .has-alt form included) — are stood
+           down here too, and the selection this block
+           makes among the variants is the phone's. The
+           phone cuts themselves (tx-nm / tx-m) take no
+           rule here: this block stands after the FONT
+           MIX block, whose svg.tx rule settles the
+           outlines' display over these rules exactly as
+           it does over the phone block's own, so a
+           display:block copied in here would lift the
+           outlines over the live text in landscape
+           alone and break the parity it meant to keep.
+           tx-wm takes no rule for the opposite reason:
+           the phone block leaves it to the max-width:
+           1099px rule, which applies at these widths
+           unchanged — 恋鐘 has no tx-m cut at all, her
+           phone cut IS tx-wm (her box above falls back
+           to --ww-wm), so hiding it here would leave
+           her title with no cut standing in landscape
+           while the phone shows one. */
+        .char-name svg.tx-nd { display: none; }
+        .char-work svg.tx-w { display: none; }
+        .char-work svg.tx-d { display: none; }
         .panel-head h2 { font-size: clamp(1.4rem, 3.4svh, 2rem); }
         .char-side, .char-visual { position: relative; top: auto; right: auto; left: auto; height: var(--top-h); }
         .album-list {
