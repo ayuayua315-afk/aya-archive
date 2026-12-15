@@ -1404,6 +1404,40 @@
            to its edges, with no mask dissolving any side
            of it into the ground. */
       }
+      /* the one softened stretch of one thumbnail
+         (owner, 2026-12-16): in Hifumi's DESKTOP
+         thumbnail the purple-haired character who
+         stands cut off at the window's right edge —
+         from about 70% of the photo box's width to
+         its edge, since her desktop region shifted
+         left (see FOOTPRINTS_DESKTOP in the script)
+         — is softened with a weak backdrop blur, so
+         she rests behind Hifumi, who stands clear of
+         the stretch (her face ends at 64.5% of the
+         box). The blur is this overlay alone: an
+         element of the button, painted over the
+         photograph's right stretch with a feathered
+         left edge, so no file is altered, Hifumi
+         herself is never blurred, and nothing of it
+         reaches her page or the morph — the overlay
+         stays in the button when the photograph
+         travels, and the flights pass above it. It
+         stands only where the desktop region stands
+         (the same widths phoneMq leaves to it: never
+         on phones, landscape phones included), and it
+         fades with the thumbnail's own entrance
+         (--tp), like the photograph beneath it. */
+      .thumb-blur-r { display: none; }
+      @media (min-width: 860px) and (min-height: 501px), (min-width: 860px) and (orientation: portrait) {
+        .thumb[data-char-link="hifumi"] .thumb-blur-r {
+          display: block; position: absolute; top: 0; bottom: 0; right: 0; z-index: 1;
+          left: calc(var(--imgleft) + (100% - var(--imgleft)) * .68);
+          pointer-events: none; opacity: var(--tp);
+          -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+          -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 55%, #000 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 55%, #000 100%);
+        }
+      }
       /* the texts inside a thumbnail button are the character
          page's OWN name and work title, visiting (see the
          script): they keep their page layout — type size,
@@ -3250,6 +3284,15 @@
       }
       .panel-head h2 { font-family: "Noto Sans Display", "Shippori Mincho B1", serif; font-weight: 500; }
       .char-name { font-family: "Noto Sans Display", "Shippori Mincho B1", serif; font-weight: 500; }
+      /* English character names run lighter (owner, 2026-12-16):
+         in EN only, the name's weight drops from 500 to 300 —
+         the thin register of the title — while JP (Mincho) and
+         Chinese keep 500 above. Scoped to html[data-lang="en"]
+         and to .char-name alone: work titles, sizes, spacing
+         and layout are untouched. The one .char-name element
+         serves the select list, the character page and the
+         morph alike, so this one rule covers all three. */
+      html[data-lang="en"] .char-name { font-weight: 300; }
       .char-work { font-family: "Noto Sans Display", "Shippori Mincho B1", serif; }
       .char-name svg.tx { display: none; }
       .char-name .tx-live { display: inline; }
@@ -3718,7 +3761,7 @@
       <div class="thumb-layer flowpiece">
               <ul class="thumb-list">
                 <li><button class="thumb t1" type="button" data-char-link="tsukasa" aria-label="絢辻詞の紹介へ"><img class="thumb-img" src="photos/78bbe9219371d0a4.jpg" alt="" width="1333" height="2000" style="object-position: 50% 50%" /></button></li>
-                <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><img class="thumb-img" src="photos/cf1ff8159deda5ea.jpg" alt="" width="4000" height="2667" style="object-position: 50% 39%" /></button></li>
+                <li><button class="thumb t2" type="button" data-char-link="hifumi" aria-label="滝本ひふみの紹介へ"><img class="thumb-img" src="photos/cf1ff8159deda5ea.jpg" alt="" width="4000" height="2667" style="object-position: 50% 39%" /><span class="thumb-blur-r" aria-hidden="true"></span></button></li>
                 <li><button class="thumb t3" type="button" data-char-link="yoshiko" aria-label="津島善子の紹介へ"><img class="thumb-img" src="photos/3b9300ba27704fa0.jpg" alt="" width="1400" height="2100" style="object-position: 50% 50%" /></button></li>
                 <li><button class="thumb t4" type="button" data-char-link="koyane" aria-label="月岡恋鐘の紹介へ"><img class="thumb-img" src="photos/e507bdd838cacf13.jpg" alt="" width="1200" height="1800" style="object-position: 50% 20%" /></button></li>
                 <li><button class="thumb t5" type="button" data-char-link="totori" aria-label="トトリの紹介へ"><img class="thumb-img" src="photos/806ccad836537338.jpg" alt="" width="1200" height="1800" style="object-position: 50% 15%" /></button></li>
@@ -5578,9 +5621,47 @@
            thumbnail's alone. */
         var FOOTPRINTS_DESKTOP = {
           tsukasa: [0.080, 0.009, 0.958, 0.458],
-          hifumi: [0.2192, 0.0, 0.7942, 0.736],
+          hifumi: [0.264, 0.0, 0.839, 0.736],
           setsuna: [0.228, 0.061, 0.761, 0.334]
         };
+        /* Hifumi's desktop region, shifted sideways
+           (owner, 2026-12-16, later): the region above
+           is the grown region of the earlier note moved
+           4.48% of the frame's width toward the frame's
+           right edge — from 21.9%–79.4% to 26.4%–83.9%
+           of the width, its size and height unchanged —
+           so the photograph itself steps that much to
+           the LEFT in the window. Measured on the
+           window: her face (46.8%–63.5% of the frame's
+           width, centre 55.15%) stood with its centre
+           at 57.8% of the window's width, while
+           Yoshiko's face — the row directly below —
+           stands centred at 50.0% of hers (her region
+           is centred on her face, see FOOTPRINTS); the
+           shift puts Hifumi's face centre on that same
+           50.0% line, so the two faces' outlines stand
+           in one column. The face stays whole with
+           room to spare — it now spans 35.5%–64.5% of
+           the window's width — and nothing vertical
+           changes: the region's top and height and the
+           28% slice placement are untouched, so the
+           face's centre keeps its place at about 49%
+           of the window's height. Her phone thumbnail
+           and her page rendering are untouched: the
+           region is the desktop thumbnail's alone.
+           The shift brings more of the purple-haired
+           character at the frame's right edge into the
+           window (she now stands from about 70% of the
+           window's width to its right edge); she alone
+           is softened there, by the .thumb-blur-r
+           overlay in the stylesheet — a backdrop blur
+           standing in Hifumi's button over that stretch
+           of the box, on desktop widths only. Hifumi
+           herself, whose face ends at 64.5% of the
+           window, stands clear of it, and the overlay
+           never travels with the photograph: the page
+           and the morph show the frame exactly as
+           before. */
         /* phone-only thumbnail region (owner, 2026-12-15,
            later): on phone screens thumbRegion reads this
            table first, the mirror of FOOTPRINTS_DESKTOP
