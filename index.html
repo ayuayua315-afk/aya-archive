@@ -3676,6 +3676,64 @@
         .link-list .handle { font-size: .74rem; }
       }
       /* ================= end of LANDSCAPE PHONES ================= */
+
+      /* ================= PHONE EN NAME BREAKS (owner, 2026-12-16) =================
+         On phones the English character names are too long
+         for the one line the name has always kept: set at
+         the phone's 1rem basis, a two-word name like
+         "Yoshiko Tsushima" is wider than the thumbnail
+         button's text column (the black stretch left of
+         the photograph), so even at the docked scale's cap
+         the line crowded the photograph it must stay clear
+         of — and on the character page the same one line
+         ran out of its narrow name column toward the
+         photo beside it. The owner's word: on phones the
+         English names break, as a rule. So under EN, at
+         phone widths only, the name gives up its nowrap
+         and takes a min-content width — the width of its
+         longest word — which puts every two-word name on
+         exactly two lines (given name over family name,
+         at the name's own space; the one-word "Totori"
+         stays on one line, there being nothing to break).
+         The lines are centred in the name's box, and the
+         line-height tightens a step so the two-line name
+         still sits comfortably in the thumbnail row with
+         its work title under it.
+         This is the name's ONE layout, exactly as the
+         nowrap was: the same element serves the thumbnail
+         list, the character page and the morph between
+         them, so the two-line form is what all three show
+         on a phone — the morph's measures (textRectOf,
+         captureTextHome, placeThumbTexts) read the wrapped
+         rect as they read the one-line one, the docked
+         scale is now taken against the longest line alone,
+         and no second, thumbnail-only layout appears.
+         Desktop EN keeps the single line and its established
+         size untouched, and JP / 中文 — whose names are
+         short and space-free — are not in this rule at all.
+         The landscape-phone query is restated alongside,
+         as the block above restates the phone rules: a
+         turned phone can cross the 859px line, and its EN
+         names must break there too. Both rules stand after
+         the LANDSCAPE PHONES block, so they win their ties
+         against every phone rule above. */
+      @media (max-width: 859px) {
+        html[data-lang="en"] .char-name {
+          white-space: normal;
+          width: min-content;
+          text-align: center;
+          line-height: 1.3;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 500px) {
+        html[data-lang="en"] .char-name {
+          white-space: normal;
+          width: min-content;
+          text-align: center;
+          line-height: 1.3;
+        }
+      }
+      /* ================= end of PHONE EN NAME BREAKS ================= */
     </style>
     <script>
       /* Two things are settled before anything can paint:
