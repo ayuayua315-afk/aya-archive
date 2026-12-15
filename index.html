@@ -16,6 +16,9 @@
     <meta property="og:description" content="着ぐるみコスプレイヤー Ayatsuji Kig の写真アーカイブ。絢辻詞、滝本ひふみ、津島善子、月岡恋鐘、トトリ、上原歩夢、優木せつ菜の撮影写真を掲載。" />
     <meta property="og:url" content="https://ayas-archive.com/" />
     <meta property="og:image" content="https://ayas-archive.com/photos/ogp.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="窓辺に立つトトリの着ぐるみ写真と「AYA'S ARCHIVE」のタイトル" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="AYA'S ARCHIVE" />
     <meta name="twitter:description" content="着ぐるみコスプレイヤー Ayatsuji Kig の写真アーカイブ。絢辻詞、滝本ひふみ、津島善子、月岡恋鐘、トトリ、上原歩夢、優木せつ菜の撮影写真を掲載。" />
@@ -868,15 +871,39 @@
          pointer-events: none strip, and a press on one is
          never a tab flick: the flick's handlers stand on
          the columns below the strip, and its region test
-         rejects every start above the hairline anyway. */
-      .lang-switch { display: flex; align-items: baseline; gap: 7px; margin-left: 34px; pointer-events: none; }
+         rejects every start above the hairline anyway.
+         The group is RIGHT-aligned in the row (owner,
+         2026-12-15, later): margin-left: auto pushes it
+         against the strip's content-box right edge, which
+         is exactly the thumbnail column's right edge —
+         the strip and the column share the same width
+         (--sw) and the same side insets at every width,
+         on the centred stage as on the plain strip — so
+         中文's right edge stands over the thumbnails'
+         right edge, and the tabs keep the row's left. */
+      .lang-switch { display: flex; align-items: baseline; gap: 7px; margin-left: auto; pointer-events: none; }
       .lang-btn {
         pointer-events: auto;
+        position: relative;
         font-family: "Noto Sans Display", "Shippori Mincho B1", serif;
         font-size: .8rem; font-weight: 400; letter-spacing: .12em;
         color: var(--gray-soft);
         padding: 0; margin: 0;
         transition: color .3s cubic-bezier(.25, .1, .25, 1);
+      }
+      /* a slightly wider tap target than the letters
+         themselves (code review, 2026-12-15): the hit
+         area grows through a pseudo-element laid over
+         and around the button, so the head row's height,
+         the buttons' places in it and every visible
+         measure stay exactly as they are — only the
+         invisible area a tap can land on is larger. The
+         sideways growth is kept inside the gaps between
+         the buttons, so a tap still lands on the button
+         it was aimed at. */
+      .lang-btn::after {
+        content: ""; position: absolute;
+        left: -3px; right: -3px; top: -9px; bottom: -9px;
       }
       .lang-btn.is-active {
         color: var(--ink);
@@ -900,11 +927,19 @@
          with the language switch at PROFILE's right: the
          tabs step a little smaller and tighter-tracked
          than they were, so the whole row — both words and
-         JP ・ EN ・ 中文 — rests inside the column. */
+         JP ・ EN ・ 中文 — rests inside the column. The
+         switch is right-aligned here too (owner,
+         2026-12-15, later): the auto margin pushes it to
+         the column's right edge — the strip's right inset
+         and the thumbnail column's are the same 18px —
+         and the 12px that used to be its left margin is
+         now padding inside the group, so the gap after
+         PROFILE never closes below 12px however full
+         the row is: the two never touch. */
       @media (max-width: 859px) {
         .select-tabs { gap: 20px; }
         .select-tab { font-size: .84rem; letter-spacing: .24em; }
-        .lang-switch { margin-left: 12px; gap: 2px; }
+        .lang-switch { margin-left: auto; padding-left: 12px; gap: 2px; }
         .lang-btn { font-size: .68rem; letter-spacing: .08em; }
         .lang-sep { font-size: .6rem; }
       }
@@ -3345,7 +3380,12 @@
         .select-head-fixed::after { left: 20vw; right: 18px; }
         .select-tabs { gap: 20px; }
         .select-tab { font-size: .84rem; letter-spacing: .24em; }
-        .lang-switch { margin-left: 12px; gap: 2px; }
+        /* right-aligned like the portrait phones (see
+           the max-width: 859px block): the auto margin
+           puts the group on the column's right edge and
+           the inside padding keeps its 12px clear of
+           PROFILE. */
+        .lang-switch { margin-left: auto; padding-left: 12px; gap: 2px; }
         .lang-btn { font-size: .68rem; letter-spacing: .08em; }
         .lang-sep { font-size: .6rem; }
         .scroll-hint { left: 20vw; width: 80vw; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); translate: calc((1 - var(--p, 0)) * 100vw) 0; }
@@ -3497,18 +3537,38 @@
       /* ================= end of LANDSCAPE PHONES ================= */
     </style>
     <script>
-      /* Reload restore, marked before anything can paint:
-         when the URL fragment names the select screen (or a
-         character page, which the main script restores on
-         top of the select state), mark <html> now — the
-         stylesheet's html.restore-select rules then hold
-         the select state from the very first frame, and the
-         top screen is never painted, not even for a moment.
-         The main script at the end of the body applies the
-         real state classes as it restores and lifts the
-         mark. View state only, read from the page's own
-         address fragment; nothing is stored. */
+      /* Two things are settled before anything can paint:
+         the saved language (see the first block inside),
+         and the reload restore: when the URL fragment
+         names the select screen (or a character page,
+         which the main script restores on top of the
+         select state), mark <html> now — the stylesheet's
+         html.restore-select rules then hold the select
+         state from the very first frame, and the top
+         screen is never painted, not even for a moment.
+         The main script at the end of the body applies
+         the real state classes as it restores and lifts
+         the mark. View state only, read from the page's
+         own address fragment; nothing is stored. */
       (function () {
+        /* the saved language, set before anything can
+           paint (code review, 2026-12-15): on a return
+           visit with EN or 中文 kept in localStorage (the
+           main script's LANG_KEY), the first frame must
+           already carry that language — the data-lang
+           attribute the stylesheet's per-language sizing
+           reads, and the html lang attribute that goes
+           with it — or the Japanese layout would flash
+           for a moment before the main script at the end
+           of the body applies the saved texts. JP needs
+           no mark: it is the markup's own language. */
+        try {
+          var savedLangEarly = window.localStorage.getItem("ayas-archive-lang");
+          if (savedLangEarly === "en" || savedLangEarly === "zh") {
+            document.documentElement.setAttribute("data-lang", savedLangEarly);
+            document.documentElement.setAttribute("lang", savedLangEarly === "en" ? "en" : "zh-CN");
+          }
+        } catch (err) {}
         var h = "";
         try { h = window.location.hash || ""; } catch (err) { h = ""; }
         if (h === "#select" || h.indexOf("#char-") === 0) {
@@ -3990,6 +4050,29 @@
         function backHomeDirect() {
           if (scrollHint) { scrollHint.classList.remove("is-visible"); }
           if (scrollHintUp) { scrollHintUp.classList.remove("is-visible"); }
+          /* a tab switch still in flight ends here (code
+             review, 2026-12-15): the switch holds
+             .tab-switching on <main> — and with it the
+             .top-shade held hidden (see the stylesheet) —
+             until releaseTabBand's countdown runs out, up
+             to 680ms after the switch was set. Leaving for
+             the top screen inside that window let the
+             countdown fire in the middle of the slide home
+             and pop the shade back in mid-move, over a
+             photograph already travelling with --p. The
+             switch's state is therefore cleared as the
+             select screen is left — countdown cancelled,
+             both classes off — so from the slide's first
+             frame the shade is simply at its --p place,
+             exactly as in a slide home with no switch
+             before it. (tabSwitchTimer is the tab block's
+             own variable, declared below in this same
+             scope and initialised at load, before any tap
+             can reach this function.) */
+          window.clearTimeout(tabSwitchTimer);
+          tabSwitchTimer = 0;
+          mainEl.classList.remove("tab-switching");
+          mainEl.classList.remove("tab-dragging");
           mainEl.classList.remove("entered");
           enterBtn.disabled = false;
           titleBtn.disabled = true;
@@ -4908,11 +4991,35 @@
           var nt = textRectOf(S.name);
           var wb = S.work.getBoundingClientRect();
           if (nt.width <= 0 || wb.width <= 0) { return; }
+          /* a capture taken while the pair is DOCKED in
+             its button reads RENDERED rects: the glyphs
+             and the box already under the docked scale.
+             That is the state of every refresh that runs
+             on the select screen — a language switch
+             above all, but also the font landing and a
+             settled resize — because there the texts live
+             in their buttons. Kept as measured, the next
+             placeThumbTexts would apply the scale a
+             second time to sizes that already carry it,
+             and each re-measure would shrink the docked
+             group and shift it a little further, the
+             drift a JP → EN → 中文 → JP round trip made
+             visible (code review, 2026-12-15). So a
+             docked capture is divided back by the docked
+             scales first — the same correction
+             planCharWork already makes for the name's
+             width — and the stored geometry is the pair's
+             natural, untransformed geometry either way,
+             which makes every re-place land exactly
+             where the last one did. */
+          var sN = 1, sW = 1;
+          if (S.name.parentNode === S.btn && S.thumbSN) { sN = S.thumbSN; }
+          if (S.work.parentNode === S.btn && S.thumbSW) { sW = S.thumbSW; }
           S.homeGeom = {
-            nameTextH: nt.height,
-            nameOffX: nt.left - nb.left,
-            nameOffY: nt.top - nb.top,
-            workBoxH: wb.height
+            nameTextH: nt.height / sN,
+            nameOffX: (nt.left - nb.left) / sN,
+            nameOffY: (nt.top - nb.top) / sN,
+            workBoxH: wb.height / sW
           };
         }
         /* resolve one of the button's target type sizes
@@ -5291,6 +5398,42 @@
         var FOOTPRINTS_DESKTOP = {
           tsukasa: [0.080, 0.009, 0.958, 0.458]
         };
+        /* phone-only thumbnail region (owner, 2026-12-15,
+           later): on phone screens thumbRegion reads this
+           table first, the mirror of FOOTPRINTS_DESKTOP
+           above, so a character listed here frames her
+           PHONE thumbnail differently while her desktop
+           thumbnail keeps the FOOTPRINTS region, untouched.
+           Setsuna is the one entry: her face stood lower
+           in her phone thumbnail than Ayumu's stands in
+           hers, and the owner asked for the two faces to
+           stand at the same height. Measured on the phone
+           window (which shows the region's full height —
+           see thumbRegion): Ayumu's face (bangs at 11% of
+           her photo's height, chin at 31.8%) spans 22.0%
+           to 63.6% of the window's height, its centre at
+           42.8%; Setsuna's (bangs 14%, chin 25.5%) spanned
+           28.9% to 71.1% under her FOOTPRINTS region,
+           centre 50.0% — the same face, standing lower.
+           Her phone region is therefore her FOOTPRINTS
+           window unchanged in size — the same width span,
+           24.4% to 77.7%, and the same height, 27.3% of
+           the photo — shifted 2.0% of the photo's height
+           further down the frame, from 6.1%–33.4% to
+           8.1%–35.4%: her face then spans 21.7% to 63.9%
+           of the window, centre 42.8%, Ayumu's place.
+           The face stays whole with room to spare —
+           the bangs stand 5.9% of the photo's height
+           below the region's top edge and the chin 9.9%
+           above its bottom — and horizontally nothing
+           moves: both faces already stand centred in
+           their windows. Ayumu herself is not touched,
+           Setsuna's desktop thumbnail keeps FOOTPRINTS,
+           and her page rendering is untouched: the
+           region is the phone thumbnail's alone. */
+        var FOOTPRINTS_PHONE = {
+          setsuna: [0.244, 0.081, 0.777, 0.354]
+        };
         /* the phone fit for the character pages' photographs
            (on wider screens nothing here applies and the
            variables are cleared — the stylesheet's full-
@@ -5432,7 +5575,7 @@
            the resting thumbnail are one and the same
            rendering of one and the same file. */
         function thumbRegion(name, box, op) {
-          var foot = (!phoneMq.matches && FOOTPRINTS_DESKTOP[name]) || FOOTPRINTS[name] || [0, 0, 1, 1];
+          var foot = (phoneMq.matches && FOOTPRINTS_PHONE[name]) || (!phoneMq.matches && FOOTPRINTS_DESKTOP[name]) || FOOTPRINTS[name] || [0, 0, 1, 1];
           var ph = CHAR_PHOTO[name] || { w: 1200, h: 1800 };
           var iw = ph.w, ih = ph.h;
           var regAsp = (foot[2] - foot[0]) * iw / ((foot[3] - foot[1]) * ih);
@@ -5853,13 +5996,20 @@
             /* the font landing changes every text measure:
                re-plan, re-capture and re-place the texts
                wholesale (see refreshTextLayouts). If a morph
-               is in flight the refresh defers itself; retry
-               once it has landed. */
-            if (morphBusy) {
-              window.setTimeout(function () { refreshTextLayouts(); }, MORPH_MS + 150);
-            } else {
+               is in flight the refresh must not touch the
+               flying headings, and refreshTextLayouts itself
+               stands down while one runs — so the landing
+               is retried until the morph has finished, and
+               the re-plan then runs exactly once, on the
+               landed page (code review, 2026-12-15: a
+               single fixed delay could still expire
+               mid-flight — a longer flight, a second morph
+               begun at once — and the re-plan was lost). */
+            var runWhenLanded = function () {
+              if (morphBusy) { window.setTimeout(runWhenLanded, 150); return; }
               refreshTextLayouts();
-            }
+            };
+            runWhenLanded();
           });
         }
         /* a resize is acted on only once the viewport size
@@ -10697,7 +10847,7 @@
               tsukasa: ["Tsukasa Ayatsuji", "Amagami", "Amagami"],
               hifumi: ["Hifumi Takimoto", "NEW GAME!", "NEW GAME!"],
               yoshiko: ["Yoshiko Tsushima", "Love Live! Sunshine!!", "Love Live! Sunshine!!"],
-              koyane: ["Renko Tsukioka", "THE IDOLM@STER SHINY COLORS", "THE IDOLM@STER SHINY COLORS"],
+              koyane: ["Kogane Tsukioka", "THE IDOLM@STER SHINY COLORS", "THE IDOLM@STER SHINY COLORS"],
               totori: ["Totori", "Atelier Totori: The Adventurer of Arland", "Atelier Totori: The Adventurer of Arland"],
               ayumu: ["Ayumu Uehara", "Love Live! Nijigasaki High School Idol Club", "Love Live! Nijigasaki High School Idol Club"],
               setsuna: ["Setsuna Yuki", "Love Live! Nijigasaki High School Idol Club", "Love Live! Nijigasaki High School Idol Club"]
@@ -10775,10 +10925,57 @@
         }
         var langBtns = document.querySelectorAll(".lang-btn");
         var currentLang = "jp";
+        /* a language application asked for while a morph
+           is flying is held here until the flight lands
+           (see applyLang): the latest click wins, and a
+           no-save re-plan (the font landing's, below)
+           never displaces a click already waiting. The
+           flush polls morphBusy rather than hooking the
+           morph's own cleanup, so every way a flight can
+           end — the animations' landing, the hard cap,
+           the no-flight paths' own timers — releases the
+           held language the same way. */
+        var pendingLang = null;
+        var pendingLangSave = false;
+        var langFlushTimer = 0;
+        function queueLang(lang, save) {
+          if (pendingLang !== null && !save) { return; }
+          pendingLang = lang;
+          pendingLangSave = pendingLangSave || !!save;
+          if (!langFlushTimer) {
+            langFlushTimer = window.setTimeout(flushPendingLang, 120);
+          }
+        }
+        function flushPendingLang() {
+          langFlushTimer = 0;
+          if (pendingLang === null) { return; }
+          if (morphBusy) {
+            langFlushTimer = window.setTimeout(flushPendingLang, 120);
+            return;
+          }
+          var lang = pendingLang, save = pendingLangSave;
+          pendingLang = null; pendingLangSave = false;
+          applyLang(lang, save);
+        }
         function applyLang(lang, save) {
           if (!LANG_DATA[lang]) { lang = "jp"; }
+          /* a morph in flight owns the shared elements'
+             geometry (code review, 2026-12-15): applying
+             a language now would rewrite the flying
+             headings' text and the work titles' box
+             widths (--ww-*) under the flight, against
+             endpoints the flight has already measured.
+             The whole application — a button's click
+             included — is therefore held until the morph
+             has landed, and runs then exactly as if the
+             click had landed at that moment. */
+          if (morphBusy) { queueLang(lang, save); return; }
           currentLang = lang;
           document.documentElement.setAttribute("data-lang", lang);
+          /* the html lang attribute follows the switch
+             (code review, 2026-12-15), matching what the
+             head's early script sets on a return visit. */
+          document.documentElement.setAttribute("lang", lang === "en" ? "en" : lang === "zh" ? "zh-CN" : "ja");
           var data = LANG_DATA[lang];
           Object.keys(data.chars).forEach(function (k) {
             var S = SHARED[k];
@@ -10832,9 +11029,10 @@
             try { window.localStorage.setItem(LANG_KEY, lang); } catch (err) {}
           }
           /* re-place the docked texts at their new
-             measures; a morph in flight defers this to its
-             own landing cleanup, exactly as a font landing
-             or a resize would. */
+             measures. (A morph in flight never reaches
+             this line: the guard at applyLang's head has
+             already held the whole application until the
+             flight landed.) */
           if (!morphBusy) { refreshTextLayouts(); }
         }
         langBtns.forEach(function (b) {
@@ -10847,10 +11045,15 @@
         applyLang(savedLang, false);
         /* the web font's arrival changes every measure the
            width plans were made with: plan them once more
-           in the final type, as the title layouts do. */
+           in the final type, as the title layouts do. If
+           a morph is flying when the font lands, applyLang
+           itself now holds the re-plan until the flight
+           has landed (see queueLang) — it is no longer
+           dropped on the floor for having arrived
+           mid-flight (code review, 2026-12-15). */
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(function () {
-            if (currentLang !== "jp" && !morphBusy) { applyLang(currentLang, false); }
+            if (currentLang !== "jp") { applyLang(currentLang, false); }
           });
         }
 
