@@ -7729,16 +7729,48 @@
               return { cover: photos[0], pos: "50% 20%", photos: photos };
             });
           }
+          function renkoAlbums() {
+            /* Renko's (Koyane's) real albums (owner,
+               2026-12-15): one album per date, the newest
+               date first, the same file layout as
+               Tsukasa's, Hifumi's and Yoshiko's — 13
+               albums, 152 photographs in all (2025_1014:
+               8, 2025_1012: 50, 2025_0905: 21, 2025_0815:
+               7, 2020_1121: 5, 2020_1107: 18, 2020_1004:
+               9, 2020_0926: 2, 2020_0905: 6, 2020_0822: 3,
+               2020_0626: 8, 2019_1125: 6, 2019_1117: 9),
+               with no videos: every item is a plain
+               photograph. */
+            var spec = [
+              ["2025_1014", 8],
+              ["2025_1012", 50],
+              ["2025_0905", 21],
+              ["2025_0815", 7],
+              ["2020_1121", 5],
+              ["2020_1107", 18],
+              ["2020_1004", 9],
+              ["2020_0926", 2],
+              ["2020_0905", 6],
+              ["2020_0822", 3],
+              ["2020_0626", 8],
+              ["2019_1125", 6],
+              ["2019_1117", 9]
+            ];
+            return spec.map(function (s) {
+              var photos = [];
+              var i, base;
+              for (i = 1; i <= s[1]; i++) {
+                base = "photos/renko-" + s[0] + "-" + pad3(i);
+                photos.push(base + ".jpg");
+              }
+              return { cover: photos[0], pos: "50% 20%", photos: photos };
+            });
+          }
           return {
             tsukasa: tsukasaAlbums(),
             hifumi: hifumiAlbums(),
             yoshiko: yoshikoAlbums(),
-            koyane: build([
-              ["photos/e507bdd838cacf13.jpg", "50% 20%"], ["photos/e507bdd838cacf13.jpg", "50% 24%"],
-              ["photos/e507bdd838cacf13.jpg", "50% 20%"], ["photos/e507bdd838cacf13.jpg", "50% 28%"],
-              ["photos/e507bdd838cacf13.jpg", "50% 20%"], ["photos/e507bdd838cacf13.jpg", "50% 24%"],
-              ["photos/e507bdd838cacf13.jpg", "50% 20%"]
-            ]),
+            koyane: renkoAlbums(),
             totori: build([
               ["photos/806ccad836537338.jpg", "50% 18%"], ["photos/9c0b83310e673f3f.jpg", "50% 22%"],
               ["photos/db0a0bdeab7db6b6.jpg", "50% 50%"], ["photos/e43f139373d54eab.jpg", "50% 12%"],
