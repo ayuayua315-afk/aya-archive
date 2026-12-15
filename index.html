@@ -99,10 +99,27 @@
          92svh and its widening term from 26vw to 34vw), so
          the column starts further left and each row is
          wider as well as taller. Phones (below 860px) keep
-         the original numbers above untouched. */
+         the original numbers above untouched.
+         The 92vw cap itself is lowered by a 240px title
+         zone (owner's report, 2026-12-15): at tall windows
+         the old cap let the select page grow to the full
+         92vw stage width, so the black band between the
+         entered title and the thumbnail column — the
+         stage's width minus this one — closed to zero and
+         "AYA'S ARCHIVE" came to rest ON the column,
+         floating over the rows as they scroll. The select
+         page now stops 240px short of the stage cap, so
+         the band can never close: the title always keeps
+         a black zone of its own at the stage's left, wide
+         enough for the size cap beside it (see the h1 rule
+         in the centre-based block below) to hold the one
+         line inside it. The cap binds only where the band
+         was headed under 240px; at ordinary wide windows
+         the 92svh / widening terms still rule and nothing
+         moves. */
       @media (min-width: 860px) {
         :root {
-          --sw: max(var(--pw), min(calc(var(--pw) + 34vw), calc(92svh), 92vw));
+          --sw: max(var(--pw), min(calc(var(--pw) + 34vw), calc(92svh), calc(92vw - 240px)));
           /* 4.5 rows exactly fill the space under the head:
              4.5 * row + 4 gaps (40px) = height - list-top
              (75px), hence the 115px deduction. */
@@ -1268,8 +1285,20 @@
            runs does the cap ease over to the stage-based
            measure (the black column inside the centred
            stage), reaching it at --p = 1 on the select
-           screen. */
-        h1 { font-size: calc(clamp(1.05rem, min(3.6vw, calc(((100vw - var(--sw) - clamp(22px, 3.5vw, 56px) - 30px) * (1 - var(--p, 0)) + (var(--stage-w) - var(--sw) - 30px) * var(--p, 0)) * 0.083)), 4.2rem) * (1 - 0.07 * var(--p, 0))); }
+           screen. The clamp's floor blends down with --p
+           alongside (owner's report, 2026-12-15): at
+           --p = 0 it is the original 1.05rem, so the top
+           title is untouched, but at --p = 1 it stands at
+           .50rem, below any size the stage cap can ask
+           for — the old constant floor overrode the cap
+           whenever the black band ran under ~230px and
+           held the title at a size the band could not
+           hold, so the line slid over the thumbnail
+           column it was capped against. Wherever the cap
+           clears the floor — every ordinary width — the
+           floor never binds and the size is exactly as
+           before, on both screens and through the move. */
+        h1 { font-size: calc(clamp(calc(1.05rem - .55rem * var(--p, 0)), min(3.6vw, calc(((100vw - var(--sw) - clamp(22px, 3.5vw, 56px) - 30px) * (1 - var(--p, 0)) + (var(--stage-w) - var(--sw) - 30px) * var(--p, 0)) * 0.083)), 4.2rem) * (1 - 0.07 * var(--p, 0))); }
         .select-head-fixed { left: calc(var(--cx) + var(--stage-w) - var(--sw)); }
         .thumb-layer { margin-left: calc(var(--cx) + var(--stage-w) - var(--sw) + 48px); }
         .scroll-hint { left: calc(var(--cx) + var(--stage-w) - var(--sw)); }
@@ -4966,20 +4995,48 @@
            back to the docked value on the way home. Their
            layout is decided once, for the page's column:
            the name never wraps, and the work title's breaks
-           are planned against the info column alone
-           (planCharWork) and written once; nothing anywhere
-           re-plans them for a thumbnail, because there is no
-           thumbnail layout to plan for. */
+           are planned against the info column (planCharWork)
+           and written once; there is no second, thumbnail
+           layout of the text — the one plan's measure is
+           merely narrowed when the docked copy of that
+           same layout would not fit its button (see
+           planCharWork). */
         /* plan the work title's breaks for the character
            page's column — the only planning the title ever
            gets — and remember the plan on S. Runs only when
            the column is measurable (the panel showing this
            view); a title whose column cannot be measured
-           keeps the plan it already has. */
+           keeps the plan it already has. The measure the
+           plan is taken against is the page column's width
+           NARROWED by the thumbnail's need, in one case
+           (owner, 2026-12-15): on a narrow desktop window
+           a work title that fits the page column on one
+           line can still run under the photograph once it
+           is docked, because the button's text column —
+           the black stretch left of the photo's left line
+           — is narrower than the page's column and the
+           docked scale cannot make a one-line title
+           narrower than its plan. Phones never meet this:
+           their page column is already the narrow one, so
+           their titles take the two-line style there and
+           the docked copy inherits it. The desktop plan
+           now takes the same way out: whenever the docked
+           one line would not fit the button's text column,
+           the plan is made against that narrower measure
+           instead, so the title breaks at its <wbr>
+           boundaries into the balanced two-line style the
+           phones show — on the page and in the button
+           alike, the pair being one layout — rather than
+           being crammed onto one line under the photo.
+           At every width where the one line fits the
+           button, the page column's own measure rules
+           exactly as before and nothing changes. */
         function planCharWork(S) {
           if (!S || !S.work || !S.name || !S.info) { return; }
           var availW = S.info.clientWidth;
           if (availW <= 0) { return; }
+          var thumbAvail = thumbWorkAvail(S);
+          if (thumbAvail > 0 && thumbAvail < availW) { availW = thumbAvail; }
           var range = document.createRange();
           range.selectNodeContents(S.name);
           var nameW = range.getBoundingClientRect().width;
@@ -4989,6 +5046,40 @@
           if (nameW <= 0) { return; }
           var plan = planWorkTitle(S.work, nameW, availW);
           if (plan) { S.workPlan = plan; applyWorkTitle(S.work, plan); }
+        }
+        /* the width, in the work title's own natural
+           measure, that its docked rendering may occupy
+           inside the thumbnail button: the button's text
+           column (its width up to the photo's left line —
+           the --imgleft fraction, read the same way
+           placeThumbTexts reads it for the name's cap —
+           less the left padding and the same small
+           clearance) divided back by the docked scale the
+           work title is placed under, so a plan made
+           against it renders inside the column to the
+           pixel. The column's width is remembered on S
+           whenever the button can be measured (the same
+           fallback placeThumbTexts keeps for the button's
+           height), so a planning pass that runs while the
+           thumbnail layer is out of the document — a
+           character page open above it — still plans
+           against the last true measure instead of none.
+           Zero when nothing has ever been measured: the
+           page column's measure then rules alone. */
+        function thumbWorkAvail(S) {
+          if (!S || !S.btn || !S.work) { return 0; }
+          if (S.btn.clientWidth > 0) {
+            var cs = window.getComputedStyle(S.btn);
+            var padL = parseFloat(cs.paddingLeft) || 0;
+            var imgFrac = parseFloat(cs.getPropertyValue("--imgleft")) / 100;
+            if (isNaN(imgFrac)) { imgFrac = 0.45; }
+            S.btnTextW = S.btn.clientWidth * imgFrac - padL - 6;
+          }
+          if (!S.btnTextW || S.btnTextW <= 0) { return 0; }
+          var workFs = parseFloat(window.getComputedStyle(S.work).fontSize) || 0;
+          var tWorkFs = thumbFontPx(S.btn, "--twork-fs") || 0;
+          if (workFs <= 0 || tWorkFs <= 0) { return 0; }
+          return S.btnTextW / (tWorkFs / workFs);
         }
         /* re-assert the work title's planned box width: the
            freeze of a morph sets and then removes an inline
@@ -6234,9 +6325,39 @@
            animation and is untouched: this runs only on a
            character page's return, never on the Enter move
            or a restore. Reduced motion skips the growth:
-           the rule simply rests at full width. */
+           the rule simply rests at full width.
+           The growth is only half of the landing's look,
+           though (owner's report, 2026-12-15): the rule
+           used to stand at its full width for the whole
+           way home — under the title on the returning
+           screen, through the flight and the drag before
+           it — and only when this ran at the landing did
+           it vanish and grow, so the eye saw it shown,
+           then gone, then growing. The return therefore
+           puts the rule in its gone state the moment the
+           select screen stands back up (holdHeroRuleGone,
+           called from the drag's reveal, from the closing
+           morph's first step and from the no-flight
+           return alike), and it stays gone until this
+           runs: what plays at the landing is the growth
+           alone, from a rule that was never seen on the
+           way. The hold is a plain inline width / opacity
+           — the growth's own first keyframe, worn early —
+           and this function takes it off again before it
+           measures and animates, in the same synchronous
+           step, so no frame can show the released rule
+           before the animation's backwards fill takes
+           over; under reduced motion the release alone
+           runs and the rule simply rests, as before. */
+        function holdHeroRuleGone() {
+          if (!heroRule) { return; }
+          heroRule.style.width = "0px";
+          heroRule.style.opacity = "0";
+        }
         function growHeroRule() {
           if (!heroRule) { return; }
+          heroRule.style.removeProperty("width");
+          heroRule.style.removeProperty("opacity");
           if (reduceMotion.matches || !heroRule.animate) { return; }
           try {
             var w = heroRule.getBoundingClientRect().width;
@@ -6596,8 +6717,8 @@
           /* the page's own red rule takes no part in the
              flight home: it is held invisible from here and
              simply leaves with its page, while the select
-             screen's own rule is already at rest under the
-             title on the screen coming back underneath —
+             screen's own rule is held gone on the screen
+             coming back underneath (see the hold below) —
              the two never appear together. */
           hideCharRule(view);
           /* --- the select screen comes back underneath
@@ -6608,6 +6729,11 @@
              screen: it is not measured and does not move
              for this flight — it is simply present again
              when the flight lands. */
+          /* the select screen's own red rule is held
+             gone from here (see holdHeroRuleGone): it
+             does not ride the flight at its full width —
+             only its growth plays, at the landing. */
+          holdHeroRuleGone();
           topPanel.classList.add("no-fade");
           topPanel.classList.add("active");
           restoreFlow();
@@ -6908,6 +7034,10 @@
           var Sclr = SHARED[currentCharName];
           if (Sclr) { [Sclr.visual, Sclr.name, Sclr.work, Sclr.rule].forEach(function (el) { if (el) { el.style.removeProperty("opacity"); } }); }
           charPanel.style.removeProperty("background-color");
+          /* the rule is gone before the screen fades in
+             (see holdHeroRuleGone), so the fade never
+             shows it at full width ahead of its growth. */
+          holdHeroRuleGone();
           topPanel.classList.remove("no-fade");
           showPanel("top");
           /* the returned photograph's resting thumbnail
@@ -7207,6 +7337,13 @@
              still return to the original row (consuming is restoreFlow's job). */
           if (charDragReveal) { return; }
           charDragReveal = true;
+          /* the select screen's red rule is gone from
+             this first moment of the return (see
+             holdHeroRuleGone): the screen that stands up
+             behind the drag carries no rule under its
+             title, and the growth alone plays when the
+             return lands. */
+          holdHeroRuleGone();
           document.body.classList.add("drag-reveal");
           topPanel.classList.add("no-fade");
           topPanel.classList.add("active");
