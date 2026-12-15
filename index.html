@@ -1316,6 +1316,34 @@
          press dips exactly as it always has. */
       .thumb { transition: scale .16s ease; }
       .thumb.is-dipped { scale: .97; }
+      /* the landing dip of a quick tap (see the press-dip
+         block in the script): a press released before
+         DIP_DELAY never earned the dip above, so at the
+         release the script puts the class on with this
+         one alongside — with no transition the scale
+         stands at .97 in the same instant, and the click
+         dispatched right after measures the dipped box,
+         exactly the landing a held press gives. The
+         script takes this class back off in that same
+         instant (after a forced flush), so the dip's own
+         release still rides the .16s transition above,
+         and a fallback timer takes the dip itself off. */
+      .thumb.is-dip-instant { transition: none; }
+      /* a mouse resting on a thumbnail dips it by the
+         same amount (owner, 2026-12-15): fine pointers
+         that can hover only, so touch — which never
+         hovers — is untouched, and phone behaviour does
+         not change at any orientation. The value is the
+         dip's own .97 on the same .16s transition, so
+         hover and the script's .is-dipped agree wherever
+         they meet (both rules set the one value; neither
+         can outrank the other into a different number),
+         and the layout's dip compensation, which reads
+         the computed scale back out, sees the same .97
+         under a hover as under a press. */
+      @media (hover: hover) and (pointer: fine) {
+        .thumb:hover { scale: .97; }
+      }
       /* the texts docked in a thumbnail are the character
          page's own headings, visiting under a transform
          (see placeThumbTexts in the script): WebKit draws
@@ -7395,7 +7423,17 @@
            mouse alone — the tab flick's own split — so no
            press is ever handled twice. A keyboard press
            keeps the dip it had under :active, straight
-           from the key. */
+           from the key.
+           A quick tap earns its dip at the landing
+           instead (owner, 2026-12-15, later the same
+           day): a press released while it is still armed
+           — never cancelled by a move past DIP_SLOP —
+           gets the dip applied at the release itself,
+           instantly (see dipLand), so the click that is
+           dispatched right after measures the same
+           dipped box a held press lands from. A press
+           that was cancelled on its way — a scroll —
+           lands with no dip, exactly as before. */
         var DIP_DELAY = 100;
         var DIP_SLOP = 10;
         var dipPress = null;
@@ -7405,7 +7443,18 @@
           dipPress.btn.classList.remove("is-dipped");
           dipPress = null;
         }
+        /* the landing dip of a quick tap, while it stands:
+           the button it sits on and the fallback timer that
+           takes it off again (see dipLand). */
+        var dipLanding = null;
+        function dipLandClear() {
+          if (!dipLanding) { return; }
+          window.clearTimeout(dipLanding.timer);
+          dipLanding.btn.classList.remove("is-dipped");
+          dipLanding = null;
+        }
         function dipBegin(btn, x, y) {
+          dipLandClear();
           dipClear();
           var press = { btn: btn, x: x, y: y, timer: 0 };
           press.timer = window.setTimeout(function () {
@@ -7418,6 +7467,47 @@
           var dx = x - dipPress.x, dy = y - dipPress.y;
           if (dx * dx + dy * dy > DIP_SLOP * DIP_SLOP) { dipClear(); }
         }
+        /* a press released while still armed lands dipped.
+           Called from the release handlers in place of
+           dipClear; btn, when given (the touch path), must
+           be the press's own button — a release that names
+           another button is an ordinary clear of whatever
+           press is running, as before. A press that had
+           already earned its dip the slow way keeps the
+           old release exactly: the class simply comes off.
+           A quick tap had not earned it yet, so the dip is
+           put on NOW, with .is-dip-instant alongside and a
+           forced flush between putting it on and taking
+           the instant class back off, so the scale stands
+           at .97 — not on its way there — when the click
+           dispatched right after this release measures the
+           button. The dip then stays on for the morph to
+           start from, and a fallback timer of about the
+           morph's own span takes it off again, so it can
+           never linger: the next press also clears it
+           first thing (see dipBegin). A cancelled press
+           never reaches here — dipMoved already ended it,
+           dipPress is null, and the release is a no-op —
+           so a scroll lands with no dip, as before. */
+        function dipLand(btn) {
+          if (!dipPress) { return; }
+          if (btn && dipPress.btn !== btn) { dipClear(); return; }
+          var b = dipPress.btn;
+          var dipped = b.classList.contains("is-dipped");
+          window.clearTimeout(dipPress.timer);
+          dipPress = null;
+          if (dipped) { b.classList.remove("is-dipped"); return; }
+          dipLandClear();
+          b.classList.add("is-dip-instant");
+          b.classList.add("is-dipped");
+          void b.offsetWidth;
+          b.classList.remove("is-dip-instant");
+          var landing = { btn: b, timer: 0 };
+          landing.timer = window.setTimeout(function () {
+            if (dipLanding === landing) { dipLandClear(); }
+          }, 700);
+          dipLanding = landing;
+        }
         document.querySelectorAll("[data-char-link]").forEach(function (b) {
           b.addEventListener("touchstart", function (e) {
             if (e.touches.length !== 1) { dipClear(); return; }
@@ -7427,7 +7517,7 @@
             if (e.touches.length !== 1) { return; }
             dipMoved(e.touches[0].clientX, e.touches[0].clientY);
           }, { passive: true });
-          b.addEventListener("touchend", dipClear, { passive: true });
+          b.addEventListener("touchend", function () { dipLand(b); }, { passive: true });
           b.addEventListener("touchcancel", dipClear, { passive: true });
           b.addEventListener("pointerdown", function (e) {
             if (e.pointerType !== "mouse" || e.button !== 0) { return; }
@@ -7443,7 +7533,7 @@
           if (e.pointerType === "mouse") { dipMoved(e.clientX, e.clientY); }
         }, { passive: true });
         window.addEventListener("pointerup", function (e) {
-          if (e.pointerType === "mouse") { dipClear(); }
+          if (e.pointerType === "mouse") { dipLand(); }
         });
         window.addEventListener("pointercancel", function (e) {
           if (e.pointerType === "mouse") { dipClear(); }
