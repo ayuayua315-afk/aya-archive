@@ -913,10 +913,14 @@
          buttons are the group's own, so the cursor stays
          the pointer across the whole switch and never
          drops to the default over a "・". The active
-         button's red rule is laid out against the CONTENT
-         box (background-origin below), so its place under
-         the letters — the place it has always had — does
-         not move when the padding grows the border box. */
+         button is shown by tone alone (owner, 2026-12-15,
+         later still): no rule above or below the letters —
+         the red underline tried earlier is gone entirely.
+         The active language stands in the full ink white
+         and the others in a grey stepped a little weaker
+         than --gray-soft, so the step between them reads
+         clearly with no line at all. The button's box,
+         place and hit target are unchanged. */
       .lang-switch { display: flex; align-items: baseline; gap: 7px; margin-left: auto; pointer-events: auto; cursor: pointer; }
       .lang-btn {
         pointer-events: auto;
@@ -924,14 +928,12 @@
         display: inline-flex; align-items: center; justify-content: center;
         font-family: "Noto Sans Display", "Shippori Mincho B1", serif;
         font-size: .8rem; font-weight: 400; letter-spacing: .12em;
-        color: var(--gray-soft);
+        color: #7c7984;
         padding: 11px 8px; margin: -11px -8px;
         transition: color .3s cubic-bezier(.25, .1, .25, 1);
       }
       .lang-btn.is-active {
         color: var(--ink);
-        background: linear-gradient(var(--red), var(--red)) left 0 bottom 6px / 100% 1px no-repeat;
-        background-origin: content-box; background-clip: content-box;
       }
       .lang-sep { color: var(--gray-soft); font-size: .68rem; opacity: .55; }
       /* English names run longer than the Japanese ones:
@@ -5560,6 +5562,7 @@
            thumbnail's alone. */
         var FOOTPRINTS_DESKTOP = {
           tsukasa: [0.080, 0.009, 0.958, 0.458],
+          hifumi: [-0.087, -0.042, 1.063, 0.694],
           setsuna: [0.228, 0.061, 0.761, 0.334]
         };
         /* phone-only thumbnail region (owner, 2026-12-15,
@@ -5607,6 +5610,32 @@
            own entry in FOOTPRINTS_DESKTOP above,
            and her page rendering is untouched: the
            region is the phone thumbnail's alone. */
+        /* Hifumi's desktop entry (owner, 2026-12-15,
+           later still): the same treatment as Tsukasa's
+           above — her desktop thumbnail a little further
+           back, her phone thumbnail untouched. Her
+           FOOTPRINTS region spans the photograph's full
+           width, so it cannot grow around its own centre
+           the way Tsukasa's did without moving her face
+           in the window; it is therefore grown by about
+           15% in both dimensions around her FACE's centre
+           instead (41%–74.5% of the width, bangs 12% to
+           chin 44.5% of the height — centre 57.75% of the
+           width, 28.25% of the height), which holds the
+           face's centre exactly where it stands in the
+           window (57.8% of its width, about 49% of its
+           height) while the photograph renders about 13%
+           smaller. The grown region runs from −8.7% to
+           106.3% of the width and from −4.2% to 69.4% of
+           the height, the same aspect (about 1.17): it
+           reaches past the photograph's left and right
+           edges, so the desktop thumbnail shows a black
+           margin at both ends, as the owner accepted.
+           The region only grows on every side, so the
+           whole face stays whole, further from every edge
+           of the window than before. Her page rendering
+           is untouched: the region is the desktop
+           thumbnail's alone. */
         var FOOTPRINTS_PHONE = {
           setsuna: [0.228, 0.081, 0.761, 0.354]
         };
