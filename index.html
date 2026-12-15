@@ -9109,6 +9109,20 @@
           if (doSeq && openOpts.sourceRect) { albumView.classList.add("av-morph-open"); }
           albumView.classList.add("open");
           albumView.setAttribute("aria-hidden", "false");
+          /* every album opens at its top (owner's report,
+             2026-12-15): the scroll reset beside the
+             innerHTML clear above runs while the view is
+             still display:none, where a scrollTop write is
+             a no-op — the grid kept the offset it had when
+             it was last hidden, so the next album opened
+             already scrolled by the previous one's amount.
+             This reset runs now that the view is displayed
+             and the new cells stand in it, synchronously in
+             the same task as the opening and BEFORE the
+             opening flight below measures the first cell,
+             so the flyer still lands on the cell's true
+             place and nothing on screen ever shifts. */
+          albumGrid.scrollTop = 0;
           /* the grid's open state is marked on the
              character page behind it; the darkening
              itself is the view's own ground, not a paint
