@@ -11393,10 +11393,46 @@
           pvGesture = null;
           if (!wasGesture) { return; }
           if (wasGesture.mode === "pinch") {
+            /* a pinch is not a tap: it clears the tap
+               memory, so the double-tap judgement after a
+               pinch starts fresh — two new taps, judged on
+               the zoom the pinch left behind (see the pan
+               branch below). */
+            pvLastTap = 0;
             if (zoom.s <= 1.01) { resetZoom(true); }
             return;
           }
-          if (wasGesture.mode === "pan") { return; }
+          if (wasGesture.mode === "pan") {
+            /* a tap while zoomed (owner, 2026-12-16): the
+               pan mode used to return here outright, so a
+               tap on an enlarged photograph never reached
+               the double-tap judgement below — a double tap
+               could zoom in, but the same gesture could
+               never zoom back out. A tap in pan mode is
+               judged here instead, and the judgement is
+               made on the photograph's ACTUAL zoom state,
+               not on a toggle flag: if the photograph
+               stands enlarged now — however it got there,
+               a double tap, a pinch, or the wheel — a
+               second tap inside the same interval returns
+               it to the whole photograph. A real pan (any
+               real travel) simply clears the tap memory
+               and returns, exactly as before; a single tap
+               while zoomed does nothing but arm the next
+               one, as a first tap does below. */
+            var pdx = Math.abs(wasGesture.dx), pdy = Math.abs(wasGesture.dy);
+            if (pdx < 8 && pdy < 8 && e.timeStamp - wasGesture.t < 300) {
+              if (e.timeStamp - pvLastTap < 320) {
+                pvLastTap = 0;
+                if (zoom.s > 1.01) { resetZoom(true); }
+              } else {
+                pvLastTap = e.timeStamp;
+              }
+            } else {
+              pvLastTap = 0;
+            }
+            return;
+          }
           /* a tap: a second tap inside the Photos app's own
              interval toggles the zoom, in to 2.5 around the
              tapped point, out to the whole photograph. */
