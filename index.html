@@ -1153,9 +1153,9 @@
          the selection is a portfolio index on the page's
          plain black, the photograph and the texts alone.
          Feedback is a slight lift of the photo's brightness on
-         hover, and on press — tap included — the whole box
-         dips for a moment (see .thumb:active below); the name
-         itself never moves. */
+         hover, and under a settled press the whole box
+         dips for a moment (see the press feedback note
+         below); the name itself never moves. */
       .thumb {
         flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden;
         display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 24px;
@@ -1299,12 +1299,23 @@
          the visiting-text rule above and placeThumbTexts in
          the script), never by a second layout of the text. */
       /* press feedback: the whole thumbnail box dips slightly
-         while pressed, then the morph takes over from that
-         pressed geometry when the tap lands. The dip rides the
-         separate `scale` property, so it never fights the
-         --p-driven transform above. */
+         under a settled press, then the morph takes over from
+         that pressed geometry when the tap lands. The dip
+         rides the separate `scale` property, so it never
+         fights the --p-driven transform above. It is NOT the
+         browser's :active (owner, 2026-12-15): :active
+         matched from the first instant of any touch, so the
+         touch that only means to scroll the column dipped
+         the box it landed on too, and read as a long-press
+         judgement on a press that never meant one. The
+         script owns the class instead (see the press-dip
+         block by the thumbnail click handler): it is added
+         only once a press has stayed nearly still for a
+         short while, and taken off the moment the finger
+         starts to move — a scroll never dips, and a held
+         press dips exactly as it always has. */
       .thumb { transition: scale .16s ease; }
-      .thumb:active { scale: .97; }
+      .thumb.is-dipped { scale: .97; }
       /* the texts docked in a thumbnail are the character
          page's own headings, visiting under a transform
          (see placeThumbTexts in the script): WebKit draws
@@ -4662,7 +4673,7 @@
           var r0 = thumbRegion(S.btn.getAttribute("data-char-link"), box, parseObjPos(S.thumbOp));
           /* the rects above are measured as RENDERED, and
              while the button is pressed it renders dipped
-             (the scale property, .thumb:active): every
+             (the scale property, .thumb.is-dipped): every
              difference and size in them is smaller than the
              button's own geometry by that same factor. A
              re-layout that lands mid-press — a scroll
@@ -7357,6 +7368,87 @@
         }
 
 
+
+        /* ---------- the thumbnail press dip ----------
+           The dip (see .thumb.is-dipped in the stylesheet)
+           is the script's, not the browser's :active
+           (owner, 2026-12-15): :active matched from the
+           first instant of a touch, so a touch that only
+           meant to scroll the column dipped the thumbnail
+           it landed on and read as a long-press judgement.
+           A press now earns its dip: the finger (or the
+           mouse) must stay nearly still — within DIP_SLOP
+           of where it landed — for DIP_DELAY before the
+           class goes on, and the first move past that
+           distance takes the press out of the running for
+           good, dipped or not, so a scroll can neither
+           start dipped nor become dipped on its way. The
+           release, a cancel, or the window losing focus
+           ends every press the same way. Nothing here ever
+           preventDefaults: the scroll, the tab flick and
+           the click all keep their own handlers, and the
+           morph still measures the live rendered geometry,
+           so a tap that lands out of a dipped press starts
+           its flight from the dipped box exactly as it did
+           under :active. Touch runs on touch events and
+           the mouse on pointer events filtered to the
+           mouse alone — the tab flick's own split — so no
+           press is ever handled twice. A keyboard press
+           keeps the dip it had under :active, straight
+           from the key. */
+        var DIP_DELAY = 100;
+        var DIP_SLOP = 10;
+        var dipPress = null;
+        function dipClear() {
+          if (!dipPress) { return; }
+          window.clearTimeout(dipPress.timer);
+          dipPress.btn.classList.remove("is-dipped");
+          dipPress = null;
+        }
+        function dipBegin(btn, x, y) {
+          dipClear();
+          var press = { btn: btn, x: x, y: y, timer: 0 };
+          press.timer = window.setTimeout(function () {
+            if (dipPress === press) { press.btn.classList.add("is-dipped"); }
+          }, DIP_DELAY);
+          dipPress = press;
+        }
+        function dipMoved(x, y) {
+          if (!dipPress) { return; }
+          var dx = x - dipPress.x, dy = y - dipPress.y;
+          if (dx * dx + dy * dy > DIP_SLOP * DIP_SLOP) { dipClear(); }
+        }
+        document.querySelectorAll("[data-char-link]").forEach(function (b) {
+          b.addEventListener("touchstart", function (e) {
+            if (e.touches.length !== 1) { dipClear(); return; }
+            dipBegin(b, e.touches[0].clientX, e.touches[0].clientY);
+          }, { passive: true });
+          b.addEventListener("touchmove", function (e) {
+            if (e.touches.length !== 1) { return; }
+            dipMoved(e.touches[0].clientX, e.touches[0].clientY);
+          }, { passive: true });
+          b.addEventListener("touchend", dipClear, { passive: true });
+          b.addEventListener("touchcancel", dipClear, { passive: true });
+          b.addEventListener("pointerdown", function (e) {
+            if (e.pointerType !== "mouse" || e.button !== 0) { return; }
+            dipBegin(b, e.clientX, e.clientY);
+          });
+          b.addEventListener("keydown", function (e) {
+            if (e.key === " " || e.key === "Enter") { b.classList.add("is-dipped"); }
+          });
+          b.addEventListener("keyup", function () { b.classList.remove("is-dipped"); });
+          b.addEventListener("blur", function () { b.classList.remove("is-dipped"); });
+        });
+        window.addEventListener("pointermove", function (e) {
+          if (e.pointerType === "mouse") { dipMoved(e.clientX, e.clientY); }
+        }, { passive: true });
+        window.addEventListener("pointerup", function (e) {
+          if (e.pointerType === "mouse") { dipClear(); }
+        });
+        window.addEventListener("pointercancel", function (e) {
+          if (e.pointerType === "mouse") { dipClear(); }
+        });
+        window.addEventListener("blur", dipClear);
 
         /* A thumbnail opens that character's introduction; the
            button itself is passed so the morph can start from
