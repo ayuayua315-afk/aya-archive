@@ -1667,36 +1667,44 @@
             rgba(10, 10, 12, .91) 56vw, rgba(10, 10, 12, .98) 58.5vw,
             rgba(10, 10, 12, 1) 60vw);
         }
-        /* portrait phones only (owner, 2026-12-16, later):
-           the shade reaches solid black at the screen's
-           horizontal centre — 50vw — instead of 60vw.
-           Every stop above is carried left by exactly
-           10vw, so the fade's span (24vw), its alpha
-           sequence and the intervals between its stops
-           are unchanged: the smooth curve keeps its
-           shape, it simply runs 10vw earlier and lands
-           on black at the centre line. The shade is a
-           panel layer of its own, independent of which
-           photograph stands under it, so the centred
-           landing is common to the initial Totori view
+        /* portrait phones only (owner, 2026-12-16, later;
+           replaces the same day's centre landing): the
+           fade STARTS one A-width to the left of the
+           title's first A. The title block rests with its
+           left edge at 57% (see .top-copy below), which
+           is the first A's left edge, and that A measures
+           about 4.3vw wide at the title's phone size
+           (6.2vw, Noto Sans Display ExtraLight — measured
+           on the owner's phone screenshot: the A spans
+           x≈56.8% to ≈61.1%), so the fade's left edge —
+           the last fully transparent stop — stands at
+           57 − 4.3 = 52.7vw. Every stop of the phone
+           fade above is carried right from that start by
+           its original offset (0, 2, 5, 8, 11, 14, 17,
+           20, 22.5, 24vw), so the fade's span (24vw),
+           its alpha sequence and the intervals between
+           its stops are unchanged: the smooth curve
+           keeps its shape, it simply runs from the new
+           start and lands on solid black at 76.7vw. The
+           shade is a panel layer of its own, independent
+           of which photograph stands under it, so this
+           start is common to the initial Totori view
            and to every randomly swapped-in photograph
            alike. The title, the red rule and the Enter
            button are separate layers and do not move:
-           the title keeps its established place (it
-           starts at 57%, as above) — now the shade is
-           already solid black before it begins.
-           Landscape phones keep their own shade above
-           (see the LANDSCAPE PHONES block), and wide
-           screens are untouched. */
+           the title keeps its established place and
+           size. Landscape phones keep their own shade
+           above (see the LANDSCAPE PHONES block), and
+           wide screens are untouched. */
         @media (orientation: portrait) {
           .top-shade {
             background: linear-gradient(90deg,
-              rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, 0) 26vw,
-              rgba(10, 10, 12, .03) 28vw, rgba(10, 10, 12, .11) 31vw,
-              rgba(10, 10, 12, .25) 34vw, rgba(10, 10, 12, .44) 37vw,
-              rgba(10, 10, 12, .62) 40vw, rgba(10, 10, 12, .79) 43vw,
-              rgba(10, 10, 12, .91) 46vw, rgba(10, 10, 12, .98) 48.5vw,
-              rgba(10, 10, 12, 1) 50vw);
+              rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, 0) 52.7vw,
+              rgba(10, 10, 12, .03) 54.7vw, rgba(10, 10, 12, .11) 57.7vw,
+              rgba(10, 10, 12, .25) 60.7vw, rgba(10, 10, 12, .44) 63.7vw,
+              rgba(10, 10, 12, .62) 66.7vw, rgba(10, 10, 12, .79) 69.7vw,
+              rgba(10, 10, 12, .91) 72.7vw, rgba(10, 10, 12, .98) 75.2vw,
+              rgba(10, 10, 12, 1) 76.7vw);
           }
         }
         /* the title never moves vertically on phones: its height
