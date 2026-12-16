@@ -1629,15 +1629,21 @@
            no gap opens, and its right edge, already past
            the screen's right edge under the shade, simply
            reaches three points further. The scope is the
-           photograph itself, matched on the img's src:
-           the random swap on the way home replaces that
-           src, this rule stops matching, and a swapped-in
-           photograph is unshifted, exactly as before. The
-           rule is portrait-only: a turned phone keeps the
-           LANDSCAPE PHONES block's unshifted frame, and
-           wide screens are untouched. */
+           photograph itself, keyed on a class — never on
+           the img's src: the published build rewrites the
+           src to a hashed photos/<hash>.jpg name, so any
+           src-substring match silently stops matching
+           there while still matching in preview (the bug
+           verified 2026-12-16). The markup carries
+           .is-initial-totori on .top-photo only for the
+           initial Totori view; the random swap on the way
+           home removes that class (see swapTopPhoto), so
+           a swapped-in photograph is unshifted, exactly
+           as before. The rule is portrait-only: a turned
+           phone keeps the LANDSCAPE PHONES block's
+           unshifted frame, and wide screens are untouched. */
         @media (orientation: portrait) {
-          .top-photo:has(img[src*="top-totori"]) img { transform: translateX(3%); }
+          .top-photo.is-initial-totori img { transform: translateX(3%); }
         }
         /* the shade is a panel layer of its own; on phones
            it travels with the photo by the same 100vw shift
@@ -1660,6 +1666,38 @@
             rgba(10, 10, 12, .62) 50vw, rgba(10, 10, 12, .79) 53vw,
             rgba(10, 10, 12, .91) 56vw, rgba(10, 10, 12, .98) 58.5vw,
             rgba(10, 10, 12, 1) 60vw);
+        }
+        /* portrait phones only (owner, 2026-12-16, later):
+           the shade reaches solid black at the screen's
+           horizontal centre — 50vw — instead of 60vw.
+           Every stop above is carried left by exactly
+           10vw, so the fade's span (24vw), its alpha
+           sequence and the intervals between its stops
+           are unchanged: the smooth curve keeps its
+           shape, it simply runs 10vw earlier and lands
+           on black at the centre line. The shade is a
+           panel layer of its own, independent of which
+           photograph stands under it, so the centred
+           landing is common to the initial Totori view
+           and to every randomly swapped-in photograph
+           alike. The title, the red rule and the Enter
+           button are separate layers and do not move:
+           the title keeps its established place (it
+           starts at 57%, as above) — now the shade is
+           already solid black before it begins.
+           Landscape phones keep their own shade above
+           (see the LANDSCAPE PHONES block), and wide
+           screens are untouched. */
+        @media (orientation: portrait) {
+          .top-shade {
+            background: linear-gradient(90deg,
+              rgba(10, 10, 12, 0) 0, rgba(10, 10, 12, 0) 26vw,
+              rgba(10, 10, 12, .03) 28vw, rgba(10, 10, 12, .11) 31vw,
+              rgba(10, 10, 12, .25) 34vw, rgba(10, 10, 12, .44) 37vw,
+              rgba(10, 10, 12, .62) 40vw, rgba(10, 10, 12, .79) 43vw,
+              rgba(10, 10, 12, .91) 46vw, rgba(10, 10, 12, .98) 48.5vw,
+              rgba(10, 10, 12, 1) 50vw);
+          }
         }
         /* the title never moves vertically on phones: its height
            (top / centering) is identical in both states, and only
@@ -3836,7 +3874,7 @@
         <!-- the photo layer, fixed at the panel's left edge,
              and the black layer over it: both are this panel's
              own children, under the sliding track. -->
-        <div class="top-photo"><img id="topPhotoImg" src="photos/e43f139373d54eab.jpg" alt="窓辺の光の中に立つトトリの着ぐるみ（『トトリのアトリエ』）" width="1400" height="2100" /></div>
+        <div class="top-photo is-initial-totori"><img id="topPhotoImg" src="photos/e43f139373d54eab.jpg" alt="窓辺の光の中に立つトトリの着ぐるみ（『トトリのアトリエ』）" width="1400" height="2100" /></div>
         <div class="top-shade" aria-hidden="true"></div>
         <!-- the left band's black layer (see .top-band in
              the stylesheet): hidden at rest, it stands over
@@ -4361,6 +4399,13 @@
           if (pick.src === topPhotoCur) { return; }
           topPhotoCur = pick.src;
           delete topPhotoImg.dataset.fbDone;
+          /* the initial-Totori shift is keyed on this
+             class, not on the img's src (the published
+             build hashes src names, so a src match would
+             never fire there): leaving the initial view
+             removes it, so a swapped-in photograph is
+             never shifted. */
+          if (topPhotoImg.parentElement) { topPhotoImg.parentElement.classList.remove("is-initial-totori"); }
           topPhotoImg.src = pick.src;
           topPhotoImg.alt = pick.alt;
         }
