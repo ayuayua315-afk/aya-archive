@@ -1602,29 +1602,42 @@
            the same overshoot, so the two stay in lockstep
            exactly as they did. */
         .top-photo { transform: translateX(calc(-18% - var(--p, 0) * 100vw - var(--p, 0) * 48px)); }
-        /* Totori's top photograph rests a touch further
-           right on portrait phones (owner, 2026-12-16):
-           while the layer holds her initial frame
-           (top-totori), its rest offset is -15% instead of
-           the -18% above — three points of the layer's own
-           width further right, so a little more of the
-           frame's left side shows and she stands that much
-           further into the screen. The scope is the
-           photograph itself, matched on the img's src: the
-           random swap on the way home replaces that src,
-           this rule stops matching, and a swapped-in
-           photograph keeps the -18% rest above, exactly as
-           before. The Enter travel keeps its form — the
-           same -100vw and the same 48px overshoot per
-           --p — so she still leaves fully with the move,
-           the overshoot absorbing the three points. The
-           shade, the title and the red rule are layers of
-           their own and do not move, and the rule is
-           portrait-only: a turned phone keeps the
+        /* Totori's top photograph itself rests a touch
+           further right on portrait phones (owner,
+           2026-12-16) — the PHOTOGRAPH only, never its
+           layer (owner's correction, later the same day).
+           The first pass moved the layer's rest offset
+           from -18% to -15%, which carried everything
+           anchored to the layer with it — its right-edge
+           fade (.top-photo::after rides in the layer's
+           box) — and the owner saw the black gradient
+           move with the picture. So the layer now keeps
+           the -18% rest above for every photograph,
+           Totori's included, exactly as before the shift
+           was asked for, and the three points of travel
+           are applied to the img alone: a translateX of
+           3% of the img's own width, which is the layer's
+           width (the img is width: 100%), so the picture
+           moves the same "touch" as before while nothing
+           else does. The black shade (.top-shade) is a
+           separate panel layer whose rest position never
+           carried the -18% offset and does not move here
+           either; the title and the red rule are layers
+           of their own and are likewise untouched. The
+           img's left edge rests at -18% + 3% of the layer
+           width — still off the screen's left edge — so
+           no gap opens, and its right edge, already past
+           the screen's right edge under the shade, simply
+           reaches three points further. The scope is the
+           photograph itself, matched on the img's src:
+           the random swap on the way home replaces that
+           src, this rule stops matching, and a swapped-in
+           photograph is unshifted, exactly as before. The
+           rule is portrait-only: a turned phone keeps the
            LANDSCAPE PHONES block's unshifted frame, and
            wide screens are untouched. */
         @media (orientation: portrait) {
-          .top-photo:has(img[src*="top-totori"]) { transform: translateX(calc(-15% - var(--p, 0) * 100vw - var(--p, 0) * 48px)); }
+          .top-photo:has(img[src*="top-totori"]) img { transform: translateX(3%); }
         }
         /* the shade is a panel layer of its own; on phones
            it travels with the photo by the same 100vw shift
