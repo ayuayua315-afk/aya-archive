@@ -3799,7 +3799,7 @@
         <!-- the photo layer, fixed at the panel's left edge,
              and the black layer over it: both are this panel's
              own children, under the sliding track. -->
-        <div class="top-photo"><img src="photos/e43f139373d54eab.jpg" alt="窓辺の光の中に立つトトリの着ぐるみ（『トトリのアトリエ』）" width="1400" height="2100" /></div>
+        <div class="top-photo"><img id="topPhotoImg" src="photos/e43f139373d54eab.jpg" alt="窓辺の光の中に立つトトリの着ぐるみ（『トトリのアトリエ』）" width="1400" height="2100" /></div>
         <div class="top-shade" aria-hidden="true"></div>
         <!-- the left band's black layer (see .top-band in
              the stylesheet): hidden at rest, it stands over
@@ -4263,6 +4263,70 @@
              settled, so the hint reflects the landed list. */
           window.setTimeout(updateScrollHint, 1550);
         }
+        /* ---------- the top photograph's random swap
+           (owner, 2026-12-16) ----------
+           The first view of the top screen always shows
+           the Totori photograph the markup carries. Each
+           time the visitor comes back to the top screen
+           from the select screen, the photograph is swapped
+           for one drawn at random from the pool below —
+           photographs already on the site, reused as they
+           are (the pool's first entry is the second
+           photograph of Hifumi's 2020_0926 album). Each
+           entry names the existing file in place, in the
+           same photos/ path form the album media use —
+           no copy is uploaded under a new name (owner,
+           2026-12-16: referencing the file already on
+           the site is the chosen form, after a separate
+           upload of the same photograph failed). The
+           swap rides the album media's own fallback
+           (mediaFallback, below), so in this page's
+           packaged copy — which bundles the same files
+           under assets/photos/ — a swapped-in photograph
+           loads from there exactly as an album
+           photograph does. Every
+           way home funnels through backHomeDirect — the
+           title's tap and the return swipe travel through
+           backHome, the browser's back button through the
+           popstate handler — so the draw hangs on that one
+           step and fires exactly once per return. The draw
+           runs as the slide home begins, while the photo
+           layer is still off the left edge, so the new
+           photograph is the one that slides in; the pool is
+           preloaded at startup so it is ready by then.
+           When the pool holds more than one photograph,
+           the one currently shown is left out of the draw,
+           so a return always changes the picture. */
+        var topPhotoImg = document.getElementById("topPhotoImg");
+        var TOP_PHOTO_POOL = [
+          { src: "photos/hifumi-2020_0926-002.jpg",
+            alt: "白い背景にピクセル柄の星が散る中、両手でハートの形を作る滝本ひふみの着ぐるみ（『NEW GAME!』）" }
+        ];
+        var topPhotoCur = topPhotoImg ? topPhotoImg.getAttribute("src") : "";
+        /* the album media's fallback stands on the top
+           photograph too (mediaFallback is declared later
+           in this same scope): a pool path under photos/
+           that cannot load is retried once under the
+           bundled assets/ path. Its one-retry guard is
+           re-armed at each swap below, so every drawn
+           photograph gets its own retry. */
+        if (topPhotoImg) { mediaFallback(topPhotoImg); }
+        TOP_PHOTO_POOL.forEach(function (p) {
+          var im = new Image();
+          im.addEventListener("error", function () { var im2 = new Image(); im2.src = "assets/" + p.src; });
+          im.src = p.src;
+        });
+        function swapTopPhoto() {
+          if (!topPhotoImg || !TOP_PHOTO_POOL.length) { return; }
+          var choices = TOP_PHOTO_POOL.filter(function (p) { return p.src !== topPhotoCur; });
+          if (!choices.length) { choices = TOP_PHOTO_POOL; }
+          var pick = choices[Math.floor(Math.random() * choices.length)];
+          if (pick.src === topPhotoCur) { return; }
+          topPhotoCur = pick.src;
+          delete topPhotoImg.dataset.fbDone;
+          topPhotoImg.src = pick.src;
+          topPhotoImg.alt = pick.alt;
+        }
         /* the on-screen ways back from the select screen
            (the small title's tap, the return swipe): when
            this visit pushed a history entry, consume it and
@@ -4280,6 +4344,11 @@
           if (!selHistApplying && selHistLevel > 0) { selHistLevel = 0; }
         }
         function backHomeDirect() {
+          /* the top photograph is redrawn for this arrival
+             (see the random swap above): the photo layer is
+             still off the left edge at this point, so the
+             new photograph is in place before it slides in. */
+          swapTopPhoto();
           if (scrollHint) { scrollHint.classList.remove("is-visible"); }
           if (scrollHintUp) { scrollHintUp.classList.remove("is-visible"); }
           /* a tab switch still in flight ends here (code
@@ -10077,6 +10146,28 @@
         var gridPull = null;
         var gridSpring = null;
         var gridCommit = null;
+        /* the return flight's WAAPI animation on the grid
+           itself, held apart from gridCommit (owner's
+           report, 2026-12-16, the album that opened
+           off-screen): finish() clears gridCommit BEFORE
+           it runs the way back, and that way back travels
+           through history, so the view can still stand
+           open when finish's deferred cancel checks it —
+           the check then steps aside and nothing else
+           ever cancelled the animation. Its fill:
+           "forwards" kept the grid pinned to the flight's
+           last frame — shrunk onto the cover row and
+           transparent — for every later visit: the grid
+           opened invisible and displaced, and the opening
+           flyer measured its landing through the same
+           transform and came down on a small rect at the
+           screen's edge. This reference survives
+           gridCommit, and stopGridCommit below cancels
+           through it, so every close and every opening
+           (both run resetGridPullVisual, through
+           avCloseCleanup) takes the flight's fill off the
+           grid for good. */
+        var gridCommitAnim = null;
         function stopGridSpring() {
           if (gridSpring) { window.cancelAnimationFrame(gridSpring.id); gridSpring = null; }
         }
@@ -10085,6 +10176,10 @@
             if (gridCommit.id) { window.cancelAnimationFrame(gridCommit.id); }
             if (gridCommit.anim) { try { gridCommit.anim.cancel(); } catch (err) { /* already gone */ } }
             gridCommit = null;
+          }
+          if (gridCommitAnim) {
+            try { gridCommitAnim.cancel(); } catch (err) { /* already gone */ }
+            gridCommitAnim = null;
           }
         }
         function paintGridPull(dx, dy) {
@@ -10241,6 +10336,13 @@
           }
           var st = { id: 0, anim: anim };
           gridCommit = st;
+          /* the flight's animation is also held on its
+             own reference (see gridCommitAnim above):
+             finish clears gridCommit before the way back
+             runs, and the deferred cancel below can step
+             aside, so the reference is what guarantees
+             the fill is eventually taken off the grid. */
+          gridCommitAnim = anim;
           var settled = false;
           var finish = function () {
             if (settled) { return; }
@@ -10251,6 +10353,7 @@
             window.setTimeout(function () {
               if (albumView && !albumView.classList.contains("open")) {
                 try { anim.cancel(); } catch (err) { /* already gone */ }
+                if (gridCommitAnim === anim) { gridCommitAnim = null; }
                 if (albumGrid) { albumGrid.style.removeProperty("pointer-events"); }
                 clearGridPullPaint();
               }
@@ -10858,6 +10961,21 @@
         var pvPointers = new Map();
         var pvGesture = null;
         var pvLastTap = 0;
+        /* the zoomed photograph's pan follow (owner,
+           2026-12-16): while enlarged, one finger's drag
+           moves the photograph by MORE than the finger's
+           own travel — the follow ratio below — so a
+           comfortable stroke crosses the enlarged frame
+           instead of needing several swipes to reach an
+           edge. The ratio multiplies the gesture's whole
+           travel from its start (the pan is anchored, not
+           incremental), the pan's clamp still bounds the
+           photograph to its own edges, and the release's
+           tap judgement still reads the finger's raw
+           travel, so a tap stays a tap. The pinch's own
+           midpoint travel is a separate mechanism and
+           keeps its 1:1 follow, untouched. */
+        var PV_PAN_FOLLOW = 1.5;
         function pvMidDist() {
           var pts = [];
           pvPointers.forEach(function (p) { pts.push(p); });
@@ -10940,8 +11058,12 @@
           pvGesture.hist.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
           while (pvGesture.hist.length > 2 && e.timeStamp - pvGesture.hist[0].t > 120) { pvGesture.hist.shift(); }
           if (pvGesture.mode === "pan") {
-            zoom.x = pvGesture.zx + dx;
-            zoom.y = pvGesture.zy + dy;
+            /* the follow is strengthened while zoomed
+               (see PV_PAN_FOLLOW at the gesture state):
+               the photograph travels the finger's travel
+               times the ratio, clamped as ever. */
+            zoom.x = pvGesture.zx + dx * PV_PAN_FOLLOW;
+            zoom.y = pvGesture.zy + dy * PV_PAN_FOLLOW;
             clampPan();
             applyZoom(false);
           } else {
