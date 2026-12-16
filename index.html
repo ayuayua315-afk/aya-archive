@@ -1602,6 +1602,30 @@
            the same overshoot, so the two stay in lockstep
            exactly as they did. */
         .top-photo { transform: translateX(calc(-18% - var(--p, 0) * 100vw - var(--p, 0) * 48px)); }
+        /* Totori's top photograph rests a touch further
+           right on portrait phones (owner, 2026-12-16):
+           while the layer holds her initial frame
+           (top-totori), its rest offset is -15% instead of
+           the -18% above — three points of the layer's own
+           width further right, so a little more of the
+           frame's left side shows and she stands that much
+           further into the screen. The scope is the
+           photograph itself, matched on the img's src: the
+           random swap on the way home replaces that src,
+           this rule stops matching, and a swapped-in
+           photograph keeps the -18% rest above, exactly as
+           before. The Enter travel keeps its form — the
+           same -100vw and the same 48px overshoot per
+           --p — so she still leaves fully with the move,
+           the overshoot absorbing the three points. The
+           shade, the title and the red rule are layers of
+           their own and do not move, and the rule is
+           portrait-only: a turned phone keeps the
+           LANDSCAPE PHONES block's unshifted frame, and
+           wide screens are untouched. */
+        @media (orientation: portrait) {
+          .top-photo:has(img[src*="top-totori"]) { transform: translateX(calc(-15% - var(--p, 0) * 100vw - var(--p, 0) * 48px)); }
+        }
         /* the shade is a panel layer of its own; on phones
            it travels with the photo by the same 100vw shift
            as everything else in the panel, so its stops —
@@ -11098,8 +11122,12 @@
            tap judgement still reads the finger's raw
            travel, so a tap stays a tap. The pinch's own
            midpoint travel is a separate mechanism and
-           keeps its 1:1 follow, untouched. */
-        var PV_PAN_FOLLOW = 1.8;
+           keeps its 1:1 follow, untouched. (Retuned the
+           same day after a device check: 1.8 overshot a
+           little, so the ratio now stands at 1.65; the
+           zoom levels and every other gesture keep their
+           values.) */
+        var PV_PAN_FOLLOW = 1.65;
         function pvMidDist() {
           var pts = [];
           pvPointers.forEach(function (p) { pts.push(p); });
