@@ -9615,6 +9615,16 @@
         function showAlbumGrid(charName, album, openOpts) {
           if (!albumView || !album) { return; }
           avCloseCleanup();
+          /* the opening's own sweep, beside the cleanup
+             above (see the note in avCloseCleanup): before
+             anything here measures or paints the grid,
+             no animation effect of a previous visit may
+             stand on it — the first cell's rect, which
+             the opening flyer lands on, is read below. */
+          if (albumGrid && albumGrid.getAnimations) {
+            albumGrid.getAnimations().forEach(function (a) { try { a.cancel(); } catch (err) { /* already gone */ } });
+          }
+          if (albumGrid) { albumGrid.style.removeProperty("transform"); albumGrid.style.removeProperty("opacity"); }
           /* a grid opening supersedes any character-page
              photograph standing open alone (see
              openCharPhoto): this visit is an album's now,
@@ -9668,7 +9678,30 @@
               badge.setAttribute("aria-hidden", "true");
               b.appendChild(badge);
             }
-            b.addEventListener("click", function () { if (!gridSwiped) { openPhoto(i); } });
+            b.addEventListener("click", function () {
+              /* a click opens the photograph only when it
+                 is a true tap on a standing grid (owner's
+                 report, 2026-12-16, the photograph that
+                 opened off a loading swipe): not the tail
+                 of an engaged swipe (gridSwiped), not the
+                 tail of ANY gesture that travelled — the
+                 scroll's, an upward drag, a dead drag —
+                 (gridDragSuppressUntil, see the tracker at
+                 gridSwiped), not on a cell the sequential
+                 reveal has not reached yet (av-pending),
+                 and not while an opening flight or a
+                 closing flight or fade is still running
+                 (avOpenAnim / gridCommit / avFading): in
+                 every one of those states the press was
+                 the album's own gesture, never a choice
+                 of this photograph. */
+              if (gridSwiped) { return; }
+              if (Date.now() < gridDragSuppressUntil) { return; }
+              if (b.classList.contains("av-pending")) { return; }
+              if (avOpenAnim || avFading) { return; }
+              if (typeof gridCommit !== "undefined" && gridCommit) { return; }
+              openPhoto(i);
+            });
             albumGrid.appendChild(b);
           });
           if (doSeq && openOpts.sourceRect) { albumView.classList.add("av-morph-open"); }
@@ -9829,6 +9862,31 @@
              carries no drag paint to clear: its brightness
              is never written (see paintGridPull). */
           if (typeof resetGridPullVisual === "function") { resetGridPullVisual(); }
+          /* every WAAPI effect still standing on the
+             grid is cancelled here, unconditionally
+             (owner's report, 2026-12-16, second pass —
+             the next album opening off-screen): the
+             closing flight's fill: "forwards" is the
+             dangerous one, because the grid element is
+             shared by every album — a fill left on it
+             carried the shrunk, displaced, transparent
+             last frame into the next album's opening,
+             whose flyer then measured its landing
+             through the same transform. The flight's own
+             deferred cancel (see commitGridPull) fires
+             only when the view already stands closed,
+             and a history landing delayed past it —
+             likeliest exactly in the reported case,
+             while a sequential reveal keeps the main
+             thread busy — let the fill survive. This
+             sweep runs on EVERY close and, through
+             showAlbumGrid, on every opening, so no
+             effect of a previous visit can outlive
+             either boundary, whichever road the close
+             or the opening came by. */
+          if (albumGrid && albumGrid.getAnimations) {
+            albumGrid.getAnimations().forEach(function (a) { try { a.cancel(); } catch (err) { /* already gone */ } });
+          }
         }
         function closeAlbumDirect() {
           avCloseCleanup();
@@ -9989,6 +10047,59 @@
            handler stands. Both run the identical paint,
            spring and commit the touch pull runs. */
         var gridSwiped = false;
+        /* the click suppression's generation (owner's
+           report, 2026-12-16, the photograph that opened
+           off a loading swipe): every gesture that earns
+           the suppression raises the generation, and a
+           release timer lowers the flag only when its
+           generation is still the latest — an earlier
+           gesture's timer can no longer clear a later
+           gesture's suppression early. */
+        var gridSwipeGen = 0;
+        function markGridSwiped() {
+          gridSwiped = true;
+          var gen = ++gridSwipeGen;
+          window.setTimeout(function () { if (gen === gridSwipeGen) { gridSwiped = false; } }, 350);
+        }
+        /* the movement-based suppression, standing
+           beside gridSwiped (same report): gridSwiped is
+           raised only by a drag the pull machinery
+           ENGAGED, so a drag it judged the scroll's, an
+           upward drag, or a "dead" drag ended on the
+           same cell it began on still landed its click
+           and opened the photograph — on a mouse drag
+           exactly as on a finger's, which is how the
+           report came to reproduce on the desktop too.
+           This tracker therefore watches every press on
+           the album view for itself: a release more than
+           10px from its press suppresses clicks until
+           the timestamp below, whatever the pull
+           machinery made of the gesture, and the cell
+           click (and the view's margin click) read it
+           before anything else. A press that never
+           travels is a tap and suppresses nothing. */
+        var gridDragSuppressUntil = 0;
+        var gridPress = null;
+        function gridPressStart(x, y) { gridPress = { x: x, y: y }; }
+        function gridPressEnd(x, y) {
+          if (!gridPress) { return; }
+          var dx = x - gridPress.x, dy = y - gridPress.y;
+          gridPress = null;
+          if (dx * dx + dy * dy > 100) {
+            gridDragSuppressUntil = Date.now() + 500;
+            markGridSwiped();
+          }
+        }
+        albumView.addEventListener("pointerdown", function (e) { gridPressStart(e.clientX, e.clientY); });
+        albumView.addEventListener("pointerup", function (e) { gridPressEnd(e.clientX, e.clientY); });
+        albumView.addEventListener("pointercancel", function () { gridPress = null; });
+        albumView.addEventListener("touchstart", function (e) {
+          if (e.touches && e.touches.length === 1) { gridPressStart(e.touches[0].clientX, e.touches[0].clientY); }
+        }, { passive: true });
+        albumView.addEventListener("touchend", function (e) {
+          if (e.changedTouches && e.changedTouches.length) { gridPressEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }
+        }, { passive: true });
+        albumView.addEventListener("touchcancel", function () { gridPress = null; }, { passive: true });
         /* the shared direction judgement for a grid
            return drag: given the finger's travel from
            its start and whether the grid stands at its
@@ -10055,8 +10166,7 @@
               var pastDown = my > 64 && my > Math.abs(mx) * 1.7;
               if ((dir === "side" && pastSide) || (dir === "down" && pastDown)) {
                 gridPtrPull.dead = true;
-                gridSwiped = true;
-                window.setTimeout(function () { gridSwiped = false; }, 350);
+                markGridSwiped();
                 closeAlbumAnimated();
               }
               return;
@@ -10077,8 +10187,7 @@
           var gp = gridPtrPull;
           gridPtrPull = null;
           if (!gp.engaged) { return; }
-          gridSwiped = true;
-          window.setTimeout(function () { gridSwiped = false; }, 350);
+          markGridSwiped();
           var vx = 0, vy = 0;
           if (gp.hist.length > 1) {
             var h0 = gp.hist[0];
@@ -10351,9 +10460,25 @@
             gridCommit = null;
             closeAlbum();
             window.setTimeout(function () {
+              /* the flight's fill comes off
+                 UNCONDITIONALLY (owner's report,
+                 2026-12-16, second pass): the earlier
+                 form cancelled only when the view
+                 already stood closed at this moment,
+                 and a history landing delayed past the
+                 80ms — likeliest while a sequential
+                 reveal kept the main thread busy, the
+                 reported case — left the fill standing
+                 on the shared grid for the next album.
+                 Cancelling this flight's own animation
+                 is always safe (a reopened grid's
+                 animations are its own, and
+                 avCloseCleanup sweeps the grid at every
+                 close and opening besides); only the
+                 paint clear still waits for the close. */
+              try { anim.cancel(); } catch (err) { /* already gone */ }
+              if (gridCommitAnim === anim) { gridCommitAnim = null; }
               if (albumView && !albumView.classList.contains("open")) {
-                try { anim.cancel(); } catch (err) { /* already gone */ }
-                if (gridCommitAnim === anim) { gridCommitAnim = null; }
                 if (albumGrid) { albumGrid.style.removeProperty("pointer-events"); }
                 clearGridPullPaint();
               }
@@ -10456,8 +10581,7 @@
               var pastDown = my > 64 && my > Math.abs(mx) * 1.7;
               if ((dir === "side" && pastSide) || (dir === "down" && pastDown)) {
                 gridPull.dead = true;
-                gridSwiped = true;
-                window.setTimeout(function () { gridSwiped = false; }, 350);
+                markGridSwiped();
                 closeAlbumAnimated();
               }
               return;
@@ -10482,8 +10606,7 @@
           /* swallow the click this touch would otherwise
              land on a cell as the finger lifts, as the
              grid's rightward swipe does. */
-          gridSwiped = true;
-          window.setTimeout(function () { gridSwiped = false; }, 350);
+          markGridSwiped();
           var vx = 0, vy = 0;
           if (gp.hist.length > 1) {
             var h0 = gp.hist[0];
@@ -10585,6 +10708,7 @@
            is that swipe's, not this one's. */
         albumView.addEventListener("click", function (e) {
           if (gridSwiped) { return; }
+          if (Date.now() < gridDragSuppressUntil) { return; }
           var t = e.target;
           if (!t || !t.closest) { return; }
           if (t.closest(".av-cell")) { return; }
@@ -10975,7 +11099,7 @@
            travel, so a tap stays a tap. The pinch's own
            midpoint travel is a separate mechanism and
            keeps its 1:1 follow, untouched. */
-        var PV_PAN_FOLLOW = 1.5;
+        var PV_PAN_FOLLOW = 1.8;
         function pvMidDist() {
           var pts = [];
           pvPointers.forEach(function (p) { pts.push(p); });
